@@ -1,0 +1,70 @@
+# Firmware backups (contains sensitive data)
+/backups/
+
+# Secrets and local configuration
+secrets.yaml
+secrets.yml
+.env
+.env.*
+!.env.example
+*.local.yaml
+*.local.yml
+
+# ESPHome
+.esphome/
+.esphome_storage/
+.storage/
+.platformio/
+.pio/
+
+# Build artifacts
+build/
+dist/
+*.bin
+*.elf
+*.map
+*.hex
+*.uf2
+*.o
+*.a
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Research and runtime artifacts
+*.log
+/captures/raw/
+/captures/tmp/
+/tmp/
+/.cache/
+
+# Docker local overrides
+docker-compose.override.yml
+compose.override.yaml
+
+# IDE and local AI agent settings
+.vscode/
+.idea/
+.codex/
+.claude/settings.local.json
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Temporary files
+*.swp
+*.swo
+*.bak
+*~

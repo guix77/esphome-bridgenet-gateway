@@ -1,0 +1,21 @@
+ebusd:
+    image: john30/ebusd:latest
+    container_name: ebusd
+    volumes:
+      - ./ebusd/volumes/config:/etc/ebusd/config
+    command: >
+      --accesslevel=*
+      --device=ens:ebus-d0dcd4.home:9999
+      --configpath=/etc/ebusd/config
+      --mqtthost=nestor.home
+      --mqttport=1883
+      --mqttuser=${MOSQUITTO_USER}
+      --mqttpass=${MOSQUITTO_PASSWORD}
+      --mqttjson
+      --enablehex
+    healthcheck:
+      test: ["CMD", "ebusctl", "info"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped

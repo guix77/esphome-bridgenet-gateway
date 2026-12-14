@@ -1,0 +1,325 @@
+mqtt:
+  binary_sensor:
+    - name: "Vacances"
+      unique_id: aquanext_dhw_holidays_active
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/holidays"
+      value_template: >
+        {{ 'ON' if value_json.state.value | int == 3 else 'OFF' }}
+      payload_on: "ON"
+      payload_off: "OFF"
+      icon: mdi:beach
+  button:
+    - name: "Stop vacances"
+      unique_id: aquanext_dhw_holidays_stop
+      device:
+        identifiers: "aquanext_dhw"
+      command_topic: "ebusd/dhw/holidays_set/set"
+      payload_press: "00 ff ff ff ff ff ff"
+      icon: mdi:stop
+  number:
+    - name: "T° normale"
+      unique_id: aquanext_dhw_normal_temperature_setpoint
+      device:
+        name: "Aquanext DHW"
+        manufacturer: "Chaffoteaux"
+        model: "Aqua Next Split Inverter"
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/normal_temperature_setpoint"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      command_topic: "ebusd/dhw/normal_temperature_setpoint/set"
+      min: 40
+      max: 75
+      step: 1
+      mode: box
+      unit_of_measurement: "°C"
+      icon: mdi:thermometer
+    - name: "T° réduite"
+      unique_id: aquanext_dhw_reduced_temperature_setpoint
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/reduced_temperature_setpoint"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      command_topic: "ebusd/dhw/reduced_temperature_setpoint/set"
+      min: 16
+      max: 54
+      step: 1
+      mode: box
+      unit_of_measurement: "°C"
+      entity_category: config
+      icon: mdi:thermometer
+    - name: "T° anti-légionelle"
+      unique_id: aquanext_anti_legionella_temp
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/anti_legionella_temp"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      command_topic: "ebusd/dhw/anti_legionella_temp/set"
+      min: 60
+      max: 70
+      step: 1
+      mode: box
+      unit_of_measurement: "°C"
+      entity_category: config
+      icon: mdi:thermometer
+  select:
+    - name: "Mode de chauffe"
+      unique_id: aquanext_dhw_heating_mode
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/heating_mode"
+      value_template: "{{ value_json.value.value if value_json is defined else none }}"
+      command_topic: "ebusd/dhw/heating_mode/set"
+      command_template: >
+        {% if value == "green" %} 0
+        {% elif value == "comfort" %} 1
+        {% elif value == "fast" %} 2
+        {% endif %}
+      options:
+        - "green"
+        - "comfort"
+        - "fast"
+      entity_category: config
+    - name: "Programmation"
+      unique_id: aquanext_dhw_schedule_mode
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/schedule_mode"
+      value_template: "{{ value_json.value.value if value_json is defined else none }}"
+      command_topic: "ebusd/dhw/schedule_mode/set"
+      options:
+        - "unknown"
+        - "schedule"
+        - "always_on"
+  sensor:
+    - name: "T° dôme"
+      unique_id: aquanext_dhw_tank_dome_temp
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/tank_dome_temp"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+    - name: "T° ballon haut"
+      unique_id: aquanext_dhw_tank_high_temp
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/tank_high_temp"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+    - name: "T° ballon bas"
+      unique_id: aquanext_dhw_tank_low_temp
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/tank_low_temp"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+    - name: "T° consigne actuelle"
+      unique_id: aquanext_dhw_current_target_temp
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/current_target_temp"
+      value_template: "{{ value_json['0']['value'] | float if value_json is defined else none }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+    - name: "T° extérieure"
+      unique_id: aquanext_dhw_outdoor_temp
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/outdoor_temp"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      entity_category: diagnostic
+    - name: "T° évaporateur"
+      unique_id: aquanext_dhw_refrigerant_evaporator_temp
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/refrigerant_evaporator_temp"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      entity_category: diagnostic
+      enabled_by_default: false
+    - name: "T° aspiration"
+      unique_id: aquanext_dhw_refrigerant_suction_temp
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/refrigerant_suction_temp"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      entity_category: diagnostic
+      enabled_by_default: false
+    - name: "T° gaz chaud"
+      unique_id: aquanext_dhw_refrigerant_hot_gas_temp
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/refrigerant_hot_gas_temp"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      entity_category: diagnostic
+      enabled_by_default: false
+    - name: "T° condenseur"
+      unique_id: aquanext_dhw_refrigerant_condenser_temp
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/refrigerant_condenser_temp"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      entity_category: diagnostic
+      enabled_by_default: false
+    - name: "Mode de chauffe actuel"
+      unique_id: aquanext_dhw_current_heating_mode
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/current_heating_mode"
+      value_template: "{{ value_json.mode.value if value_json is defined else none }}"
+      icon: mdi:fire
+    - name: "Code erreur"
+      unique_id: aquanext_dhw_error_code
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/error_code"
+      value_template: "{{ value_json.error_code.value if value_json is defined else none }}"
+      entity_category: diagnostic
+      icon: mdi:alert
+    - name: "Horloge"
+      unique_id: aquanext_dhw_clock
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/clock"
+      value_template: >
+        {% if value_json is defined and value_json.date is defined %}
+          {{ value_json.date.value[-4:] }}-{{ value_json.date.value[3:5] }}-{{ value_json.date.value[:2] }}T{{ value_json.time.value }}:00{{ now().strftime('%z') }}
+        {% else %}
+          {{ none }}
+        {% endif %}
+      device_class: timestamp
+      icon: mdi:clock
+      entity_category: diagnostic
+    - name: "Fin vacances"
+      unique_id: aquanext_dhw_holidays_end
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/holidays"
+      value_template: >
+        {% if value_json.state.value | int == 3 %}
+          20{{ "%02d"|format(value_json.year.value|int) }}-{{ "%02d"|format(value_json.month.value|int) }}-{{ "%02d"|format(value_json.day.value|int) }}T{{ "%02d"|format(value_json.hour.value|int) }}:{{ "%02d"|format(value_json.min.value|int) }}:00{{ now().strftime('%z') }}
+        {% else %}
+          {{ none }}
+        {% endif %}
+      device_class: timestamp
+      icon: mdi:calendar-end
+    - name: "P4 - set max"
+      unique_id: aquanext_dhw_installer_p4_set_max
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/installer_p4_set_max"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      entity_category: diagnostic
+      enabled_by_default: false
+    - name: "P5 - set min"
+      unique_id: aquanext_dhw_installer_p5_set_min
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/installer_p5_set_min"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      entity_category: diagnostic
+      enabled_by_default: false
+    - name: "P7 - tmax hp"
+      unique_id: aquanext_dhw_installer_p7_tmax_hp
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/installer_p7_tmax_hp"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      entity_category: diagnostic
+      enabled_by_default: false
+    - name: "P8 - tminair"
+      unique_id: aquanext_dhw_installer_p8_tminair
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/installer_p8_tminair"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      entity_category: diagnostic
+      enabled_by_default: false
+    - name: "P9 - hyst hp"
+      unique_id: aquanext_dhw_installer_p9_hyst_hp
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/installer_p9_hyst_hp"
+      value_template: "{{ value_json.temp.value | float if value_json is defined else none }}"
+      unit_of_measurement: "°C"
+      device_class: temperature
+      state_class: measurement
+      entity_category: diagnostic
+      enabled_by_default: false
+  switch:
+    - name: "En marche"
+      unique_id: aquanext_dhw_power
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/power"
+      value_template: "{{ value_json.value.value if value_json is defined else none }}"
+      payload_on: "on"
+      payload_off: "off"
+      command_topic: "ebusd/dhw/power/set"
+      entity_category: config
+      icon: mdi:power
+    - name: "Anti-légionelle"
+      unique_id: aquanext_dhw_anti_legionella
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/anti_legionella"
+      value_template: "{{ value_json.onoff.value if value_json is defined else none }}"
+      payload_on: "on"
+      payload_off: "off"
+      command_topic: "ebusd/dhw/anti_legionella/set"
+      entity_category: config
+      icon: mdi:bacteria
+    - name: "Boost"
+      unique_id: aquanext_dhw_boost
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/boost"
+      value_template: "{{ value_json.value.value if value_json is defined else none }}"
+      payload_on: "on"
+      payload_off: "off"
+      command_topic: "ebusd/dhw/boost/set"
+      icon: mdi:fast-forward
+    - name: "Préchauffage"
+      unique_id: aquanext_dhw_preheat
+      device:
+        identifiers: "aquanext_dhw"
+      state_topic: "ebusd/dhw/preheat"
+      value_template: "{{ value_json.value.value if value_json is defined else none }}"
+      payload_on: "on"
+      payload_off: "off"
+      command_topic: "ebusd/dhw/preheat/set"
+      enabled_by_default: false

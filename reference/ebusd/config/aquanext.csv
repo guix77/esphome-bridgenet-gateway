@@ -1,0 +1,133 @@
+# Chaffoteaux Aqua Next Split Inverter - ebusd configuration
+
+#########
+## System
+##
+## Power
+r2,dhw,power,,,fe,2001,0220
+b,dhw,power,,,fe,200e,0220,value,s,BCD,0=off;1=on
+w,dhw,power,,,fe,200e,0220,value,s,BCD,0=off;1=on
+##
+### Clock
+b,dhw,clock,,,fe,2070,,time,,VTM,,,,date,,HDA
+w,dhw,clock,,,fe,2070,,time,,VTM,,,,date,,HDA
+##
+### Error code
+b,dhw,error_code,Error,,fe,2004,,,m,error_code,
+
+###############
+## Temperatures
+##
+### Normal temperature setpoint
+r2,dhw,normal_temperature_setpoint,,,fe,2001,6126
+b,dhw,normal_temperature_setpoint,,,fe,200e,6126,temp,s,SIN,10,°C,,min,s,SIN,10,°C,,max,s,SIN,10,°C,,
+w,dhw,normal_temperature_setpoint,,,fe,200e,6126,temp,s,SIN,10,°C
+##
+### Reduced temperature setpoint
+r2,dhw,reduced_temperature_setpoint,,,fe,2001,6226
+b,dhw,reduced_temperature_setpoint,,,fe,200e,6226,temp,s,SIN,10,°C,,min,s,SIN,10,°C,,max,s,SIN,10,°C,,
+w,dhw,reduced_temperature_setpoint,,,fe,2020,6226,,s,SIN,10,°C
+##
+### Domestic hot water temperatures
+r2,dhw,tank_dome_temp,,,7c,2000,6713,,s,IGN:1,,,,temp,s,SIN,10,°C
+r2,dhw,tank_high_temp,,,7c,2000,6313,,s,IGN:1,,,,temp,s,SIN,10,°C
+r2,dhw,tank_low_temp,,,7c,2000,6413,,s,IGN:1,,,,temp,s,SIN,10,°C
+r2,dhw,outdoor_temp,,,7c,2000,6513,,s,IGN:1,,,,temp,s,SIN,10,°C
+b,dhw,current_target_temp,,,fe,2010,6147,,,SIN,10,°C
+##
+### Refrigerant cycle temperatures
+r2,dhw,refrigerant_evaporator_temp,,,7c,2000,6613,,s,IGN:1,,,,temp,s,SIN,10,°C
+r2,dhw,refrigerant_suction_temp,,,7c,2000,6c13,,s,IGN:1,,,,temp,s,SIN,10,°C
+r2,dhw,refrigerant_hot_gas_temp,,,7c,2000,7bfa,,s,IGN:1,,,,temp,s,SIN,10,°C
+r2,dhw,refrigerant_condenser_temp,,,7c,2000,7cfa,,s,IGN:1,,,,temp,s,SIN,10,°C
+
+###############
+## Heating mode
+##
+### Heating mode
+r2,dhw,heating_mode,,,7c,2000,de89,,s,IGN:1,,,,value,s,BCD,0=green;1=comfort;2=fast
+w,dhw,heating_mode,,,7c,2020,de89,value,m,BCD,0=green;1=comfort;2=fast
+##
+### Current heating mode
+b,dhw,current_heating_mode,,,fe,2010,d69a,on_off,,SIN,1,,,code,,IGN:2,,,,mode,,BCD,0=off;1=pac;2=pac+résistance1;3=pac+resistances1&2
+
+########
+## Boost
+r2,dhw,boost,,,7c,2000,1a21,,s,IGN:1,,,,value,s,BCD,0=off;1=on
+w,dhw,boost,,,7c,2020,1a21,value,m,BCD,0=off;1=on
+
+##########
+## Preheat
+r2,dhw,preheat,,,7c,2000,0c88,,s,IGN:1,,,,value,s,BCD,0=off;1=on
+w,dhw,preheat,,,7c,2020,0c88,value,m,BCD,0=off;1=on
+
+##################
+## Anti-legionella
+##
+### Anti-legionella
+r2,dhw,anti_legionella,,,fe,2001,0b20
+b,dhw,anti_legionella,,,fe,200e,0b20,,,onoff
+w,dhw,anti_legionella,,,fe,2020,0b20,,s,onoff
+##
+### Anti-legionella temperature
+r2,dhw,anti_legionella_temp,,,fe,2001,7d26
+b,dhw,anti_legionella_temp,,,fe,200e,7d26,temp,s,SIN,10,°C,,min,s,SIN,10,°C,,max,s,SIN,10,°C,,
+w,dhw,anti_legionella_temp,,,fe,200e,7d26,temp,s,SIN,10,°C
+
+##########
+## Schedule
+##
+### Schedule mode
+r2,dhw,schedule_mode,,,fe,2001,c028
+b,dhw,schedule_mode,,,fe,200e,c028,value,s,BCD,1=schedule;2=always_on
+w,dhw,schedule_mode,,,fe,2020,c028,,s,BCD,1=schedule;2=always_on
+
+###########
+## Holidays
+b,dhw,holidays,,,fe,2071,,state,m,UCH,,,,min,m,UCH,,,,hour,m,UCH,,,,day,m,UCH,,,,month,m,UCH,,,,year,m,UCH,,,,flag,m,UCH
+w,dhw,holidays_set,,,fe,2071,,data,m,HEX:7
+
+#######################
+## Installer parameters
+r2,dhw,installer_p4_set_max,,,7c,2000,6b2d,,s,IGN:1,,,,temp,s,SIN,10,°C
+r2,dhw,installer_p5_set_min,,,7c,2000,662d,,s,IGN:1,,,,temp,s,SIN,10,°C
+r2,dhw,installer_p7_tmax_hp,,,7c,2000,692d,,s,IGN:1,,,,temp,s,SIN,10,°C
+r2,dhw,installer_p8_tminair,,,7c,2000,672d,,s,IGN:1,,,,temp,s,SIN,10,°C
+r2,dhw,installer_p9_hyst_hp,,,7c,2000,6a2d,,s,IGN:1,,,,temp,s,SIN,10,°C
+
+#########
+## Ignore
+### Trames: 77fe20200c0220010b20010f2000c02801
+b,ignored,power_antilegionella_unknown_schedule,,,fe,2020,0220,ign,,IGN:10
+### Trames: 77fe20200c7d268a02712bbc707e2b0001
+## 77fe200e08712bbc70a005bc70 ?
+## 77fe200e087e2b000100002d17 ?
+b,ignored,antilegionellatemp_unknown_unknown_unknown,,,fe,2020,7d26,ign,,IGN:10
+### Trames: 77fe20200bca2a0661261c026226c201
+b,ignored,unknown_normalsp_reducedsp,,,fe,2020,ca2a,ign,,IGN:9
+### Trames: 77fe20000602200b206126
+b,ignored,dhw_panel_request_power_antilegionella_normalsp,,,77,2000,0220,ign,,IGN:*
+### Trames: 77fe2000046226c028
+b,ignored,dhw_panel_request_reducedsp_schedule,,,77,2000,6226,ign,,IGN:*
+### Trames: 77fe200f0d022001000b20010061261c0200
+b,ignored,dhw_panel_request_response_power_antilegionella_normalsp,,,77,200f,0220,ign,,IGN:*
+### Trames: 77fe200f096226c20100c0280100
+b,ignored,dhw_panel_request_response_reducedsp_schedule,,,77,200f,6226,ign,,IGN:*
+### Misc
+b,ignored,fe203b,,,fe,203b,,ign,,IGN:1
+b,ignored,fe2038,,,fe,2038,,ign,,IGN:5
+b,ignored,fe2050,,,fe,2050,,ign,,IGN:11
+b,ignored,fe2051,,,fe,2051,,ign,,IGN:14
+b,ignored,fe2010_0591,,,fe,2010,0591,ign,,IGN:10
+#b,ignored,fe2010_da46,,,fe,2010,da46,ign,m,IGN:*
+
+########
+## Tests
+# "actual temp" ?
+#r2,test,raw_63a0,Raw 63a0,,7c,2000,63a0,data,s,HEX:3
+
+#b,test,raw_2020_0220,,,fe,2020,0220,data,,HEX:10
+#r,test,serial_number,,,fe,2031,,data,s,STR:12
+
+#r,test,raw_712b,,,fe,2001,712b
+#r,test,raw_7e2b,,,fe,2001,7e2b
