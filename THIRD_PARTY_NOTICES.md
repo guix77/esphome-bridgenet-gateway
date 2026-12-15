@@ -10,6 +10,9 @@ This project is distributed under GPL-3.0 (see LICENSE).
   [koszoaron/ebusd-ariston-nimbus](https://github.com/koszoaron/ebusd-ariston-nimbus),
   commit `52e54c7a52411048d5a8c6ab6e3935a4fa179159`, GPL v3.
   Change: numeric addresses replace the Nimbus-specific topology table.
+- `research/captures/nimbus-clock-wire.txt` selects three clock telegrams from
+  the same pinned Nimbus heat-request fixture, GPL v3; original timestamps and
+  transformations are recorded in the capture provenance document.
 - `tests/fixtures/nimbus-wire.txt` contains the first 20 wire telegrams from that
   project's `tests/fixtures/heat_request_20261007.log`, timestamps omitted, same licence.
 - The Aquanext configuration under `reference/` is the user's supplied functional baseline.

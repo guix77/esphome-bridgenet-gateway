@@ -142,3 +142,56 @@ read-back confirmation is claimed by this implementation.
   rather than adapting the parser speculatively.
 - Keep sensor-position uncertainty for `63a0` and unnamed reference leads open;
   their presence here does not authorize new reads or discovery.
+
+## Clock broadcast history
+
+Offline inspection after reduced-setpoint validation covered all eleven local
+Aquanext JSONL captures and the two pinned Nimbus historical logs. This did not
+re-run firmware tests or contact equipment. The full per-source report and hashes
+are private in `.esphome/clock-history-analysis.json`.
+
+### Aquanext
+
+The eleven captures span 621.815 seconds in total across separate connections,
+including 5.055 seconds off bus; they contain 267 complete CRC-valid telegrams.
+There are zero `2070` telegrams in UART replay and zero matching firmware frame
+callbacks, during passive observations, read sessions and the normal/reduced
+setpoint trials. No export gap marker is present, but known boundary fragments
+and physical-capture limits still apply. The sum is not a continuous ten-minute
+observation and cannot establish a minimum period or absence of broadcasts.
+
+No spontaneous clock cadence or trigger is established on this Aquanext. The
+reference `b,dhw,clock,...fe,2070` defines passive decoding, not a way to request
+the clock. No active clock query is documented in that reference. A menu action,
+boot event or rare period could be relevant, but these remain untested questions;
+no such action or scan is inferred or performed.
+
+### Nimbus (external evidence)
+
+| Public source | Observed span | Clock messages | Inter-arrival min / median / max |
+|---|---|---|---|
+| `heat_request_20261007.log` | 239.895 s | 12 | 19.186 / 19.956 / 20.644 s |
+| `idle_heat_long1.log` | 453.034 s | 23 | 19.143 / 20.002 / 20.447 s |
+
+All 35 are CRC-valid, from master `70` to broadcast `fe`, with seven payload
+bytes. All decode to valid calendar fields using VTM + HDA, preserving the extra
+byte. No clock telegram includes an ebusd transmit segment. The heat-request
+fixture is documented upstream as spanning a setpoint change that starts the
+compressor; regular broadcasts occur before and after that transition. The idle
+fixture also contains regular broadcasts. This is consistent with periodic clock
+announcements by that installation's Sensys; no observed clock request or heating
+transition is required to explain them. It does not prove absence of all possible
+triggers, and is not evidence that Aquanext broadcasts every twenty seconds.
+Minimal original wire excerpts and timestamps are in
+[capture provenance](captures/README.md#nimbus-clock-cadence-external-device-evidence).
+
+### Implications for the clock-setting trial
+
+Do not wait indefinitely for an assumed Aquanext broadcast, or invent an active
+query from a broadcast definition. An outgoing `2070` echo or successful send
+cannot confirm clock adoption. With no verified passive read-back, owner IHM
+observation must be arranged before an authorized clock write. Existing firmware
+clock writes deliberately remain `unconfirmed` rather than claiming adoption.
+The local CSV's six-byte VTM + HDA encoder must not gain Nimbus's seventh byte
+without Aquanext-specific evidence. Automatic synchronization remains deferred
+behind the default-off stage 6 switch and a validated confirmation path.

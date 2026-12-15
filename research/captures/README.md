@@ -120,3 +120,24 @@ are omitted. Values are 45, 44, 45 °C. These six telegrams are not the full cap
 independent verification requests remain in the private full-resolution source.
 Source: `captures/raw/stage5-reduced-write-01.jsonl`, SHA-256
 `0b861deb3ba8fc1f91e59cc024d0e309d1f12aaf39b079c68873e12c655511ef`.
+
+## Nimbus clock cadence (external-device evidence)
+
+[nimbus-clock-wire.txt](nimbus-clock-wire.txt) retains three consecutive original
+`70` → `fe` `2070` broadcasts bracketing the documented heat-request change in
+pinned Nimbus `tests/fixtures/heat_request_20261007.log` (revision in the research
+source index). Escaped bytes and CRC are unchanged; timestamps are moved to this
+table, and unrelated traffic is omitted. This is GPL v3 Nimbus evidence, not an
+Aquanext clock capture. Original source SHA-256:
+`7a8a00fa155e40c1cd2ca9f5139d856b6dd36db61a9fa1647969ec47ddee5d6a`.
+
+| Line | Original log timestamp |
+|---|---|
+| 1 | `2026-10-07T20:14:41.426000+02:00` |
+| 2 | `2026-10-07T20:15:01.701000+02:00` |
+| 3 | `2026-10-07T20:15:21.329000+02:00` |
+
+The complete 35-message cadence analysis is in
+[protocol research](../protocol.md#clock-broadcast-history). These selected
+telegrams alone do not establish all conditions or transfer Nimbus behavior to
+Aquanext. No bytes are instructions to transmit.
