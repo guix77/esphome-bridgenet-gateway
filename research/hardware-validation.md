@@ -356,6 +356,13 @@ validated by firmware-confirmed writes, independent read-back and owner
 confirmation on the heater IHM. The trials followed Green → Comfort → Green
 and Green → Fast → Green; Green was restored.
 
+## Antibacterial temperature write validation
+
+Antibacterial temperature `7d26` is validated in read/write operation: the initial
+read reported 65 °C with limits of 60–70 °C; writes to 64 °C and restoration to
+65 °C reached firmware `confirmed` through read-back. The final setting is 65 °C.
+The setting was not found in the heater IHM menus, so no IHM confirmation is claimed.
+
 ## Clock write validation
 
 The owner reported an active programmed heating window and authorized exactly one

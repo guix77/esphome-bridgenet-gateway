@@ -83,7 +83,9 @@ Normal/reduced setpoint unchanged/decrease/restore writes and schedule-mode
 `Schedule` → `Always on` → `Schedule` have bounded hardware validation.
 Heating-mode `Green` → `Comfort` → `Green` and `Green` → `Fast` → `Green` have
 [validation with continuous acquisition](../research/hardware-validation.md#heating-mode-write-validation). Clock
-correction has one validated trial; other families remain unverified. Do not run a real write without
+correction has one validated trial. Antibacterial temperature `7d26` has
+[read/write validation](../research/hardware-validation.md#antibacterial-temperature-write-validation);
+other families remain unverified. Do not run a real write without
 explicit owner authorization for that operation.
 The shipped firmware retains both capabilities, with separate read and write
 authorization sessions closed by default. Each experiment opens them explicitly;
