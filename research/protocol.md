@@ -134,8 +134,9 @@ read-back confirmation is claimed by this implementation.
 
 ## SILENT candidate
 
-The owner identifies SILENT as U8/P16 and proposes register `0b21`, reporting an
-initial OFF state. The supplied Aquanext CSV does not define this mapping.
+The [owner IHM inventory](hardware-validation.md#owner-ihm-inventory) records
+SILENT access and its reported state. Register `0b21` remains an owner-proposed
+candidate; the supplied Aquanext CSV does not define this mapping.
 
 Passive observation on 15 December 2026 covered two owner-operated IHM ON/OFF
 cycles and a separately identified navigation-only phase. The first ON was

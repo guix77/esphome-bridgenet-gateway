@@ -5,6 +5,12 @@ broader groups and the remaining command-confirmation paths need qualification.
 Write evidence and its limits are in the [hardware record](research/hardware-validation.md).
 Real writes and new active experiments require explicit authorization.
 
+- Prioritize identification of the native energy counter corresponding to
+  [U7.1 TOTAL](research/hardware-validation.md#user-menu); establish its register,
+  encoding and scale before exposing energy data.
+- Apply the [control exposure policy](docs/entities.md#control-exposure-policy):
+  installer-only parameters remain read-only, including T ANTB. Decide whether
+  further installer diagnostics belong disabled by default in the standard package.
 - Qualify [SILENT U8/P16, candidate `0b21`](research/protocol.md#silent-candidate):
   establish its bus mapping and add bounded typed read/write support before the
   IHM ON → BridgeNet OFF trial. After validation, expose a standard HA switch.

@@ -29,6 +29,84 @@ Stage 1's offline preparation established reproducible configuration/build,
 policy tests and replay tools, but made no physical compatibility claim. Earlier
 build sizes and routine test totals are historical Git data, not current limits.
 
+## Owner IHM inventory
+
+Owner-reported observations on this Aquanext, recorded on 15 December 2026;
+no new bus experiment or firmware change accompanies this inventory. Installer
+access code: `234`. Heater main-board and HMI software versions are recorded in
+P19/P20 below; these are not the gateway version.
+
+“Not recorded” means no value was supplied. Labels, leading zeros and ambiguous
+display readings are preserved. The register column distinguishes existing
+[supplied-reference](../reference/ebusd/config/aquanext.csv) definitions from
+candidate matches by label. A reference definition alone does not validate the
+numbered IHM entry against bus traffic; P3 has the linked IHM/bus trial.
+
+| Installer entry | Observed value, options or function | Existing register correspondence / evidence |
+|---|---|---|
+| P1 HC-HP | OFF, HCHP, HP40°C, HP24 | Not mapped |
+| P2 ANTBACT | Antibacterial enablement; state not recorded | Reference `0b20`, `anti_legionella`; [write evidence](#antibacterial-enablement-write-validation) |
+| P3 T ANTB | 65 °C; read/write validated | `7d26`; [IHM/bus validation](#antibacterial-temperature-write-validation) |
+| P4 SET MAX | Not recorded | Reference `6b2d`, `installer_p4_set_max` |
+| P5 SET MIN | Not recorded | Reference `662d`, `installer_p5_set_min` |
+| P6 I-M TMIN | 50 °C | Not mapped |
+| P7 TMAX HP | Not recorded | Reference `692d`, `installer_p7_tmax_hp` |
+| P8 TMINAIR | Not recorded | Reference `672d`, `installer_p8_tminair` |
+| P9 HYST HP | Not recorded | Reference `6a2d`, `installer_p9_hyst_hp` |
+| P10 TANKVOL | 270 L | Not mapped |
+| P11 PV MODE | OFF, HP, HE, HP HE | Not mapped |
+| P12 PV TSET | 62 °C | Not mapped |
+| P13 SG MODE | OFF/ON | Not mapped |
+| P14 SYSMODE | STD, OUT, PRHE, SYS | Not mapped |
+| P15 BUZZER | ON/OFF | Not mapped |
+| P16 SILENT | OFF/ON; currently OFF | Candidate `0b21`, unconfirmed; [passive observations](protocol.md#silent-candidate) |
+| P17 CHARGE | Not recorded | Not mapped |
+| P18 FACT RS | Not recorded | Not mapped |
+| P19 MB SW | 03.01.02 | Not mapped |
+| P20 HMI SW | 04.02.08 | Not mapped |
+| P21 T LOW | Not recorded | Candidate `6413`, reference `tank_low_temp` |
+| P22 T HIGH | Displayed as P23 on this IHM; value not recorded | Candidate `6313`, reference `tank_high_temp` |
+| P23 T DOME | Not recorded | Candidate `6713`, reference `tank_dome_temp` |
+| P24 T AIR | Not recorded | Candidate `6513`, reference `outdoor_temp` |
+| P25 T EVAP | Not recorded | Candidate `6613`, reference `refrigerant_evaporator_temp` |
+| P26 T SUCT | Not recorded | Candidate `6c13`, reference `refrigerant_suction_temp` |
+| P27 T COND | Not recorded | Candidate `7cfa`, reference `refrigerant_condenser_temp` |
+| P28 T DISC | Not recorded | Candidate `7bfa`, reference `refrigerant_hot_gas_temp` |
+| P29 T SH | 5 °C | Not mapped |
+| P30 ERRORS | History below | No history register identified; distinct from passive `2004` Error code |
+| P31 WI-FI SET | OFF/ON | Not mapped |
+| P32 F ANTB | 30 DAYS | Not mapped |
+| P33 POWER | ON/OFF | Reference `0220`, `power`; [write evidence](#power-write-validation) |
+| P34 HP TYPE | MASt (probable display reading) | Not mapped |
+
+The P22/P23 numbering discrepancy is unresolved; the transcription does not
+renumber subsequent entries or establish which sensor each IHM item reads.
+No register is inferred from a similar numerical value or an option name alone.
+
+### P30 error history
+
+| History entry | Displayed code | Displayed date |
+|---|---|---|
+| 9 | `046` | `81226`; probably 8 December 2026 (08/12/2026), unconfirmed interpretation |
+| 8 | `053` | No date displayed |
+| 1–7 | `334` | No date displayed |
+
+No entry 10 was present. These are historical IHM codes, not a current fault
+report or a proven mapping to the first byte of bus command `2004`. They do not
+qualify the inherited Hybrid/Nimbus labels or an Aquanext no-fault indication;
+see the [Error code display requirement](../docs/entities.md#business-entities-aquanext).
+
+### User menu
+
+- U7 REPORTS → U7.1 TOTAL displayed **4232 kWh**. No other option was observed.
+  This is an IHM reading; no native bus counter, register, scale or reset behavior
+  is identified. Finding the native energy counter is the priority research task.
+- U8 SILENT also accesses P16. Its candidate mapping and negative bus observations
+  are maintained in [SILENT research](protocol.md#silent-candidate).
+
+Exposure decisions are maintained in the [control exposure policy](../docs/entities.md#control-exposure-policy).
+Experimental write results remain in their existing validation sections.
+
 ## Passive electrical/software checks (stage 2)
 
 Before bus reconnection, the UART driver reported 2400 baud, 8 bits (enum 3), no

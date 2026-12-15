@@ -45,6 +45,23 @@ The running firmware is unchanged.
 All names are English, with stable semantic keys. Native ESPHome identity is not
 the old MQTT unique ID: automatic history/entity-ID migration is not assumed.
 
+## Control exposure policy
+
+Parameters accessible exclusively through the installer menu will be exposed as
+read-only entities, including T ANTB despite its validated experimental write.
+That evidence remains in the [hardware record](../research/hardware-validation.md#antibacterial-temperature-write-validation);
+it does not imply a writable HA control. Functions also accessible in the user
+menu remain controllable in the HA design, once their bus mapping and writes are
+qualified.
+SILENT is intended as a future standard HA switch, pending that qualification.
+
+Consider placing installer read-only entities in the standard package as
+`diagnostic`, disabled by default, rather than restricting them to the developer
+package. This placement remains under consideration; no new entities or packages
+are implemented by this decision. The existing five installer sensors already
+use diagnostic, disabled-by-default metadata. Menu observations and mapping
+confidence are maintained in the [IHM inventory](../research/hardware-validation.md#owner-ihm-inventory).
+
 ## Enumerated state labels
 
 Publish readable English labels for enumerated Home Assistant states and future

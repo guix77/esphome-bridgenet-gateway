@@ -3,7 +3,9 @@
 - [Protocol](protocol.md): framing/decoder evidence, transport limitations,
   Aquanext-specific questions and negative or unverified results.
 - [Hardware validation](hardware-validation.md): the tested unit, off-bus checks,
-  passive reception, active-read experiments and decoder OTA validation.
+  passive reception, active-read experiments and decoder OTA validation. The
+  [owner IHM inventory](hardware-validation.md#owner-ihm-inventory) records menu
+  observations, heater software versions and register-mapping confidence.
 - [Capture excerpts](captures/README.md): minimal reproducible public evidence.
 
 These are evidence records, not deployment instructions. Use [docs](../docs/README.md)
