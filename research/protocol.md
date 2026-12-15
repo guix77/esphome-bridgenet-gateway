@@ -135,14 +135,30 @@ read-back confirmation is claimed by this implementation.
 ## SILENT candidate
 
 The owner identifies SILENT as U8/P16 and proposes register `0b21`, reporting an
-initial OFF state. This mapping is not in the supplied Aquanext CSV and
-remains unqualified: destination, command, value encoding and ON/OFF semantics
-need bus evidence. The current firmware read allowlist and typed write encoder
-both exclude `0b21`; active reading and BridgeNet deactivation therefore require
-firmware support and deployment before the IHM ON → gateway OFF trial.
-A 30-second passive observation found no decoded `0b21` entries; it does not
-confirm OFF or disprove the candidate. No IHM activation or gateway write was
-requested, and no SILENT control is currently exposed in HA.
+initial OFF state. The supplied Aquanext CSV does not define this mapping.
+
+Passive observation on 15 December 2026 covered two owner-operated IHM ON/OFF
+cycles and a separately identified navigation-only phase. The first ON was
+validated without leaving the menu. The second used SET → select ON → SET →
+Menu twice to return home; final OFF was validated and followed by return home.
+Neither `0b21` nor byte-reversed `210b` appeared in the captured RX bytes.
+Values of decoded registers common to ON/OFF windows were unchanged; other
+traffic, including `2050`/`2051`, did not establish a SILENT field or encoding.
+Both captures reported no export gaps, which does not prove lossless reception.
+Final OFF is owner IHM evidence, not an independently decoded bus state.
+
+The read allowlist does not filter passive UART or frame logging. Normal
+acquisition remained running; no research query or gateway write was sent.
+Register, destination, command and value encoding remain unidentified. Active
+reading and BridgeNet deactivation of candidate `0b21` still lack firmware
+allowlist/typed-encoder support. No firmware or HA entity was changed.
+
+Private passive sources under `captures/raw/` (no replay performed):
+
+| Source | SHA-256 |
+|---|---|
+| `silent-ihm-passive-20261215-01.jsonl` | `6f3ad091d4f59302d8e89f5573763ca5cb39128d2f7483216219bc07667ac71b` |
+| `silent-ihm-passive-20261215-02.jsonl` | `ea47b6cdbfbf91d0e82eae94f70f198e63d69fffc27d8fb6aff54c89c1b76461` |
 
 ## Open questions
 
