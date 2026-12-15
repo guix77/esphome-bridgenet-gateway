@@ -229,3 +229,20 @@ value. The first record is the initial subscription snapshot; only the following
 two establish the observed 60.006-second publication interval. This is native API
 output, not a wire telegram or a full capture. All raw UART events remain private
 at their original resolution; existing wire fixtures already cover their layout.
+
+## Aquanext Holiday end publication
+
+[holiday-end-observations.jsonl](holiday-end-observations.jsonl) selects four
+CRC-valid firmware frame events from the private captures below. Payload bytes,
+source/destination, command, status and software uptime are unchanged. Identifying
+boot/sequence metadata, absolute timestamps and unrelated traffic are omitted;
+`phase` is editorial. These are decoded frame events, not a wire replay or a
+complete capture. The inactive event preceded the IHM activation; it alone does
+not establish exclusive causality for the earlier stop command. Native API and
+owner HA observations are recorded in the [hardware evidence](../hardware-validation.md#holiday-end-read-publication-15-december-2026).
+
+| Private source under `captures/raw/` | SHA-256 |
+|---|---|
+| `holiday-end-gateway-20261215.jsonl` | `283eba39f3d975e45259cf5d450878b405d0803c4596c5b17556a196710b1397` |
+| `holiday-end-ihm-20261215.jsonl` | `b43acb14ed3b36a1665ef877365ee2288ca4567d920a2126a173d052182985f8` |
+| `holiday-end-final-observation-20261215.jsonl` | `4f7453b1f1331fddd77a37cebf16e51ba5ec4898043cabd2ccb84baadddb8df3` |

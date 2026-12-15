@@ -126,8 +126,9 @@ Active holidays require an explicit flag because its interpretation is not yet
 validated. Normal/reduced setpoint, antibacterial enablement/temperature, power, Preheat, schedule-mode and
 Green/Comfort/Fast writes have hardware validation;
 clock correction has one validated trial. Holiday activation/stop has
-[IHM validation](../research/hardware-validation.md#holiday-write-validation), without
-independent return-date or automatic confirmation. Other typed write encoders remain
+[IHM validation](../research/hardware-validation.md#holiday-write-validation), and
+return dates have [bus/API and HA validation](../research/hardware-validation.md#holiday-end-read-publication-15-december-2026).
+Automatic command confirmation remains unqualified. Other typed write encoders remain
 unverified. See the [hardware record](../research/hardware-validation.md#schedule-mode-write-validation).
 
 ## Instrumentation

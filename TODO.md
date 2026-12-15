@@ -6,9 +6,12 @@ antibacterial enablement/temperature, power, Preheat, schedule mode, Green/Comfo
 clock correction need qualification.
 Real writes and new active experiments require explicit authorization.
 
-- Qualify still-unobserved error and active-holiday-date paths and other untested
-  state transitions on Aquanext. Reuse the [validated read publication](research/hardware-validation.md#corrected-publication-and-standard-acquisition).
+- Qualify still-unobserved error paths and other untested state transitions on
+  Aquanext. Reuse the [validated read publication](research/hardware-validation.md#corrected-publication-and-standard-acquisition).
   Keep future control entities unexposed until their write families are validated.
+- Implement the [required Error code display](docs/entities.md#business-entities-aquanext)
+  after documenting the Aquanext no-fault indication and any applicable labels;
+  preserve raw codes and do not provoke faults for qualification.
 - Resolve profile-specific unknowns needed for parity: current-mode decomposition,
   error-code applicability, clock/holiday time zones, missing/invalid values and
   device-reported limits. See [protocol questions](research/protocol.md#open-questions).

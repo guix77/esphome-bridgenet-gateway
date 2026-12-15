@@ -28,9 +28,19 @@ until the definitive command entities are authorized and write-validated.
 Outdoor temperature is diagnostic. The four refrigerant and five installer
 entities retain their original disabled-by-default status. These remain Aquanext
 entities: category `diagnostic` does not turn equipment data into gateway data.
-Unrecognized error codes remain numeric. Labels in error_labels.h preserve the
-original reference table (verified by a contract check); its Hybrid/Nimbus origin
-and device-specific applicability do not establish Aquanext hardware validation.
+Error code currently takes the first byte of passive `77` → `fe` `2004`
+messages. Values `0..254` publish decimal `N: label` when the inherited
+Hybrid/Nimbus table has a label, otherwise `N`. Byte `0xff` is treated as the UCH
+replacement value and retains the last valid state (unknown if never observed).
+No `No error` state is implemented; even `0` currently maps to `101-Overtemp`.
+Raw payloads are retained independently of the display.
+
+The required future format is `No error` for a documented Aquanext no-fault
+indication, otherwise the raw decimal code, with a label only for mappings
+specifically documented for Aquanext. Neither that indication nor such mappings
+are qualified here: silence, `0` and `0xff` must not be assumed to mean no fault.
+Use documentation or naturally observed traffic, without provoking a fault.
+The running firmware is unchanged.
 
 All names are English, with stable semantic keys. Native ESPHome identity is not
 the old MQTT unique ID: automatic history/entity-ID migration is not assumed.

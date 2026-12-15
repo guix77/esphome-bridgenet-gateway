@@ -407,6 +407,34 @@ on the IHM after setting, so its adoption was not independently verified.
 Both operations ended firmware `unconfirmed`, as automatic confirmation is not
 implemented. The write window was closed and continuous acquisition remained active.
 
+### Holiday end read publication (15 December 2026)
+
+With the standard profile running, an authorized typed `2071` write requested
+18 December 2026 at 14:37 device-local time, flag `0`. The Aquanext subsequently
+broadcast `03 25 0e 12 0c 1a 00` from `77` to `fe` (CRC-valid). The native API
+published `2026-12-18T13:37:00Z`, Holidays active true; the owner confirmed
+18 December at 14:37 and active holidays in HA. The earlier IHM activation
+validation above was reused, not repeated. The write ended `unconfirmed`;
+this independent observation does not add firmware automatic confirmation.
+
+One typed stop was then sent. Publication initially retained the prior date;
+a later Aquanext `2071` broadcast contained `00 00 00 00 00 00 00`,
+without establishing exclusive causality for the stop command.
+The owner next selected three holiday days on the IHM, which displayed no return
+hour. Its CRC-valid `77` → `fe` broadcast was `03 3b 17 11 0c 1a 00`:
+17 December 2026 at 23:59 device-local time. The native API reported
+`2026-12-17T22:59:00Z` and Holidays active true; the owner confirmed
+17 December at 23:59 and active holidays in HA. This records the observed
+result of the IHM selection, not an assumed three-times-24-hour duration.
+A final typed stop was sent once; the heater subsequently broadcast
+`00 ff ff ff ff ff ff`. The native API then reported Holidays active false and
+Holiday end missing (`missing_state=true`), restoring inactive holidays.
+All three typed commands ended `unconfirmed`; none was resent. The bounded
+read/write sessions were closed and normal acquisition restored after each
+command. No acquisition interval, allowlist or transport setting changed.
+Minimal frame events and private-source hashes are retained in the
+[capture provenance](captures/README.md#aquanext-holiday-end-publication).
+
 ## Clock write validation
 
 The owner reported an active programmed heating window and authorized exactly one

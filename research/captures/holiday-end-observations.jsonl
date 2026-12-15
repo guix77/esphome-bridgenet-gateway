@@ -1,0 +1,4 @@
+{"phase": "gateway", "ms": 12862870, "kind": "frame", "status": "crc_valid", "src": 119, "dst": 254, "pb": 32, "sb": 113, "hex": "03250e120c1a00"}
+{"phase": "inactive", "ms": 13156675, "kind": "frame", "status": "crc_valid", "src": 119, "dst": 254, "pb": 32, "sb": 113, "hex": "00000000000000"}
+{"phase": "ihm", "ms": 13169557, "kind": "frame", "status": "crc_valid", "src": 119, "dst": 254, "pb": 32, "sb": 113, "hex": "033b17110c1a00"}
+{"phase": "final_stop", "ms": 13470685, "kind": "frame", "status": "crc_valid", "src": 119, "dst": 254, "pb": 32, "sb": 113, "hex": "00ffffffffffff"}
