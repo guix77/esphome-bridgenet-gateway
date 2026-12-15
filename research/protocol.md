@@ -132,6 +132,18 @@ known active-state/date layout and requires the caller to supply the otherwise
 unproven flag. The stop pattern is preserved exactly. Neither clock nor holiday
 read-back confirmation is claimed by this implementation.
 
+## SILENT candidate
+
+The owner identifies SILENT as U8/P16 and proposes register `0b21`, reporting an
+initial OFF state. This mapping is not in the supplied Aquanext CSV and
+remains unqualified: destination, command, value encoding and ON/OFF semantics
+need bus evidence. The current firmware read allowlist and typed write encoder
+both exclude `0b21`; active reading and BridgeNet deactivation therefore require
+firmware support and deployment before the IHM ON → gateway OFF trial.
+A 30-second passive observation found no decoded `0b21` entries; it does not
+confirm OFF or disprove the candidate. No IHM activation or gateway write was
+requested, and no SILENT control is currently exposed in HA.
+
 ## Open questions
 
 - Establish independent semantics for the current-heating-mode subregisters.

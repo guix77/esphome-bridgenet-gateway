@@ -5,6 +5,9 @@ broader groups and the remaining command-confirmation paths need qualification.
 Write evidence and its limits are in the [hardware record](research/hardware-validation.md).
 Real writes and new active experiments require explicit authorization.
 
+- Qualify [SILENT U8/P16, candidate `0b21`](research/protocol.md#silent-candidate):
+  establish its bus mapping and add bounded typed read/write support before the
+  IHM ON → BridgeNet OFF trial. After validation, expose a standard HA switch.
 - Qualify still-unobserved error paths and other untested state transitions on
   Aquanext. Reuse the [validated read publication](research/hardware-validation.md#corrected-publication-and-standard-acquisition).
   Keep future control entities unexposed until their write families are validated.
