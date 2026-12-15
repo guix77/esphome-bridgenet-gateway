@@ -16,8 +16,6 @@ This project is distributed under GPL-3.0 (see LICENSE).
   Its original comments and source acknowledgements are preserved.
 - ESPHome and its ESP-IDF/toolchain dependencies retain their respective upstream licences.
   Redistributed firmware must include corresponding buildable sources and dependency notices.
-
-
 - `components/bridgenet/decoder.h` and `tools/bridgenet_cli/payload.py` adapt the
   register-list layouts and width classification from `src/ebusnimbus/payload.py`
   in [koszoaron/ebusd-ariston-nimbus](https://github.com/koszoaron/ebusd-ariston-nimbus/blob/52e54c7a52411048d5a8c6ab6e3935a4fa179159/src/ebusnimbus/payload.py),
@@ -30,4 +28,12 @@ This project is distributed under GPL-3.0 (see LICENSE).
   register database and MIT-derived configuration snippets are not imported by
   these decoder adaptations.
 
-No original adapter firmware, private configuration, credentials or private capture is distributed.
+- `research/captures/aquanext-wire.txt` and `aquanext-boundary.txt` contain
+  owner-supplied minimal Aquanext wire excerpts, distributed under this project's
+  GPL v3. Source hashes, exact selection and omitted metadata are documented in
+  [capture provenance](research/captures/README.md).
+
+No original adapter firmware, private configuration, credentials or complete
+private capture is distributed. The supplied historical reference files retain
+original wording and source acknowledgements; their preservation is documented
+in [reference provenance](reference/README.md).

@@ -1,0 +1,72 @@
+# Minimal capture evidence
+
+These excerpts are selected from the owner's Aquanext captures recorded on
+15 December 2026 with the Stick described in the [hardware record](../hardware-validation.md).
+They are original escaped UART RX wire bytes, not reconstructed telegrams.
+Source captures remain private under ignored captures/raw/. No MAC address, LAN IP,
+Wi-Fi/API key, boot ID or identifying connection metadata is included.
+
+## Selected structures
+
+[aquanext-wire.txt](aquanext-wire.txt) contains four complete telegrams, one per
+line. Original byte order, addresses, payload, CRC and reply/ACK bytes are
+unchanged. Timestamps, JSON wrappers, idle SYN delimiters, unrelated traffic and
+TX duplicates are omitted. No address or value substitution was performed.
+The numeric bus addresses are protocol roles, not per-unit identities.
+The completion sequence identifies the source RX event that released the telegram
+at its closing SYN; it is not the first byte's timestamp.
+
+| Excerpt line | Command | Private source basename | Completion event sequence |
+|---|---|---|---|
+| 1 | `2010` | `stage2-connected-01.jsonl` | 338 |
+| 2 | `2020` | `stage3-baseline-01.jsonl` | 49184 |
+| 3 | `2000` | `stage3-active-01.jsonl` | 49 |
+| 4 | `200e` | `stage3-active-01.jsonl` | 82 |
+
+The excerpts demonstrate the composite `2010` list, a grouped `2020` list,
+a synchronous `2000` reply and a deferred `200e` value/limits message. The
+`2001` send is not included: the `200e` excerpt alone proves neither request
+causality nor response latency. Timing claims in the hardware record depend on
+the private source, not these timestamp-free excerpts.
+
+[aquanext-boundary.txt](aquanext-boundary.txt) contains only the final eight-byte
+unfinished wire fragment from stage 4, cut at collector disconnect. It needs
+fourteen bytes to form its declared telegram. No bytes were filled in; offline
+framing reports `truncated`, and full JSONL replay reports `fragment` at disconnect.
+It is evidence of a capture boundary, not a bad CRC or physical bus failure.
+
+## Original source hashes
+
+The hashes below identify the private, unmodified source JSONL, not these excerpts.
+
+| Private basename | SHA-256 |
+|---|---|
+| `stage2-connected-01.jsonl` | `69f7e368f6931219bfc2169ee0bb1e9cc809403520bfec1d2cab646a270d6cdb` |
+| `stage3-baseline-01.jsonl` | `fb9fef16e0a1152a6197760f265e24f3725e5ab0c77f89b8604a643da181f0b5` |
+| `stage3-active-01.jsonl` | `68a568571d91aa1575bc71e90e51322715618c0b0f21241295d62def5bddbe4d` |
+| `stage3-lock-final.jsonl` | `799136630037c2d774c4086122c0876e8da2814b4b6afc39df42a12c3c0da9a0` |
+| `stage4-passive-01.jsonl` | `32c6df85935405bff2a36580a780dcfae132f9941fa66ca6685dd725a8120d24` |
+
+## Reproduction and provenance
+
+From the repository root:
+
+```sh
+uv run --locked python tools/validate_replay.py research/captures/aquanext-wire.txt research/captures/aquanext-boundary.txt
+```
+
+Expected: four valid supported telegrams, one truncated item, four C++/Python
+comparisons, no decoding of the unfinished fragment. This host-only check needs
+no device, firmware build or credentials. JSONL replay and register summaries use the CLI
+workflow described in [usage](../../docs/usage.md).
+
+The existing [Nimbus wire fixture](../../tests/fixtures/nimbus-wire.txt) is the
+single public copy of the first twenty wire telegrams from pinned Nimbus
+`tests/fixtures/heat_request_20261007.log`, timestamps removed. It is not duplicated
+here. Full public historical Nimbus captures used for replay are available in
+that upstream repository at the revision listed in [sources](../README.md).
+
+Aquanext excerpts are owner-supplied evidence distributed under this repository's
+GPL v3; Nimbus material retains its existing GPL v3 provenance. See
+[third-party notices](../../THIRD_PARTY_NOTICES.md). Do not infer sensor calibration,
+full HA coverage, or another device's compatibility from these examples.

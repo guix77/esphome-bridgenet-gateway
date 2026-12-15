@@ -1,0 +1,69 @@
+# Usage and troubleshooting
+
+Run commands from the repository root with locked host dependencies. Replace
+`192.0.2.10` with the explicit device LAN IP. The CLI uses the encrypted API and
+secrets.yaml; do not place secret values in command arguments.
+
+## Passive capture and offline analysis
+
+```sh
+uv run --locked bridgenet --host 192.0.2.10 stats
+uv run --locked bridgenet --host 192.0.2.10 capture --seconds 45 --output captures/raw/session.jsonl
+uv run --locked bridgenet replay captures/raw/session.jsonl
+uv run --locked bridgenet diff captures/raw/before.jsonl captures/raw/after.jsonl
+uv run --locked python tools/validate_replay.py captures/raw/session.jsonl
+```
+
+Capture output is created exclusively and never overwritten. `replay` reports
+framing statuses, raw telegrams and register summaries, including unknown raw
+values and aggregate payload errors. Its small Aquanext profile interprets only
+explicit device/command/ID keys from the local reference. It is not the HA port.
+`diff.same_registers` ignores frame order/grouping but still compares counts,
+commands, values, flags and availability. `validate_replay.py` compiles a small
+host C++ helper to compare the production decoder with Python; on new captures
+it also checks embedded results. It accepts JSONL, ebusd raw logs or plain wire
+fixtures and prints aggregate counts/hashes, not raw records.
+
+## Authorized reads only
+
+First follow the temporary enablement policy in [configuration](configuration.md).
+The following examples do not grant authorization or enable firmware themselves:
+
+```sh
+uv run --locked bridgenet --host 192.0.2.10 session 60
+uv run --locked bridgenet --host 192.0.2.10 read --destination 7c --command 2000 6313 --output captures/raw/read-6313.jsonl
+uv run --locked bridgenet --host 192.0.2.10 read --destination fe --command 2001 6126 --output captures/raw/read-6126.jsonl
+uv run --locked bridgenet --host 192.0.2.10 session 0
+```
+
+A session arms permission only; it sends no register read by itself. The CLI never
+silently arms a session. `scan` is a list of at most 20 explicit allowed registers,
+not address discovery. The CLI waits 11 seconds per register, so budget session
+duration accordingly. Admission rejection, transport failure or missing result
+makes the command fail. A broadcast's `broadcast_sent` means transmission only;
+`broadcast_candidate` records possible matching answers. All candidates in the
+window remain visible; absence of a candidate is not a successful read.
+
+## Diagnostics and limits
+
+`stats` exposes passive/busy/wedged state, upstream success/failure/arbitration/CRC
+counters, frame/response/RX counts, peer count, queue losses and heap diagnostics.
+Response counters distinguish passive observation from own active callbacks;
+zero passive responses does not mean an active read had no answer.
+
+- Cannot connect: check DHCP/IP and TCP 6053; check TCP 3232 separately for OTA.
+  The container's `host.docker.internal` is not the device address.
+- Session rejected: check the default read lock, duration, current request,
+  address conflict or wedged state. Do not bypass these vetoes.
+- Transport deadline or disable while queued: upstream cannot cancel its queue;
+  rearming requires reboot. An already started handshake may finish. See the
+  [protocol limitations](../research/protocol.md).
+- Capture gaps, disconnects or reboot: pending bytes become fragments and replay
+  synchronizes again at SYN. No reconnection silently retries reads or rearms.
+- A callback without a complete raw counterpart can occur at capture boundaries;
+  see the [hardware record](../research/hardware-validation.md#decoder-validation-stage-4).
+
+Logs are an instrumented export, not proof of lossless physical capture. RX also
+contains local TX echoes; replay uses RX only. Upstream DEBUG logs may help explain
+NAK/timeouts during a dedicated investigation, but routine logs stay at the
+configured levels. Do not publish complete captures or resolved configuration.

@@ -1,43 +1,71 @@
-# BridgeNet gateway — session continuity
+# Agent guidelines
 
-- Étape 1 terminée : lire docs/stage1.md pour le bilan et les limites matérielles.
-- Lire README.md et docs/operations.md ; l'audit initial est dans docs/audit-2026-12-14.md.
-- Flash initial explicitement autorisé et effectué le 15 décembre 2026 via esptool 5.7.0 natif.
-- Boot et API chiffrée validés hors bus ; lire docs/initial-installation.md.
-- Adresse LAN constatée et diagnostics privés dans .esphome/device.json ; résoudre à nouveau si DHCP change.
-- Bus reconnecté par l’utilisateur ; étape 2 passive validée sur une capture courte, voir docs/stage2.md.
-- Étape 3 validée le 15 décembre : 2000/7c/6313 et 2001/fe/6126, voir docs/stage3.md.
-- Étape 3 finalisée : `allow_active_reads: false` par défaut ; aucune session ne peut s’armer.
-- Do not start stage 5 without a new user instruction.
-- USB ensuite réservé à la récupération. Mises à jour ordinaires par CLI ESPHome Docker/OTA.
-- Valeurs par défaut à conserver pour les futures installations : `name: bridgenet-gateway`,
-  `name_add_mac_suffix: true`, `friendly_name: BridgeNet Gateway`. Le hostname effectif inclut le suffixe MAC.
-- Premier OTA chiffré vérifié le 15 décembre.
-- OTA : `encryption:` hérite de la clé API existante ; aucun mot de passe OTA supplémentaire.
-- Conserver les trois secrets existants. Ne jamais afficher, versionner ou monter backups/ dans Docker.
-- Ne jamais modifier/écraser le dump original. Vérifier son SHA avant toute restauration.
-- Le transport ebus amont est figé au SHA dans gateway.yaml ; ne le modifier que sur preuve reproductible.
-- Firmware passif au boot, aucune sonde automatique. Aucune écriture de paramètre sans validation utilisateur.
-- Ne jamais envoyer de commandes de scan 203a/203b, reset 2034, ni hex arbitraire.
-- Lecture dynamique limitée aux tuples du référentiel ; session explicite, durée et débit bornés.
-- Toute expérimentation active réelle attend la validation du transport passif (étapes 2 puis 3).
-- reference/ est le contrat Aquanext, avec commentaires et pistes ; ne pas substituer un catalogue Nimbus.
-- Distinguer preuves Aquanext, hypothèses et résultats d'autres appareils ; consigner findings.md.
-- Docker local actif : Colima. Ne pas changer le contexte global ni installer Dashboard/add-on.
-- Utiliser tools/dev.py pour config/build/verify/ota/logs ; IP LAN explicite pour les commandes réseau.
-- Ne pas utiliser esphome run : compilation et déploiement doivent rester des actions distinctes.
-- Dépendances figées dans compose.yaml, gateway.yaml et uv.lock ; uv run --locked pour les outils.
-- Validation pertinente : uv run --locked pytest ; tools/dev.py test ; config/build/verify.
-- Les captures réelles vont dans captures/raw/ (ignoré), les binaires dans .esphome/ (ignoré).
-- Les sorties de config et compilation sont privées, ne pas les copier dans la documentation publique.
-- Conserver licences/provenances ; aucune publication de secrets, dumps ou captures privées.
+## Scope and implementation
 
-- Toute nouvelle lecture nécessite une autorisation, une activation temporaire en configuration/OTA et une session bornée.
-- Capture courte uniquement pour valider ; aucune endurance 30 min/24 h préalable.
-- Distinguer lectures logicielles du pad TX et mesures électriques physiques.
-- All new repository content must be in English: code, comments, documentation,
-  tests, logs, CLI text and commit messages. Existing files will be harmonized in
-  a dedicated commit after stage 4 validation. User-facing conversation stays French.
-- Stage 4 generic decoding is validated by historical replay and passive OTA on
-  15 December 2026; see docs/stage4.md for coverage and capture-boundary limits.
-  Active reads remain locked. No HA entity migration or new register research yet.
+- Keep work focused on the requested objective. Avoid unrelated refactoring,
+  speculative features and unnecessary abstractions. Reuse existing code and evidence.
+- Keep investigations, tests and builds proportionate to the change. Use targeted
+  checks for changed behavior; do not repeat expensive validations without a reason.
+  Documentation-only changes normally need link, consistency and privacy checks,
+  not firmware tests, compilation or deployment.
+- Separate automated results, observed facts, community reports and hypotheses.
+  A successful build or replay does not establish hardware compatibility.
+- Use short, purpose-specific hardware checks. No arbitrary endurance prerequisite.
+  Distinguish software pad readings from physical electrical measurements.
+- Keep version 0.1.0. Stage 4 is complete; do not start stage 5 without a new user
+  instruction. Current coverage and evidence are linked from README.md.
+- For issue fixes, include `Fixes #<number>` in the corrective commit message;
+  use `Refs #<number>` for partial work.
+
+## BridgeNet invariants
+
+- Passive boot, no automatic polling, active reads locked by default. Every new
+  real read requires explicit authorization, temporary configuration/OTA enablement
+  and a bounded session. No parameter writes without explicit user validation.
+- Never send scans `203a`/`203b`, reset `2034`, or arbitrary hex. Observing these
+  commands in received traffic is allowed. Keep the existing read allowlist.
+- Keep the upstream transport pinned; change it only for a reproducible necessity.
+  The Aquanext reference is the functional contract, not the Nimbus catalogue.
+- Use `tools/dev.py` for config/build/verify/ota/logs. Keep build and deployment
+  separate; never use `esphome run`. Use explicit LAN IPs for network commands.
+- Use local Colima without changing the global context or installing a Dashboard.
+  Use `uv run --locked`; preserve dependency pins and the existing three secrets.
+- Preserve the naming defaults in gateway.yaml. API and OTA encryption share the
+  existing API key; do not add an OTA password. USB is reserved for initial
+  installation and recovery; ordinary updates use Docker CLI OTA.
+- Never display or commit secrets, private captures, firmware binaries or dumps.
+  Never mount backups/ in Docker, overwrite the original dump, or restore without
+  checking its original SHA. Private paths and recovery procedure: docs/installation.md.
+
+## Information ownership
+
+- `README.md`: concise introduction, verified compatibility, prerequisites and
+  entry points. No translations yet; localization prerequisites are in TODO.md.
+- `docs/`: current installation, configuration, use, architecture and development.
+- `research/`: protocol analyses, experiments, negative results, hypotheses and
+  hardware evidence. Keep observations separate by device and evidence level.
+- `research/captures/`: minimal reproducible excerpts with provenance and explicit
+  transformations. Preserve relevant bytes/timing; anonymize identifying fields.
+  Never publish complete private captures. Do not duplicate existing fixtures.
+- `reference/`: supplied original ebusd/HA contract and provenance. Preserve exact
+  data, identifiers and original wording when translation could alter evidence.
+- `TODO.md`: concise, actionable remaining work. Link to evidence instead of
+  copying it; remove completed tasks and keep history out.
+- `CHANGELOG.md`: version history, not research or task tracking.
+- GitHub issues: reproducible bugs and accepted work. Discussions: community
+  exchanges, research and hardware feedback, when authorized by the maintainer.
+
+Maintain one authoritative location per fact. Update or consolidate existing
+material before creating a document. Reference docs describe current behavior;
+research stores evidence. Do not persist session summaries, routine test/build
+reports or detailed plans for untested ideas. Git history retains superseded text.
+
+## Language and external communication
+
+- Write code, comments, documentation, tests, logs, CLI text, technical messages
+  and commit messages in English. Conversation with this user stays in French.
+  Preserve original evidence and quoted reference data when translation is unsafe.
+- Never create, edit or post external issues, comments, discussions or community
+  messages without explicit maintainer approval. Prepare a reviewable draft first.
+- Keep provenance, licences and attributions for adapted material. Sources and
+  redistribution requirements are in THIRD_PARTY_NOTICES.md.
