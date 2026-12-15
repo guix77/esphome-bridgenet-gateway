@@ -11,9 +11,9 @@ Real writes and new active experiments require explicit authorization.
 - Apply the [control exposure policy](docs/entities.md#control-exposure-policy):
   installer-only parameters remain read-only, including T ANTB. Decide whether
   further installer diagnostics belong disabled by default in the standard package.
-- Qualify [SILENT U8/P16, candidate `0b21`](research/protocol.md#silent-candidate):
-  establish its bus mapping using the existing generic research API before the
-  IHM ON → BridgeNet OFF trial and a typed control. After validation, expose a standard HA switch.
+- Confirm [candidate SILENT `0b21`](research/hardware-validation.md#silent-generic-register-trial)
+  ON/OFF on the IHM; generic write adoption and independent read-back are validated.
+  After IHM correlation, add the typed control and standard HA switch.
 - Qualify still-unobserved error paths and other untested state transitions on
   Aquanext. Reuse the [validated read publication](research/hardware-validation.md#corrected-publication-and-standard-acquisition).
   Keep future control entities unexposed until their write families are validated.

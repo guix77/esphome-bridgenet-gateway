@@ -59,7 +59,7 @@ numbered IHM entry against bus traffic; P3 has the linked IHM/bus trial.
 | P13 SG MODE | OFF/ON | Not mapped |
 | P14 SYSMODE | STD, OUT, PRHE, SYS | Not mapped |
 | P15 BUZZER | ON/OFF | Not mapped |
-| P16 SILENT | OFF/ON; currently OFF | Candidate `0b21`, unconfirmed; [passive observations](protocol.md#silent-candidate) |
+| P16 SILENT | OFF/ON; currently OFF | Candidate `0b21`; [bus read/write validated](#silent-generic-register-trial), IHM correlation pending |
 | P17 CHARGE | Not recorded | Not mapped |
 | P18 FACT RS | Not recorded | Not mapped |
 | P19 MB SW | 03.01.02 | Not mapped |
@@ -101,8 +101,8 @@ see the [Error code display requirement](../docs/entities.md#business-entities-a
 - U7 REPORTS → U7.1 TOTAL displayed **4232 kWh**. No other option was observed.
   This is an IHM reading; no native bus counter, register, scale or reset behavior
   is identified. Finding the native energy counter is the priority research task.
-- U8 SILENT also accesses P16. Its candidate mapping and negative bus observations
-  are maintained in [SILENT research](protocol.md#silent-candidate).
+- U8 SILENT also accesses P16. See [passive SILENT research](protocol.md#silent-candidate)
+  and the [generic register trial](#silent-generic-register-trial) for distinct evidence levels.
 
 Exposure decisions are maintained in the [control exposure policy](../docs/entities.md#control-exposure-policy).
 Experimental write results remain in their existing validation sections.
@@ -440,6 +440,32 @@ Preheat `0c88` was initially OFF (`0`) by read-back and owner IHM confirmation.
 Exactly two writes tested ON (`1`) then OFF (`0`); both reached firmware `confirmed`
 through read-back, and the owner confirmed both states on the IHM. The initial OFF
 state was restored, the write window closed and continuous acquisition remained active.
+
+## SILENT generic register trial
+
+On 15 December 2026, the owner authorized candidate `0b21` OFF → ON → OFF via
+the generic API, deferring IHM validation. The target was `7c`; each read was a
+new `2000` transaction with payload `0b 21`, without cache reuse.
+
+| Step | `2020` write payload | Independent `2000` response |
+|---|---|---|
+| Initial state | No write | `01 00` |
+| Request ON | `0b 21 01` | `01 01` |
+| Restore OFF | `0b 21 00` | `01 00` |
+
+In each read, `01` is the available-register mask and the following byte is the
+value. Exactly two writes and three reads completed successfully; each used a
+distinct request ID. Raw API status `completed` establishes transport completion;
+the separate reads establish register adoption of `1` and restoration to `0`.
+The initial `0` agrees with the previously reported IHM OFF state, but no IHM
+change or acoustic effect was checked in this trial. The SILENT function mapping
+and final HA switch remain pending IHM correlation. No typed profile support was
+added, and no compilation, OTA or replay was performed.
+
+Read/write sessions were bounded to 240/180 seconds and closed afterward, with
+normal acquisition restored. Final diagnostics reported no failed transactions,
+CRC errors or export drops. Private sources are
+`captures/raw/silent-0b21-cycle-20261215-01-{initial,on,on-read,off,off-read}.jsonl`.
 
 ## Boost write trial
 

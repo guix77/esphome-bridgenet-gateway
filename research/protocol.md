@@ -150,11 +150,11 @@ Final OFF is owner IHM evidence, not an independently decoded bus state.
 
 The read allowlist does not filter passive UART or frame logging. Normal
 acquisition remained running; no research query or gateway write was sent.
-Register, destination, command and value encoding remain unidentified by this
-experiment. The later [generic research API](../docs/usage.md#generic-research-transactions)
-removes the need for a profile edit to investigate this candidate; it does not
-validate the mapping or authorize a write based on the hypothesis. No SILENT
-control has been added.
+This passive experiment did not identify a register or encoding. A subsequent
+[authorized generic register trial](hardware-validation.md#silent-generic-register-trial)
+established read/write adoption of `0b21` values `0`/`1` and restoration, with
+independent reads. Its correspondence to SILENT still needs IHM correlation;
+no SILENT control has been added.
 
 Private passive sources under `captures/raw/` (no replay performed):
 
