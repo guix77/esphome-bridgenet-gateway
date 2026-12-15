@@ -4,11 +4,12 @@ Passerelle ESPHome native pour BridgeNet sur eBUS. Premier appareil :
 Chaffoteaux Aquanext Split Inverter 270 L. Transport amont réutilisé sans modification ;
 aucune dépendance ebusd, MQTT, cloud ou Nestor à l'exécution.
 
-Étape 2 terminée : réception BridgeNet et capture brute validées sur un essai passif court.
-Le firmware démarre en écoute seule et conserve `allow_active_reads: false`.
-Les lectures actives (étape 3), les entités Aquanext et les écritures restent à valider.
-Voir le [bilan passif](docs/stage2.md), le [bilan d’installation](docs/initial-installation.md)
-et le [bilan du socle](docs/stage1.md).
+Étape 3 validée sur les deux lectures réelles demandées (`2000/7c/6313` et `2001/fe/6126`).
+Le firmware démarre en écoute seule et conserve `allow_active_reads: false` par défaut.
+Une nouvelle lecture exige une activation temporaire autorisée par OTA, puis une session bornée.
+Aucun portage fonctionnel ni écriture de registre commencé.
+Voir les [lectures actives](docs/stage3.md), la [validation passive](docs/stage2.md),
+l'[installation](docs/initial-installation.md) et le [socle](docs/stage1.md).
 
 Configuration par défaut pour toutes les installations : `name: bridgenet-gateway`,
 `name_add_mac_suffix: true`, `friendly_name: BridgeNet Gateway`. Le hostname effectif

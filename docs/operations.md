@@ -49,11 +49,13 @@ Employer l'IP LAN explicite : ni mDNS dans la VM ni `network_mode: host` ne sont
 Les ports par défaut sont TCP 6053 (API) et TCP 3232 (OTA ESP32). USB ensuite réservé
 à la récupération. Ne pas utiliser `esphome run` ou l'USB pour une mise à jour ordinaire.
 
-## Lectures — seulement après validation passive
+## Lectures — validation réelle des deux chemins effectuée
 
-Le firmware démarre toujours passif. `allow_active_reads: false` verrouille actuellement
-les lectures actives ; les exemples ci-dessous ne deviendront utilisables qu’après
-autorisation de commencer l’étape 3 et activation explicite de cette option par OTA.
+Les deux lectures de l’étape 3 sont validées (voir [stage3.md](stage3.md)). Le firmware
+démarre toujours passif et conserve `allow_active_reads: false` par défaut : même une
+demande de session ne peut alors autoriser d’émission. Les exemples ci-dessous nécessitent
+une nouvelle autorisation et une activation temporaire de cette option par OTA. Rétablir
+le verrouillage après les essais. Aucune interrogation automatique ni écriture autorisée.
 Aucun outil n'arme implicitement une session.
 Une session n'émet rien par elle-même ; elle autorise l'admission de lectures connues,
 pour 1 à 300 secondes. Une seule requête en cours, 5 s minimum entre admissions,

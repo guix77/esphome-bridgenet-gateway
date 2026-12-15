@@ -6,7 +6,9 @@
 - Boot et API chiffrée validés hors bus ; lire docs/initial-installation.md.
 - Adresse LAN constatée et diagnostics privés dans .esphome/device.json ; résoudre à nouveau si DHCP change.
 - Bus reconnecté par l’utilisateur ; étape 2 passive validée sur une capture courte, voir docs/stage2.md.
-- Étape 3 non commencée : lectures actives toujours verrouillées.
+- Étape 3 validée le 15 décembre : 2000/7c/6313 et 2001/fe/6126, voir docs/stage3.md.
+- Étape 3 finalisée : `allow_active_reads: false` par défaut ; aucune session ne peut s’armer.
+- Ne pas commencer l’étape 4 sans nouvelle instruction utilisateur.
 - USB ensuite réservé à la récupération. Mises à jour ordinaires par CLI ESPHome Docker/OTA.
 - Valeurs par défaut à conserver pour les futures installations : `name: bridgenet-gateway`,
   `name_add_mac_suffix: true`, `friendly_name: BridgeNet Gateway`. Le hostname effectif inclut le suffixe MAC.
@@ -30,6 +32,6 @@
 - Les sorties de config et compilation sont privées, ne pas les copier dans la documentation publique.
 - Conserver licences/provenances ; aucune publication de secrets, dumps ou captures privées.
 
-- Étape 2 autorisée : aucune émission ; `allow_active_reads: false` jusqu’à validation de l’étape 3.
+- Toute nouvelle lecture nécessite une autorisation, une activation temporaire en configuration/OTA et une session bornée.
 - Capture courte uniquement pour valider ; aucune endurance 30 min/24 h préalable.
 - Distinguer lectures logicielles du pad TX et mesures électriques physiques.

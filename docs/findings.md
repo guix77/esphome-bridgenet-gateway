@@ -37,3 +37,12 @@
   callbacks et rejeu brut identiques, 9 correspondances current_heating_mode et 2 da46
   déjà en recherche. Aucun TX, trou de séquence, débordement ou reset observé.
   Résultats/limites dans stage2.md ; lectures actives toujours verrouillées.
+
+- 2026-12-15 : étape 3, 2000/7c/6313 → 20,2 °C ; 2001/fe/6126 → 200e de 77,
+  consigne 55 °C, limites annoncées 40–70 °C. Deux transactions réussies, zéro perte
+  d’arbitrage/CRC/débordement, capture et corrélation vérifiées. Voir stage3.md.
+  Ne pas remplacer sans analyse la borne HA 75 °C par le maximum 70 °C observé ici.
+
+- Clôture de l’étape 3 : `allow_active_reads: false` rétabli dans la configuration
+  et déployé par OTA. Refus de session vérifié en réel ; aucun nouveau registre interrogé.
+  Version 0.1.0 conservée, étape 4 non commencée.

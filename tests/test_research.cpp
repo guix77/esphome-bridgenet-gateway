@@ -11,7 +11,12 @@ struct Probe : bridgenet::Research {
 void flush(Probe &r){for(int i=0;i<80;i++) r.loop();}
 bool logged(const char *text){for(const auto &s:test_logs)if(s.find(text)!=std::string::npos)return true;return false;}
 int main(){
- { ebus::EBUSHub h;bridgenet::Research passive;passive.set_hub(&h);passive.setup();passive.session(60);assert(h.passive); }
+ // Default lock rejects even the two otherwise allowed real-device reads.
+ { test_now=6000;ebus::EBUSHub h;bridgenet::Research passive;
+   passive.set_hub(&h);passive.setup();passive.session(60);assert(h.passive);
+   passive.read_register(1,0x7c,0x2000,0x6313);
+   passive.read_register(2,0xfe,0x2001,0x6126);
+   assert(h.passive && h.sends==0); }
  test_now=6000; ebus::EBUSHub h; Probe r;r.set_hub(&h);r.setup();
  r.read_register(1,0x7c,0x2000,0x6313);assert(!h.sends); // boot passive
  r.session(301);assert(h.passive);r.session(60);assert(!h.passive);
