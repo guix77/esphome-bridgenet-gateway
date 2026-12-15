@@ -17,7 +17,7 @@ def fake_api(monkeypatch, tmp_path):
         async def connect(self,**kwargs): pass
         async def disconnect(self): Client.disconnected=True
         async def list_entities_services(self):
-            return [],[SimpleNamespace(name=s) for s in ('research_read','research_read_cached','research_session','research_stats','research_cache','research_write_session','research_write_setting','research_write_clock','research_write_holidays','research_resume')]
+            return [],[SimpleNamespace(name=s) for s in ('research_read','research_read_cached','research_session','research_stats','research_cache','research_write_session','research_write_setting','research_write_clock','research_write_holidays','research_resume','research_transaction')]
         def subscribe_logs(self,callback,**kwargs): self.callback=callback
         async def execute_service(self,service,data):
             Client.calls.append((service.name,data))
@@ -29,6 +29,8 @@ def fake_api(monkeypatch, tmp_path):
                         records+=[{'kind':'frame','status':'broadcast_candidate','request_id':data['request_id']}]
                     if data['destination']==0xfe:
                         records+=[{'kind':'result','status':'ok' if Client.candidate else 'response_timeout','request_id':data['request_id']}]
+            elif service.name=='research_transaction':
+                records=[{'kind':'transaction_result','status':Client.write_status,'request_id':data['request_id']}]
             elif service.name.startswith('research_write_') and service.name!='research_write_session':
                 records=[{'kind':'write_result','status':Client.write_status,'request_id':data['request_id']}]
             elif service.name=='research_resume':
@@ -113,3 +115,37 @@ def test_resume_never_arms_research_or_writes(fake_api):
     args = parser().parse_args(['--host','192.0.2.1','--secrets',str(path/'secrets.yaml'),'resume'])
     asyncio.run(live(args))
     assert client.calls == [('research_resume', {})] and client.disconnected
+
+
+def test_raw_transaction_never_arms_and_preserves_payload(fake_api):
+    client,_,path=fake_api
+    client.write_status="completed"
+    args=parser().parse_args(['--host','192.0.2.1','--secrets',str(path/'secrets.yaml'),
+        'transaction','--destination','52','--command','2345','--payload','01 a9 aa',
+        '--output',str(path/'raw.jsonl')])
+    asyncio.run(live(args))
+    assert [name for name,_ in client.calls]==['research_transaction']
+    assert client.calls[0][1]['payload']=='01a9aa'
+    assert 'requires_write' not in client.calls[0][1]
+    assert client.disconnected
+
+
+def test_raw_rejection_never_resends(fake_api):
+    client,_,path=fake_api
+    client.write_status="rejected"
+    args=parser().parse_args(['--host','192.0.2.1','--secrets',str(path/'secrets.yaml'),
+        'transaction','--destination','52','--command','2345',
+        '--output',str(path/'raw.jsonl')])
+    with pytest.raises(ValueError,match='transaction rejected'):
+        asyncio.run(live(args))
+    assert len(client.calls)==1
+
+
+def test_raw_deferred_selector_must_be_bounded(fake_api):
+    client,_,path=fake_api
+    args=parser().parse_args(['--host','192.0.2.1','--secrets',str(path/'secrets.yaml'),
+        'transaction','--destination','52','--command','2345','--response-command','3456',
+        '--output',str(path/'raw.jsonl')])
+    with pytest.raises(ValueError,match='bounded nonzero'):
+        asyncio.run(live(args))
+    assert not client.calls

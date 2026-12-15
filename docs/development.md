@@ -19,7 +19,8 @@ python3 tools/dev.py test
 ```
 
 The second command includes the Python suite plus native C++ policy and production
-component tests, so running both consecutively is normally redundant. Tests use
+component tests, including a core-only executable that neither includes nor links
+Aquanext, so running both consecutively is normally redundant. Tests use
 simulated transport and public/synthetic fixtures without contacting equipment.
 Cross-language capture validation is described in [usage](usage.md).
 After a firmware build, `python3 tools/dev.py test-timezone` runs the publication
@@ -27,6 +28,10 @@ tests against that build's pinned ESPHome timezone implementation, with libc lef
 in UTC as on the ESP32. This covers the embedded path missed by host-only TZ tests.
 A build or replay cannot replace the specific hardware observation needed for a
 compatibility claim. Do not introduce arbitrary long-running tests.
+
+A profile-free composition can be checked without compiling with
+`python3 tools/dev.py config --config-file PATH`. That command mounts only the
+selected YAML at the configuration root; includes resolve from `/config`.
 
 ## Firmware build and verification
 

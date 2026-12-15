@@ -12,8 +12,8 @@ Real writes and new active experiments require explicit authorization.
   installer-only parameters remain read-only, including T ANTB. Decide whether
   further installer diagnostics belong disabled by default in the standard package.
 - Qualify [SILENT U8/P16, candidate `0b21`](research/protocol.md#silent-candidate):
-  establish its bus mapping and add bounded typed read/write support before the
-  IHM ON → BridgeNet OFF trial. After validation, expose a standard HA switch.
+  establish its bus mapping using the existing generic research API before the
+  IHM ON → BridgeNet OFF trial and a typed control. After validation, expose a standard HA switch.
 - Qualify still-unobserved error paths and other untested state transitions on
   Aquanext. Reuse the [validated read publication](research/hardware-validation.md#corrected-publication-and-standard-acquisition).
   Keep future control entities unexposed until their write families are validated.
@@ -31,8 +31,6 @@ Real writes and new active experiments require explicit authorization.
 - Validate typed controls only in specifically authorized experiments; resolve
   automatic clock/holiday confirmation before claiming complete control coverage.
   Reuse the [validated single clock correction](research/hardware-validation.md#clock-write-validation).
-- After functional parity, define the bounded, auditable AI research interface
-  using the existing capture/read policy and evidence model.
 - After ebusd functional parity and hardware validation of the Aquanext profile,
   localize the README into FR, IT, ES, PL, DE, PT, RO, HU, NL and CS. Reassess the
   target languages at that time; do not create translations before those gates.
@@ -49,11 +47,6 @@ Real writes and new active experiments require explicit authorization.
 
 - Provide a Web installer and ESPHome packages, following the distribution model
   of esphome-aldes-usb-gateway once Aquanext parity and hardware validation permit.
-- Provide an optional developer package with YAML-configurable acquisition
-  intervals (initial temperature target: 10 seconds) and research instrumentation.
-  Keep acquisition, internal freshness and HA publication independent;
-  research captures must retain full resolution. No firmware presets or dynamic
-  API reconfiguration are planned for this validation stage.
 
 ## Research after ebusd functional parity
 

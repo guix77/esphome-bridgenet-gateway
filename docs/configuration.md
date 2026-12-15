@@ -2,7 +2,24 @@
 
 `gateway.yaml` is the authoritative device configuration; compose.yaml and uv.lock
 pin the container and host dependencies. Do not substitute floating versions.
-The upstream eBUS SHA and framework/platform versions are specified in gateway.yaml.
+The upstream eBUS SHA and framework/platform versions are in
+`packages/standard.yaml`, included by gateway.yaml.
+
+## Packages and optional profiles
+
+- `packages/standard.yaml`: board, transport, encrypted API/OTA, generic BridgeNet
+  component and gateway diagnostics.
+- `packages/developer.yaml`: permanent research API and read/write capabilities;
+  both bounded authorization sessions still start closed.
+- `packages/aquanext.yaml`: optional Aquanext profile, business entities, unchanged
+  standard poll list and typed experimental commands.
+
+The shipped gateway includes all three. Omit only the Aquanext package for generic
+research without a device profile: capture, structured reads and raw transactions
+remain available, with no background polls. The device profile is not needed to
+open or enforce research/write sessions. Adding a new research register, destination,
+command or payload requires no firmware change; raw-format interpretation can
+remain on the host. Research authorization is runtime state, not a package switch.
 
 ## Identity, encryption and network
 
@@ -57,10 +74,15 @@ its explicit requests without starting the background poll list. Research-sessio
 expiry preserves the prior normal/paused state. In legacy bounded-only
 configuration, periodic reads still require an armed session.
 
-The read allowlist in `components/bridgenet/research_core.h` is unchanged:
-existing Aquanext `2000`/`7c` and `2001`/`fe` tuples only. Invalid/duplicate poll
-configuration is rejected (unknown register IDs also fail component setup).
-There is no arbitrary-hex, bus scan or reset action.
+The unchanged allowlist in `components/bridgenet_aquanext/aquanext.h` applies to
+normal Aquanext polls. Typed device commands retain their profile bounds and
+explicit owner approval. Generic session reads accept unknown register IDs and
+valid destination addresses using `2000`/`2001`; they bypass this profile policy.
+Other request formats use the [raw transaction API](usage.md#generic-research-transactions).
+Only well-formed `2000` lists of 1–8 IDs and single-ID `2001` payloads are currently
+established as non-modifying raw requests. Every other raw command or payload
+requires the separate write window, even if the caller describes it as a read.
+No automatic address/register scan or reset is initiated.
 
 ```yaml
 bridgenet:

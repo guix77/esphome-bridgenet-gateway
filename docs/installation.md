@@ -82,5 +82,5 @@ on the validated unit.
 `secrets.yaml`, backups/, `.esphome/`, captures/raw/ and captures/tmp/ are ignored.
 Firmware binaries contain credentials. Configuration/build logs and resolved
 private diagnostics must remain local. Docker mounts only the explicit paths in
-compose.yaml, never backups/ or the entire repository. Public excerpts belong in
+compose.yaml (including packages/), never backups/ or the entire repository. Public excerpts belong in
 [research/captures](../research/captures/README.md), with provenance and review.

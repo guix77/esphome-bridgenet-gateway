@@ -102,7 +102,7 @@ explicit owner authorization for that operation.
 The shipped firmware retains both capabilities, with separate read and write
 authorization sessions closed by default. Each experiment opens them explicitly;
 no temporary firmware or restoration OTA is needed. The CLI never opens either session implicitly. The API
-and CLI expose no arbitrary-hex operation.
+and CLI also expose bounded [generic raw transactions](#generic-research-transactions).
 
 - `write REGISTER VALUE --output PATH`: a documented setting ID, with temperature
   values in integer tenths of a degree (for example 550 means 55.0 °C).
@@ -127,6 +127,36 @@ The command IDs, destinations and value constraints are owned by the original
 [reference](../reference/README.md) and the typed profile, not by CLI arguments.
 `200e` writes contain a single value; they are not forged three-value read replies.
 No register discovery or installation-parameter writes have been added.
+
+## Generic research transactions
+
+These capabilities are permanent and work without an Aquanext or other device
+profile. `read` accepts unknown IDs at a valid destination using its existing
+`2000`/`2001` layouts. Its response is exported raw even when structural decoding
+is unsupported; successful transport does not validate the candidate's meaning.
+The standard acquisition allowlist is unchanged.
+
+`transaction --destination HEX --command HEX --payload HEX --output PATH` sends
+one request of up to 32 logical bytes through the existing scheduler. Omit CRC,
+SYN and wire escaping; the transport provides them. All transactions require an
+explicit bounded research session. Only established `2000` register lists (1–8
+IDs) and single-ID `2001` requests can run without a write window. Every unknown
+command or unestablished format requires an explicitly authorized write session;
+there is no caller-provided read-only override. Opening a session is not owner
+approval for arbitrary experiments. Routine scan/reset prohibitions still apply.
+
+For a deferred reply, provide `--response-command HEX` and
+`--response-timeout-ms 1..60000`; optionally narrow by `--response-source HEX`
+and `--response-prefix HEX`. Source omission accepts any foreign source. Every
+matching candidate is preserved, and window expiry returns `observed` or
+`response_timeout`. Without these options, `completed` means transport success;
+Synchronous response bytes appear as `transaction_result` status `response`.
+Neither result proves setting adoption. Invalid selectors or oversized payloads
+are rejected. Session/queue/transport deadlines and address-conflict protection
+apply; ambiguous outcomes must not cause an automatic resend.
+
+No profile edits, recompilation or OTA are needed to change these request fields.
+Typed `write`, `clock`, `holidays` and the `clock-read` helper remain Aquanext-specific.
 
 ## Diagnostics and limits
 

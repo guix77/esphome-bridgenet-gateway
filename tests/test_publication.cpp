@@ -1,11 +1,17 @@
 #include "bridgenet.h"
+#include "../components/bridgenet_aquanext/bridgenet_aquanext.h"
 #include "esphome/core/hal.h"
 #include <cassert>
 #include <cstdlib>
 using namespace esphome;
 struct View : bridgenet::Research {
+ bridgenet::AquanextProfile device;
+ View(){device.set_core(this);}
+ void set_temperature(unsigned i,sensor::Sensor *e){device.set_temperature(i,e);}
+ void set_business_text(unsigned i,text_sensor::TextSensor *e){device.set_business_text(i,e);}
+ void set_holidays(binary_sensor::BinarySensor *e){device.set_holidays(e);}
  bridgenet::Acquisition &engine(){return acquisition_;}
- void publish(){publish_entities();}
+ void publish(){device.publish();publish_entities();}
 };
 ebus::EBUSDecodedFrame frame(uint8_t command,std::initializer_list<uint8_t> bytes) {
  ebus::EBUSDecodedFrame f;f.src=0x77;f.dst=0xfe;f.pb=0x20;f.sb=command;f.data_len=bytes.size();

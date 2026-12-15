@@ -17,7 +17,7 @@ This project is distributed under GPL-3.0 (see LICENSE).
   project's `tests/fixtures/heat_request_20261007.log`, timestamps omitted, same licence.
 - The Aquanext configuration under `reference/` is the user's supplied functional baseline.
   Its original comments and source acknowledgements are preserved.
-- `components/bridgenet/error_labels.h` preserves the supplied reference error
+- `components/bridgenet_aquanext/error_labels.h` preserves the supplied reference error
   table, including its Hybrid/Nimbus provenance and unverified Aquanext applicability.
   The original source acknowledgements remain in reference/ebusd/config/_templates.csv.
 - ESPHome and its ESP-IDF/toolchain dependencies retain their respective upstream licences.

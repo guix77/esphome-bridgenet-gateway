@@ -54,6 +54,16 @@ def parser():
         r.add_argument("--output", type=Path, required=True)
         r.add_argument("--max-age-ms", type=int, help="allow a sufficiently fresh cached observation")
         r.add_argument("--timeout", type=float, default=45)
+    raw = sub.add_parser("transaction", help="one bounded raw transaction; unknown commands require a write session")
+    raw.add_argument("--destination", type=lambda v:int(v,16), required=True)
+    raw.add_argument("--command", type=lambda v:int(v,16), required=True)
+    raw.add_argument("--payload", default="", help="logical payload hex; no CRC or escaping")
+    raw.add_argument("--response-source", type=lambda v:int(v,16), default=-1)
+    raw.add_argument("--response-command", type=lambda v:int(v,16), default=-1)
+    raw.add_argument("--response-prefix", default="")
+    raw.add_argument("--response-timeout-ms", type=int, default=0)
+    raw.add_argument("--output", type=Path, required=True)
+    raw.add_argument("--timeout", type=float, default=240)
     replay = sub.add_parser("replay"); replay.add_argument("path", type=Path)
     diff = sub.add_parser("diff"); diff.add_argument("before",type=Path); diff.add_argument("after",type=Path)
     return p
@@ -95,6 +105,21 @@ async def live(args):
         raise ValueError("active holidays require an explicit reference flag")
     if getattr(args, "max_age_ms", None) is not None and not 0 < args.max_age_ms <= 3600000:
         raise ValueError("max age must be in 1..3600000 milliseconds")
+    if args.operation == "transaction":
+        if not 0 <= args.destination <= 255 or not 0 <= args.command <= 65535:
+            raise ValueError("destination/command out of range")
+        args.payload = bytes.fromhex(args.payload).hex()
+        args.response_prefix = bytes.fromhex(args.response_prefix).hex()
+        if len(args.payload)>64 or len(args.response_prefix)>64:
+            raise ValueError("payload/prefix exceeds 32 logical bytes")
+        if not -1 <= args.response_source <= 255 or not -1 <= args.response_command <= 65535:
+            raise ValueError("response selector out of range")
+        if not 0 <= args.response_timeout_ms <= 60000:
+            raise ValueError("response timeout must be 0..60000 ms")
+        if args.response_command < 0 and (args.response_source != -1 or args.response_prefix or args.response_timeout_ms):
+            raise ValueError("deferred response requires an explicit command")
+        if args.response_command >= 0 and not args.response_timeout_ms:
+            raise ValueError("deferred response requires a bounded nonzero timeout")
     secrets = yaml.safe_load(args.secrets.read_text())
     client = api.APIClient(args.host, 6053, "", noise_psk=secrets["api_encryption_key"])
     output = getattr(args,"output",None)
@@ -128,7 +153,7 @@ async def live(args):
             record = parse_log(msg.message)
             if record and record.get("kind") == "frame" and record.get("src") == 0x77 and record.get("pb") == 0x20 and record.get("sb") == 0x70:
                 clocks.append(decode_clock_payload(bytes.fromhex(record["hex"])))
-            if record and record.get("kind") in ("request", "result", "session", "write_result", "write_session", "acquisition"):
+            if record and record.get("kind") in ("request", "result", "session", "write_result", "write_session", "acquisition", "transaction_result"):
                 request_id = record.get("request_id", -1)
                 if request_id >= 0 or record["kind"] in ("session", "write_session", "acquisition"):
                     results.setdefault(request_id, []).append(record)
@@ -136,7 +161,7 @@ async def live(args):
         client.subscribe_logs(on_log,log_level=api.LogLevel.LOG_LEVEL_INFO,dump_config=False)
         async def terminal(request_id, kind):
             end = asyncio.get_running_loop().time() + args.timeout
-            pending = {"accepted", "started", "data", "broadcast_sent", "sent"}
+            pending = {"accepted", "started", "data", "broadcast_sent", "sent", "response", "candidate"}
             while True:
                 changed.clear()
                 for record in reversed(results.get(request_id, [])):
@@ -166,6 +191,15 @@ async def live(args):
             expected = "resumed" if args.operation == "resume" else "armed" if args.seconds else "disabled"
             if not any(r.get("kind")==kind and r.get("status") == expected for r in results.get(-1, [])):
                 raise ValueError("session rejected or acknowledgement missing; inspect capture")
+        elif args.operation == "transaction":
+            request_id = uuid.uuid4().int & 0x3fffffff
+            await action("research_transaction", {"request_id":request_id,
+                "destination":args.destination,"command":args.command,"payload":args.payload,
+                "response_source":args.response_source,"response_command":args.response_command,
+                "response_prefix":args.response_prefix,"response_timeout_ms":args.response_timeout_ms})
+            status=await terminal(request_id,"transaction_result")
+            if status not in ("completed","observed"):
+                raise ValueError(f"transaction {status}; no automatic resend")
         elif args.operation in ("write", "clock", "holidays"):
             request_id = uuid.uuid4().int & 0x3fffffff
             data = {"request_id":request_id}

@@ -1,0 +1,61 @@
+# Generic research is always compiled into the final gateway; both sessions start closed.
+api:
+  actions:
+    - action: research_session
+      variables:
+        seconds: int
+      then:
+        - lambda: id(research).session(seconds);
+    - action: research_resume
+      then:
+        - lambda: id(research).resume_acquisition();
+    - action: research_read
+      variables:
+        request_id: int
+        destination: int
+        command: int
+        register_id: int
+      then:
+        - lambda: id(research).read_register(request_id, destination, command, register_id);
+    - action: research_hardware
+      then:
+        - lambda: id(research).hardware(id(ebus_uart).get_hw_serial_number());
+    - action: research_read_cached
+      variables:
+        request_id: int
+        destination: int
+        command: int
+        register_id: int
+        max_age_ms: int
+        force: bool
+      then:
+        - lambda: id(research).read_cached(request_id, destination, command, register_id, max_age_ms, force);
+    - action: research_cache
+      variables:
+        max_age_ms: int
+      then:
+        - lambda: id(research).cache_snapshot(max_age_ms);
+    - action: research_write_session
+      variables:
+        seconds: int
+      then:
+        - lambda: id(research).write_session(seconds);
+    - action: research_stats
+      then:
+        - lambda: id(research).stats();
+    - action: research_transaction
+      variables:
+        request_id: int
+        destination: int
+        command: int
+        payload: string
+        response_source: int
+        response_command: int
+        response_prefix: string
+        response_timeout_ms: int
+      then:
+        - lambda: id(research).transaction(request_id, destination, command, payload, response_source, response_command, response_prefix, response_timeout_ms);
+
+bridgenet:
+  allow_active_reads: true
+  allow_writes: true

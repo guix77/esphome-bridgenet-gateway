@@ -1,11 +1,16 @@
 #include "bridgenet.h"
+#include "../components/bridgenet_aquanext/bridgenet_aquanext.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 #include <cassert>
 using namespace esphome;
 using namespace esphome::bridgenet;
 struct Probe : Research {
-  Probe(){set_allow_active_reads(true);}
+  AquanextProfile device;
+  Probe(){set_allow_active_reads(true);device.set_core(this);}
+  void write_setting(int id,int reg,int value){device.write_setting(id,reg,value);}
+  void write_clock(int id,int y,int m,int d,int h,int minute){device.write_clock(id,y,m,d,h,minute);}
+  void write_holidays(int id,bool on,int y,int m,int d,int h,int minute,int flag){device.write_holidays(id,on,y,m,d,h,minute,flag);}
   bool busy(){return busy_;}bool wedged(){return wedged_;}
   unsigned dropped(){return events_.dropped();}
   bool normal(){return normal_acquisition();}bool research(){return armed();}
@@ -22,7 +27,7 @@ ebus::EBUSDecodedFrame broadcast(uint8_t command,std::initializer_list<uint8_t> 
   std::copy(data.begin(),data.end(),f.data);return f;
 }
 void cache_and_scheduler() {
-  Acquisition a;uint8_t payload[]={0x61,0x26,0x26,2,0x90,1,0xbc,2};
+  AquanextProfile policy;Acquisition a;a.profile=&policy;a.cache.profile=&policy;uint8_t payload[]={0x61,0x26,0x26,2,0x90,1,0xbc,2};
   auto d=decode(0x200e,payload,8);
   assert(a.cache.observe(0x77,0x77,0x200e,d,payload,0xfffffff0));
   auto *s=a.cache.get(0x77,0x6126);assert(s && s->fresh(10,100));
@@ -153,7 +158,7 @@ int main() {
   cache_and_scheduler();encoders();bounded_jobs_and_failures();
   test_now=6000;ebus::EBUSHub locked;Research passive;passive.set_hub(&locked);passive.setup();
   passive.session(60);passive.read_register(1,0x7c,0x2000,0x6313);passive.write_session(60);
-  passive.write_setting(2,0x0220,1);assert(locked.passive && locked.sends==0);
+  passive.submit_write(2,encode_setting(0x0220,1));assert(locked.passive && locked.sends==0);
   ebus::EBUSHub h;Probe r;r.set_hub(&h);r.setup();r.session(60);
   r.read_register(3,0x7c,0x2000,0x6313);assert(h.sends==1 && r.busy());
   r.read_register(4,0x7c,0x2000,0x6313); // joins in-flight request

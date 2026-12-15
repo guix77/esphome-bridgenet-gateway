@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 #include "decoder.h"
-#include "aquanext.h"
+#include "research_core.h"
+#include "profile.h"
+#include <cstring>
 #include <algorithm>
 
 namespace esphome::bridgenet {
@@ -17,6 +19,7 @@ struct RegisterState {
 };
 class RegisterCache {
  public:
+  DeviceProfile *profile{nullptr};
   RegisterState *get(uint8_t owner,uint16_t id,bool create=false) {
     for(auto &s:states)if(s.used && s.owner==owner && s.id==id)return &s;
     if(create)for(auto &s:states)if(!s.used){s.used=true;s.owner=owner;s.id=id;return &s;}
@@ -27,11 +30,11 @@ class RegisterCache {
     if(std::strcmp(decoded.status,"ok")!=0)return false;
     for(unsigned i=0;i<decoded.count;i++) {
       const auto &r=decoded.registers[i];
-      if(r.request || !profile_register(r.id))continue;
+      if(r.request || r.width>2 || (profile && !profile->accepts(owner,source,command,r.id)))continue;
       auto *s=get(owner,r.id,true);if(!s)continue;
       s->observation=observation;s->revision=++revision;s->source=source;s->command=command;s->available=r.available;
       if(!r.available){s->error="unavailable";continue;}
-      if(!valid_profile_value(r.id,body+r.offset,r.width)){s->available=false;s->error="invalid_value";continue;}
+      if(profile && !profile->valid_value(owner,r.id,body+r.offset,r.width)){s->available=false;s->error="invalid_value";continue;}
       s->seen=true;s->width=r.width;std::copy_n(body+r.offset,r.width,s->raw);
       s->received=now;s->error="ok";s->failures=0;
       s->flag=r.flag;s->has_flag=r.has_flag;
@@ -57,6 +60,8 @@ struct ReadJob {
 };
 class Acquisition {
  public:
+  DeviceProfile *profile{nullptr};
+  uint8_t owner_for(uint8_t dst,uint16_t cmd) const {return profile?profile->owner_for(dst,cmd):dst;}
   RegisterCache cache;
   std::array<Poll,22> polls{};
   std::array<ReadJob,16> jobs{};
@@ -64,7 +69,7 @@ class Acquisition {
   bool grouping{false};
   bool add_poll(uint8_t dst,uint16_t command,uint16_t reg,uint32_t interval,uint32_t age,
                 uint32_t timeout,uint8_t retries,bool prefer) {
-    if(!allowed_read(dst,command,reg))return false;
+    if(!structured_read(dst,command,reg))return false;
     for(const auto &p:polls)if(p.used && p.dst==dst && p.command==command && p.reg==reg)return false;
     for(auto &p:polls)if(!p.used){p.used=true;p.dst=dst;p.command=command;p.reg=reg;
       p.interval=interval;p.max_age=age;p.timeout=timeout;p.retries=retries;p.prefer_broadcast=prefer;return true;}
@@ -73,7 +78,7 @@ class Acquisition {
   // Includes in-flight deduplication. No allocation, no hidden transport queue.
   const char *request(int32_t id,uint8_t dst,uint16_t cmd,uint16_t reg,uint32_t now,
                       uint32_t max_age=0,bool force=true) {
-    if(!allowed_read(dst,cmd,reg) || id<0)return "rejected";
+    if(!structured_read(dst,cmd,reg) || id<0)return "rejected";
     for(const auto &j:jobs)if(j.used)for(unsigned i=0;i<j.waiter_count;i++)if(j.waiters[i]==id)return "duplicate_id";
     auto *s=cache.get(owner_for(dst,cmd),reg);
     if(!force && s && s->fresh(now,max_age))return "cached";

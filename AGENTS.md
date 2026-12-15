@@ -35,8 +35,12 @@
 - Preserve passive research: `session 0` pauses normal acquisition and closes both
   sessions; `resume` restores normal acquisition without arming either session.
   Research-session expiry and closing a write session leave normal reads running.
-- Never send scans `203a`/`203b`, reset `2034`, or arbitrary hex. Observing these
-  commands in received traffic is allowed. Keep the existing read allowlist.
+- Never send scans `203a`/`203b` or reset `2034` during routine validation.
+  Observing these commands is allowed. Preserve the normal Aquanext read allowlist;
+  it does not restrict generic research. Raw transactions require bounded research
+  authorization, plus write authorization unless their non-modifying syntax is
+  established. A caller's read-only claim is not sufficient. Generic research must
+  work with no device profile loaded and remain available in the final firmware.
 - Keep the upstream transport pinned; change it only for a reproducible necessity.
   The Aquanext reference is the functional contract, not the Nimbus catalogue.
 - Use `tools/dev.py` for config/build/verify/ota/logs. Keep build and deployment

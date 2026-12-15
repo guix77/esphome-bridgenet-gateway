@@ -4,18 +4,11 @@
 #include <cstdint>
 
 namespace esphome::bridgenet {
-// IDs are written in wire order, e.g. 0x6313 is sent as 63 13.
-inline bool allowed_read(int destination, int command, int reg) {
-  if (command == 0x2000 && destination == 0x7c) {
-    constexpr int ids[] = {0x6713,0x6313,0x6413,0x6513,0x6613,0x6c13,0x7bfa,0x7cfa,
-                          0xde89,0x1a21,0x0c88,0x6b2d,0x662d,0x692d,0x672d,0x6a2d};
-    for (int id : ids) if (reg == id) return true;
-  }
-  if (command == 0x2001 && destination == 0xfe) {
-    constexpr int ids[] = {0x0220,0x6126,0x6226,0x0b20,0x7d26,0xc028};
-    for (int id : ids) if (reg == id) return true;
-  }
-  return false;
+inline bool valid_destination(int dst) {
+  return dst>=0 && dst<=255 && dst!=0xa9 && dst!=0xaa;
+}
+inline bool structured_read(int dst,int cmd,int reg) {
+  return valid_destination(dst) && (cmd==0x2000 || cmd==0x2001) && reg>=0 && reg<=65535;
 }
 inline bool elapsed(uint32_t now, uint32_t since, uint32_t duration) {
   return uint32_t(now - since) >= duration;

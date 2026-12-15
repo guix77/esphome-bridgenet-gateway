@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Separate the permanent generic BridgeNet core from the optional Aquanext profile.
+  Keep passive capture unrestricted; add profile-free unknown-register reads and
+  bounded raw transactions. Require write authorization for every raw request
+  whose non-modifying syntax is not established. Reuse the transport and scheduler,
+  retain runtime session locks, and compose standard/developer/profile packages.
+
 - Enable the standard Aquanext acquisition profile independently of bounded
   research sessions. Retain read/write capabilities across trials, with both
   authorization windows closed at boot. Add pause/resume without OTA; keep poll

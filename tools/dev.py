@@ -18,6 +18,7 @@ def digest(path): return hashlib.sha256(path.read_bytes()).hexdigest()
 def input_hashes():
     paths = [ROOT/'gateway.yaml',ROOT/'compose.yaml',ROOT/'uv.lock',ROOT/'secrets.yaml']
     paths += sorted((ROOT/'dependencies').glob('*'))
+    paths += sorted((ROOT/'packages').rglob('*.yaml'))
     for suffix in ('*.h','*.cpp','*.py'): paths += sorted((ROOT/'components').rglob(suffix))
     return {str(p.relative_to(ROOT)):digest(p) for p in paths}
 
@@ -59,7 +60,7 @@ def verify():
     backup = ROOT/'backups/ebusd-adapter-stick-c6-original-2026-12-14.bin'
     expected = backup.with_suffix('.bin.sha256').read_text().split()[0]
     if digest(backup) != expected: raise RuntimeError('original backup checksum differs')
-    inputs = [ROOT/'gateway.yaml',ROOT/'compose.yaml',ROOT/'uv.lock',*sorted((ROOT/'components').rglob('*.h')),*sorted((ROOT/'components').rglob('*.cpp')),*sorted((ROOT/'components').rglob('*.py'))]
+    inputs = [ROOT/'gateway.yaml',ROOT/'compose.yaml',ROOT/'uv.lock',*sorted((ROOT/'packages').rglob('*.yaml')),*sorted((ROOT/'components').rglob('*.h')),*sorted((ROOT/'components').rglob('*.cpp')),*sorted((ROOT/'components').rglob('*.py'))]
     manifest = {'ota_slot_bytes':size,'app_bytes':app.stat().st_size,'headroom_percent':round((1-app.stat().st_size/size)*100,2),
                 'binaries':{str(p.relative_to(ROOT)):digest(p) for p in (app,factory)},
                 'inputs':{str(p.relative_to(ROOT)):digest(p) for p in inputs},'partitions':csv.read_text()}
@@ -71,7 +72,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('action',choices=['config','build','clean','verify','test','test-timezone','ota','logs'])
     p.add_argument('--host',help='Explicit LAN IP for OTA and API logs')
+    p.add_argument('--config-file',default='gateway.yaml',help='Alternative YAML for config validation only')
     args=p.parse_args();os.chdir(ROOT)
+    if args.config_file!='gateway.yaml' and args.action!='config': p.error('--config-file is only supported for config validation')
     os.environ.setdefault("UV_CACHE_DIR", str(ROOT/".cache/uv"))
     if args.action=='verify': verify();return
     if args.action=='test-timezone':
@@ -82,7 +85,7 @@ def main():
         subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-Werror','-DUSE_SENSOR=',
                         '-DUSE_TIME_TIMEZONE=','-DBRIDGENET_REAL_TIMEZONE','-Itests/stubs',
                         '-Icomponents/bridgenet',f'-I{source}','tests/test_publication.cpp',
-                        'components/bridgenet/bridgenet.cpp','components/bridgenet/publication.cpp',
+                        'components/bridgenet/bridgenet.cpp','components/bridgenet/publication.cpp','components/bridgenet_aquanext/bridgenet_aquanext.cpp','components/bridgenet_aquanext/publication.cpp',
                         str(timezone),'-o',str(binary)],check=True)
         subprocess.run([str(binary)],check=True)
         print('Publication with pinned ESPHome embedded timezone implementation: passed');return
@@ -92,11 +95,15 @@ def main():
         subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-Werror','-Icomponents/bridgenet','tests/test_core.cpp','-o',str(binary)],check=True)
         subprocess.run([str(binary)],check=True)
         component=ROOT/'.esphome/research-tests'
-        subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-Werror','-Itests/stubs','-Icomponents/bridgenet','tests/test_research.cpp','components/bridgenet/bridgenet.cpp','-o',str(component)],check=True)
+        subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-Werror','-Itests/stubs','-Icomponents/bridgenet','tests/test_research.cpp','components/bridgenet/bridgenet.cpp','components/bridgenet_aquanext/bridgenet_aquanext.cpp','-o',str(component)],check=True)
         subprocess.run([str(component)],check=True)
         publication=ROOT/'.esphome/publication-tests'
-        subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-Werror','-DUSE_SENSOR','-Itests/stubs','-Icomponents/bridgenet','tests/test_publication.cpp','components/bridgenet/bridgenet.cpp','components/bridgenet/publication.cpp','-o',str(publication)],check=True)
+        subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-Werror','-DUSE_SENSOR','-Itests/stubs','-Icomponents/bridgenet','tests/test_publication.cpp','components/bridgenet/bridgenet.cpp','components/bridgenet/publication.cpp','components/bridgenet_aquanext/bridgenet_aquanext.cpp','components/bridgenet_aquanext/publication.cpp','-o',str(publication)],check=True)
         subprocess.run([str(publication)],check=True)
+        generic=ROOT/'.esphome/generic-tests'
+        subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-Werror','-Itests/stubs','-Icomponents/bridgenet',
+                        'tests/test_generic.cpp','components/bridgenet/bridgenet.cpp','components/bridgenet/publication.cpp','-o',str(generic)],check=True)
+        subprocess.run([str(generic)],check=True)
         print('C++ policy, correlation, bounded queue and production component lifecycle: passed');return
     command={'build':'compile','ota':'upload'}.get(args.action,args.action)
     if args.action in ('ota','logs'):
@@ -104,7 +111,12 @@ def main():
         import ipaddress
         ipaddress.ip_address(args.host)
         if args.action=='ota': verify()
-    cmd=['docker','--context',os.environ.get('BRIDGENET_DOCKER_CONTEXT','colima'),'compose','run','--rm','esphome',command,'gateway.yaml']
+    cmd=['docker','--context',os.environ.get('BRIDGENET_DOCKER_CONTEXT','colima'),'compose','run','--rm']
+    validation_config='gateway.yaml'
+    if args.config_file!='gateway.yaml':
+        cmd+=['-v',f'{Path(args.config_file).resolve()}:/config/validation.yaml:ro']
+        validation_config='validation.yaml'
+    cmd+=['esphome',command,validation_config]
     if args.host: cmd+=['--device',args.host]
     if args.action in ('config','build'):
         path=ROOT/f'.esphome/{args.action}.log';path.parent.mkdir(exist_ok=True)

@@ -1,4 +1,5 @@
 #include "research_core.h"
+#include "../components/bridgenet_aquanext/aquanext.h"
 #include <cassert>
 using namespace esphome::bridgenet;
 int main() {

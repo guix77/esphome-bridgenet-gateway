@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+#include "../bridgenet/bridgenet.h"
+#include "aquanext.h"
+#include "publication.h"
+namespace esphome::bridgenet {
+class AquanextProfile : public Component, public DeviceProfile {
+ public:
+  void set_core(Research *core) {core_=core;core_->set_profile(this);}
+  float get_setup_priority() const override {return setup_priority::BUS-2;}
+  bool allowed_read(int dst,int cmd,int reg) const override {return bridgenet::allowed_read(dst,cmd,reg);}
+  uint8_t owner_for(uint8_t dst,uint16_t cmd) const override {return bridgenet::owner_for(dst,cmd);}
+  uint8_t observation_owner(uint8_t src,uint16_t cmd,uint16_t id) const override {
+    return src==0x77 && (cmd==0x2010 || cmd==0x200f || cmd==0x200e) && profile_register(id)?broadcast_owner(id):src;
+  }
+  bool accepts(uint8_t owner,uint8_t src,uint16_t cmd,uint16_t id) const override {
+    return !profile_register(id) || (owner==broadcast_owner(id) &&
+      ((src==0x77 && (cmd==0x2010 || cmd==0x200f || cmd==0x200e)) || (src==0x7c && cmd==0x2000)));
+  }
+  bool valid_value(uint8_t owner,uint16_t id,const uint8_t *raw,unsigned width) const override {
+    return !profile_register(id) || owner!=broadcast_owner(id) || valid_profile_value(id,raw,width);
+  }
+  void frame(const ebus::EBUSDecodedFrame &f,bool response,uint32_t observation) override;
+  void publish() override;
+  void write_setting(int id,int reg,int value);
+  void write_clock(int id,int year,int month,int day,int hour,int minute) {core_->submit_write(id,encode_clock(year,month,day,hour,minute));}
+  void write_holidays(int id,bool active,int year,int month,int day,int hour,int minute,int flag) {core_->submit_write(id,encode_holidays(active,year,month,day,hour,minute,flag));}
+#ifdef USE_SENSOR
+  void set_temperature(unsigned index,sensor::Sensor *entity) {temperatures_[index]=entity;}
+  void set_business_text(unsigned index,text_sensor::TextSensor *entity) {business_text_[index]=entity;}
+  void set_holidays(binary_sensor::BinarySensor *entity) {holidays_=entity;}
+#endif
+ protected:
+  Research *core_{};
+  BroadcastState broadcast_state_[3]{};
+#ifdef USE_SENSOR
+  sensor::Sensor *temperatures_[14]{};
+  uint32_t temperature_published_[14]{};
+  text_sensor::TextSensor *business_text_[4]{};
+  uint32_t clock_published_observation_{};
+  binary_sensor::BinarySensor *holidays_{};
+#endif
+};
+}

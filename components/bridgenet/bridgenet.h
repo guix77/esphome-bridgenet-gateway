@@ -4,7 +4,8 @@
 #include "research_core.h"
 #include "decoder.h"
 #include "acquisition.h"
-#include "publication.h"
+#include "profile.h"
+#include <string>
 #ifdef USE_SENSOR
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
@@ -24,9 +25,11 @@ class Research : public Component {
   void read_register(int request_id, int destination, int command, int reg);
   void read_cached(int id,int destination,int command,int reg,int max_age_ms,bool force);
   void write_session(int seconds);
-  void write_setting(int id,int reg,int value);
-  void write_clock(int id,int year,int month,int day,int hour,int minute);
-  void write_holidays(int id,bool active,int year,int month,int day,int hour,int minute,int flag);
+  void submit_write(int id,const WriteCommand &command);
+  void transaction(int id,int destination,int command,const std::string &payload,
+                   int response_source,int response_command,const std::string &prefix,int response_timeout_ms);
+  void set_profile(DeviceProfile *profile) {profile_=profile;acquisition_.profile=profile;acquisition_.cache.profile=profile;}
+  RegisterCache &cache() {return acquisition_.cache;}
   void cache_snapshot(int max_age_ms=60000);
   void set_min_request_interval(uint32_t value) {
     if(value<1 || value>3600000){config_valid_=false;return;}
@@ -42,9 +45,6 @@ class Research : public Component {
     if(!acquisition_.add_poll(dst,cmd,reg,interval,max_age,timeout,retries,prefer))config_valid_=false;
   }
 #ifdef USE_SENSOR
-  void set_temperature(unsigned index,sensor::Sensor *entity) {temperatures_[index]=entity;}
-  void set_business_text(unsigned index,text_sensor::TextSensor *entity) {business_text_[index]=entity;}
-  void set_holidays(binary_sensor::BinarySensor *entity) {holidays_=entity;}
   void set_gateway_sensor(unsigned index,sensor::Sensor *entity) {gateway_sensors_[index]=entity;}
   void set_gateway_binary(unsigned index,binary_sensor::BinarySensor *entity) {gateway_binary_[index]=entity;}
 #endif
@@ -77,17 +77,11 @@ class Research : public Component {
   void dispatch();
   void finish_read(const char *status,bool failed);
   void observe(uint8_t owner,uint8_t source,uint16_t cmd,const Decoded &decoded,const uint8_t *body,uint32_t observation=0);
-  void submit_write(int id,const WriteCommand &command);
   void finish_write(const char *status);
   void check_write_confirmation(uint16_t cmd);
   void publish_entities();
-  BroadcastState broadcast_state_[3]{}; // 2004 error, 2070 clock, 2071 holidays.
+  DeviceProfile *profile_{nullptr};
 #ifdef USE_SENSOR
-  sensor::Sensor *temperatures_[14]{};
-  uint32_t temperature_published_[14]{};
-  text_sensor::TextSensor *business_text_[4]{}; // mode, raw error, clock, holiday end.
-  uint32_t clock_published_observation_{};
-  binary_sensor::BinarySensor *holidays_{};
   uint32_t gateway_published_{};
   bool gateway_seen_{};
   sensor::Sensor *gateway_sensors_[7]{};
@@ -99,7 +93,7 @@ class Research : public Component {
   uint32_t transport_timeout_{10000},write_confirmation_timeout_{30000},last_sent_{0};
   bool sent_{false},allow_writes_{false},config_valid_{true};
   uint32_t write_session_start_{0},write_session_ms_{0},write_sent_{0};
-  struct PendingWrite {WriteCommand command{};int id{-1};bool used{},started{},awaiting{};uint32_t queued{},baseline_revision{};} write_;
+  struct PendingWrite {WriteCommand command{};int id{-1};bool used{},started{},awaiting{},candidate{};uint32_t queued{},baseline_revision{};} write_;
   unsigned explicit_streak_{0};
   void emit_stats(const Event &event);
   ebus::EBUSHub *hub_{nullptr};

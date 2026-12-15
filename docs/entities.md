@@ -4,7 +4,9 @@ The main ESPHome device is **BridgeNet gateway** (with its existing per-unit nam
 suffix). **Aquanext** is one additional device using `relation: via`, not `child`.
 The pinned ESPHome device schema provides name/ID/area/relation only; no global
 Chaffoteaux manufacturer override is applied to the ESP32 gateway.
-Entity declarations and metadata are in gateway.yaml under `bridgenet.entities`.
+Business declarations and metadata are in `packages/aquanext.yaml` under
+`bridgenet_aquanext.entities`; gateway diagnostics use `bridgenet.entities` in
+`packages/standard.yaml`. gateway.yaml composes these packages.
 The original semantic contract remains in [reference](../reference/README.md).
 
 ## Business entities (Aquanext)
@@ -134,7 +136,8 @@ including repeated timestamps; extra bytes remain in raw evidence. The observed
 clock timestamp is retained, not advanced artificially. Gateway connectivity
 alone does not establish equipment data freshness.
 
-The publication layer in publication.cpp reads the existing register cache and
+The Aquanext publication layer in `components/bridgenet_aquanext/publication.cpp`
+reads the existing register cache and
 three bounded shared raw-message slots (`2004`, `2070`, `2071`). It never parses
 its own exported logs or introduces a second scheduler. Device/business metadata
 and unknown-state handling need to be checked in HA after pairing; API validation

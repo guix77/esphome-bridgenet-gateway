@@ -150,9 +150,11 @@ Final OFF is owner IHM evidence, not an independently decoded bus state.
 
 The read allowlist does not filter passive UART or frame logging. Normal
 acquisition remained running; no research query or gateway write was sent.
-Register, destination, command and value encoding remain unidentified. Active
-reading and BridgeNet deactivation of candidate `0b21` still lack firmware
-allowlist/typed-encoder support. No firmware or HA entity was changed.
+Register, destination, command and value encoding remain unidentified by this
+experiment. The later [generic research API](../docs/usage.md#generic-research-transactions)
+removes the need for a profile edit to investigate this candidate; it does not
+validate the mapping or authorize a write based on the hypothesis. No SILENT
+control has been added.
 
 Private passive sources under `captures/raw/` (no replay performed):
 

@@ -1,9 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
-#include "research_core.h"
+#include "../bridgenet/research_core.h"
+#include "../bridgenet/profile.h"
 #include <cstring>
 
 namespace esphome::bridgenet {
+// IDs are written in wire order, e.g. 0x6313 is sent as 63 13.
+inline bool allowed_read(int destination, int command, int reg) {
+  if (command == 0x2000 && destination == 0x7c) {
+    constexpr int ids[] = {0x6713,0x6313,0x6413,0x6513,0x6613,0x6c13,0x7bfa,0x7cfa,
+                          0xde89,0x1a21,0x0c88,0x6b2d,0x662d,0x692d,0x672d,0x6a2d};
+    for (int id : ids) if (reg == id) return true;
+  }
+  if (command == 0x2001 && destination == 0xfe) {
+    constexpr int ids[] = {0x0220,0x6126,0x6226,0x0b20,0x7d26,0xc028};
+    for (int id : ids) if (reg == id) return true;
+  }
+  return false;
+}
 // Explicit Aquanext profile bindings; never infer master/slave aliases globally.
 inline bool profile_register(uint16_t id) {
   return allowed_read(0x7c,0x2000,id) || allowed_read(0xfe,0x2001,id) ||
@@ -22,12 +36,6 @@ inline bool valid_profile_value(uint16_t id,const uint8_t *raw,unsigned width) {
   if(id==0xc028)return raw[0]==1 || raw[0]==2;
   return true; // Untyped composite pieces remain raw, with no inferred semantics.
 }
-struct WriteCommand {
-  uint8_t dst{}, len{}, width{};
-  uint16_t command{}, reg{};
-  uint8_t data[8]{};
-  bool valid{false};
-};
 // Values are integers; temperature arguments are tenths of a degree, never floats.
 // This models the supplied CSV wire intent; it is not hardware write validation.
 inline WriteCommand encode_setting(uint16_t reg, int value) {
@@ -47,7 +55,10 @@ inline WriteCommand encode_setting(uint16_t reg, int value) {
   if(value<low || value>high)return w;
   w.data[0]=reg>>8;w.data[1]=reg;w.data[2]=value;
   if(w.width==2)w.data[3]=value>>8;
-  w.len=2+w.width;w.valid=true;return w;
+  w.len=2+w.width;w.valid=true;
+  w.verify_command=allowed_read(0x7c,0x2000,reg)?0x2000:0x2001;
+  w.verify_destination=w.verify_command==0x2000?0x7c:0xfe;
+  w.verify_owner=broadcast_owner(reg);return w;
 }
 inline bool valid_date(int year,int month,int day) {
   if(year<2000 || year>2099 || month<1 || month>12 || day<1)return false;

@@ -21,6 +21,8 @@ void Research::setup() {
   hub_->set_listen_only(true);
   if(continuous_acquisition_ && !allow_active_reads_)config_valid_=false;
   if(!config_valid_){ESP_LOGE("bn","%s","Invalid or duplicate poll tuple");mark_failed();return;}
+  if(profile_)for(const auto &p:acquisition_.polls)
+    if(p.used && !profile_->allowed_read(p.dst,p.command,p.reg)){config_valid_=false;mark_failed();return;}
   const float rate=1000.0f/acquisition_.min_interval;
   hub_->set_rate_limit(rate,rate,60000);
   float requested_rate=0;
@@ -48,29 +50,36 @@ void Research::frame(const ebus::EBUSDecodedFrame &f, bool response) {
   e.src=f.src; e.dst=f.dst; e.pb=f.pb; e.sb=f.sb; e.len=f.data_len;
   std::copy_n(f.data, e.len, e.data);
   const uint16_t cmd=(f.pb<<8)|f.sb;
-  if(!response && f.src==0x77 && f.dst==0xfe && (cmd==0x2004 || cmd==0x2070 || cmd==0x2071)) {
-    auto &state=broadcast_state_[cmd==0x2004?0:cmd==0x2070?1:2];
-    state.seen=true;state.received=millis();state.observation=observation;state.size=std::min<size_t>(sizeof(state.data),f.data_len);
-    std::copy_n(f.data,state.size,state.data);
-    if(f.data_len>sizeof(state.data))state.size=0; // Preserve original frame; invalidate typed state.
-  }
-  if(!response && f.src==0x77 && f.dst==0xfe && (cmd==0x2010 || cmd==0x200f || cmd==0x200e)) {
+  // Raw/frame logging is unconditional; profile policy only affects semantic state.
+  if(!response && (cmd==0x2010 || cmd==0x200f || cmd==0x200e)) {
     const auto decoded=decode(cmd,f.data,f.data_len);
-    if(std::strcmp(decoded.status,"ok")==0) {
-      for(unsigned i=0;i<decoded.count;i++) {
-        Decoded one;one.count=1;one.registers[0]=decoded.registers[i];
-        observe(broadcast_owner(one.registers[0].id),f.src,cmd,one,f.data,observation);
-      }
-      if(active_job_>=0 && !pending_transport_) {
-        auto &job=acquisition_.jobs[active_job_];
-        if(!elapsed(millis(),started_,job.timeout) && job.command==0x2001 && cmd==0x200e && decoded.count==1 && decoded.registers[0].id==job.ids[0]) {
-          job.candidate=true;
-          for(unsigned i=0;i<job.waiter_count;i++) {
-            if(i==0){e.request_id=job.waiters[i];e.status="broadcast_candidate";}
-            else {Event candidate=e;candidate.kind="candidate";candidate.request_id=job.waiters[i];enqueue(candidate);}
-          }
+    if(std::strcmp(decoded.status,"ok")==0)for(unsigned i=0;i<decoded.count;i++) {
+      Decoded one;one.count=1;one.registers[0]=decoded.registers[i];
+      const auto id=one.registers[0].id;
+      observe(profile_?profile_->observation_owner(f.src,cmd,id):f.src,f.src,cmd,one,f.data,observation);
+    }
+    if(active_job_>=0 && !pending_transport_) {
+      auto &job=acquisition_.jobs[active_job_];
+      const bool usable=std::strcmp(decoded.status,"ok")==0 ||
+                        (std::strcmp(decoded.status,"unknown_width")==0 && f.data_len>2);
+      if(!elapsed(millis(),started_,job.timeout) && usable &&
+         broadcast_candidate(job.command,job.ids[0],f.pb,f.sb,f.data,f.data_len)) {
+        job.candidate=true;
+        for(unsigned i=0;i<job.waiter_count;i++) {
+          if(i==0){e.request_id=job.waiters[i];e.status="broadcast_candidate";}
+          else {Event candidate=e;candidate.kind="candidate";candidate.request_id=job.waiters[i];enqueue(candidate);}
         }
       }
+    }
+  }
+  if(write_.used && write_.awaiting && write_.command.raw) {
+    const auto &w=write_.command;
+    if(w.response_command>=0 && cmd==w.response_command &&
+       (w.response_source<0 || f.src==w.response_source) && f.src!=hub_->get_address() &&
+       !elapsed(millis(),write_sent_,w.response_timeout) && f.data_len>=w.response_prefix_len &&
+       std::equal(w.response_prefix,w.response_prefix+w.response_prefix_len,f.data)) {
+      write_.candidate=true;
+      Event match=e;match.kind="transaction_result";match.status="candidate";match.request_id=write_.id;enqueue(match);
     }
   }
   if (response) {
@@ -80,13 +89,12 @@ void Research::frame(const ebus::EBUSDecodedFrame &f, bool response) {
       e.query_len=last_frame_.data_len;
       std::copy_n(last_frame_.data,e.query_len,e.query);
       const auto decoded=decode(cmd,e.query,e.query_len,f.data,f.data_len,true);
-      if(f.src==0x7c && cmd==0x2000)observe(f.src,f.src,cmd,decoded,f.data,observation);
+      if(cmd==0x2000 || cmd==0x2001)observe(f.src,f.src,cmd,decoded,f.data,observation);
     }
     have_frame_=false;
   } else { last_frame_=f; have_frame_=true; }
   enqueue(e);
-  // Publish each non-register observation before a later packet can replace it.
-  if(!response && f.src==0x77 && f.dst==0xfe && (cmd==0x2004 || cmd==0x2070 || cmd==0x2071))publish_entities();
+  if(profile_)profile_->frame(f,response,observation);
 }
 void Research::session(int seconds) {
   if (seconds == 0) {
@@ -145,7 +153,7 @@ bool Research::armed() const {
 }
 void Research::read_register(int id,int dst,int cmd,int reg) { read_cached(id,dst,cmd,reg,0,true); }
 void Research::read_cached(int id,int dst,int cmd,int reg,int age,bool force) {
-  if((write_.used && write_.id==id) || !armed() || age<0 || age>3600000 || !allowed_read(dst,cmd,reg)) {event("request","rejected",id);return;}
+  if((write_.used && write_.id==id) || !armed() || age<0 || age>3600000 || !structured_read(dst,cmd,reg) || dst==hub_->get_address()) {event("request","rejected",id);return;}
   const char *status=acquisition_.request(id,dst,cmd,reg,millis(),age,force);
   event("request",status,id);
   if(std::strcmp(status,"cached")==0){event("result","cached",id);cache_snapshot();}
@@ -159,7 +167,7 @@ void Research::finish_read(const char *status,bool failed) {
   if(active_job_<0)return;
   auto &job=acquisition_.jobs[active_job_];
   if(failed)for(unsigned i=0;i<job.count;i++) {
-    auto *state=acquisition_.cache.get(owner_for(job.dst,job.command),job.ids[i],true);
+    auto *state=acquisition_.cache.get(acquisition_.owner_for(job.dst,job.command),job.ids[i],true);
     if(state){state->last_failure=millis();state->failures++;state->error=status;}
   }
   if(failed && job.count>1){acquisition_.grouping=false;job.retries=0;event("scheduler","grouping_disabled");}
@@ -186,7 +194,7 @@ void Research::dispatch() {
     const auto &j=acquisition_.jobs[i];
     if(!j.used || j.started || !j.periodic || j.waiter_count || j.count!=1)continue;
     auto &poll=acquisition_.polls[j.poll_index];
-    auto *state=acquisition_.cache.get(owner_for(j.dst,j.command),j.ids[0]);
+    auto *state=acquisition_.cache.get(acquisition_.owner_for(j.dst,j.command),j.ids[0]);
     if(poll.prefer_broadcast && state && state->fresh(now,poll.max_age)) {
       const uint32_t next=state->received+poll.max_age;
       const int poll_index=j.poll_index;
@@ -196,7 +204,7 @@ void Research::dispatch() {
   }
   int selected=acquisition_.select(now);
   if(write_.used && !write_.started && (selected<0 || explicit_streak_<3)) {
-    if(!armed() || !write_session_ms_ || elapsed(now,write_session_start_,write_session_ms_)) {finish_write("authorization_expired");return;}
+    if(!armed() || (write_.command.requires_write && (!write_session_ms_ || elapsed(now,write_session_start_,write_session_ms_)))) {finish_write("authorization_expired");return;}
     if(elapsed(now,write_.queued,acquisition_.queue_timeout)){finish_write("queue_deadline");return;}
     explicit_streak_++;write_.started=true;busy_=pending_transport_=true;started_=last_sent_=now;sent_=true;
     const auto &w=write_.command;
@@ -206,13 +214,27 @@ void Research::dispatch() {
         if(!write_.used)return;
         if(wedged_ || !armed()){finish_write("unconfirmed");return;}
         if(!success){finish_write("transport_failed");return;}
-        event("write_result","sent",write_.id);
+        event(write_.command.raw?"transaction_result":"write_result","sent",write_.id);
+        if(write_.command.raw) {
+          // Broadcast/master ACK completion has no response object in the pinned transport.
+          const bool has_reply=response.src!=0 || response.dst!=0 || !response.data.empty();
+          if(has_reply) {
+            if(response.src!=write_.command.dst || response.dst!=hub_->get_address()) {
+              finish_write("unexpected_source");return;
+            }
+            Event result;result.kind="transaction_result";result.status="response";result.request_id=write_.id;
+            result.src=response.src;result.dst=response.dst;result.pb=write_.command.command>>8;result.sb=write_.command.command;
+            result.len=std::min<size_t>(32,response.data.size());std::copy_n(response.data.data(),result.len,result.data);enqueue(result);
+          }
+          if(write_.command.response_command<0){finish_write("completed");return;}
+          write_.awaiting=true;write_sent_=millis();return;
+        }
         if(write_.command.dst!=0xfe && !response.data.empty()){finish_write("unexpected_reply");return;}
         write_.awaiting=true;write_sent_=millis();write_.baseline_revision=acquisition_.cache.revision;
         if(write_.command.reg) {
           const auto &w=write_.command;
-          const int cmd=allowed_read(0x7c,0x2000,w.reg)?0x2000:0x2001;
-          const int dst=cmd==0x2000?0x7c:0xfe;
+          const int cmd=w.verify_command;
+          const int dst=w.verify_destination;
           const char *admission=acquisition_.request(write_.id,dst,cmd,w.reg,millis());
           if(std::strcmp(admission,"accepted")!=0)finish_write("unconfirmed");
         }
@@ -227,7 +249,7 @@ void Research::dispatch() {
   std::vector<uint8_t> data;
   for(unsigned i=0;i<job.count;i++) {
     data.push_back(job.ids[i]>>8);data.push_back(job.ids[i]);
-    auto *state=acquisition_.cache.get(owner_for(job.dst,job.command),job.ids[i],true);
+    auto *state=acquisition_.cache.get(acquisition_.owner_for(job.dst,job.command),job.ids[i],true);
     if(state)state->last_attempt=now;
   }
   Event intent;intent.kind="request";intent.status="started";
@@ -251,59 +273,73 @@ void Research::dispatch() {
       const auto d=decode(j.command,query,2*j.count,r.data.data(),r.data.size(),true);
       if(r.src!=j.dst || r.dst!=hub_->get_address()){finish_read("unexpected_source",true);return;}
       for(unsigned i=0;i<std::max<unsigned>(1,j.waiter_count);i++) {
-        Event e;e.kind="result";e.status=std::strcmp(d.status,"ok")==0?"data":"malformed_reply";
+        Event e;e.kind="result";e.status="data";
         e.request_id=j.waiter_count?j.waiters[i]:-1;e.src=r.src;e.dst=r.dst;e.pb=j.command>>8;e.sb=j.command;
         e.len=std::min<size_t>(32,r.data.size());std::copy_n(r.data.data(),e.len,e.data);
         e.reply=true;e.query_len=2*j.count;std::copy_n(query,e.query_len,e.query);enqueue(e);
       }
       observe(j.dst,r.src,j.command,d,r.data.data());
-      finish_read(std::strcmp(d.status,"ok")==0?"ok":"malformed_reply",std::strcmp(d.status,"ok")!=0);
+      // Decoding is advisory for research: unknown formats must remain readable.
+      const bool decoded_ok=std::strcmp(d.status,"ok")==0;
+      finish_read(decoded_ok || j.waiter_count?"ok":"malformed_reply",!decoded_ok && !j.waiter_count);
     })) {pending_transport_=false;finish_read("queue_rejected",true);}
 }
 void Research::write_session(int seconds) {
   if(seconds==0){
     write_session_ms_=0;
-    if(write_.used && pending_transport_ && active_job_<0){wedged_=true;session(0);}
-    else if(write_.used)finish_write(write_.started?"unconfirmed":"cancelled");
+    if(write_.used && write_.command.requires_write && pending_transport_ && active_job_<0){wedged_=true;session(0);}
+    else if(write_.used && write_.command.requires_write)finish_write(write_.started?"unconfirmed":"cancelled");
     event("write_session","disabled");return;
   }
   if(!armed() || !allow_writes_ || seconds<1 || seconds>300 || write_.used){event("write_session","rejected");return;}
   write_session_start_=millis();write_session_ms_=uint32_t(seconds)*1000;event("write_session","armed");
 }
 void Research::submit_write(int id,const WriteCommand &w) {
-  if(id<0 || !w.valid || !armed() || !allow_writes_ || !write_session_ms_ ||
-     elapsed(millis(),write_session_start_,write_session_ms_) || write_.used){event("write_result","rejected",id);return;}
-  for(const auto &job:acquisition_.jobs)if(job.used)for(unsigned n=0;n<job.waiter_count;n++)
-    if(job.waiters[n]==id){event("write_result","duplicate_id",id);return;}
-  if(w.width==2) {
-    auto *s=acquisition_.cache.get(broadcast_owner(w.reg),w.reg);
-    if(s && s->has_limits && !elapsed(millis(),s->limits_received,60000)) {
-      const int value=int16_t(w.data[2]|(w.data[3]<<8));
-      const int low=int16_t(s->limits[0]|(s->limits[1]<<8)),high=int16_t(s->limits[2]|(s->limits[3]<<8));
-      if(value<low || value>high){event("write_result","outside_reported_limits",id);return;}
-    }
+  const char *kind=w.raw?"transaction_result":"write_result";
+  if(id<0 || !w.valid || w.len>32 || !valid_destination(w.dst) || w.dst==hub_->get_address() || !armed() ||
+     (w.requires_write && (!allow_writes_ || !write_session_ms_ || elapsed(millis(),write_session_start_,write_session_ms_))) || write_.used) {
+    event(kind,w.valid?"rejected":w.rejection,id);return;
   }
+  for(const auto &job:acquisition_.jobs)if(job.used)for(unsigned n=0;n<job.waiter_count;n++)
+    if(job.waiters[n]==id){event(kind,"duplicate_id",id);return;}
   write_.command=w;write_.id=id;write_.used=true;write_.queued=millis();
-  Event intent;intent.kind="write_request";intent.status="queued";intent.request_id=id;
+  Event intent;intent.kind=w.raw?"transaction_request":"write_request";intent.status="queued";intent.request_id=id;
   intent.dst=w.dst;intent.pb=w.command>>8;intent.sb=w.command;intent.len=w.len;
   std::copy_n(w.data,w.len,intent.data);enqueue(intent);
-  event("write_result","accepted",id);dispatch();
+  event(kind,"accepted",id);dispatch();
 }
-void Research::write_setting(int id,int reg,int value) {
-  if(reg<0 || reg>65535){event("write_result","rejected",id);return;}
-  submit_write(id,encode_setting(reg,value));
+namespace {
+bool unhex(const std::string &text,uint8_t *out,uint8_t &size) {
+  if(text.size()>64 || text.size()%2)return false;
+  size=text.size()/2;
+  auto digit=[](char c)->int {if(c>='0' && c<='9')return c-'0';if(c>='a' && c<='f')return c-'a'+10;if(c>='A' && c<='F')return c-'A'+10;return -1;};
+  for(unsigned i=0;i<size;i++) {
+    int a=digit(text[2*i]),b=digit(text[2*i+1]);if(a<0 || b<0)return false;out[i]=a*16+b;
+  }
+  return true;
 }
-void Research::write_clock(int id,int year,int month,int day,int hour,int minute) {
-  submit_write(id,encode_clock(year,month,day,hour,minute));
 }
-void Research::write_holidays(int id,bool active,int year,int month,int day,int hour,int minute,int flag) {
-  submit_write(id,encode_holidays(active,year,month,day,hour,minute,flag));
+void Research::transaction(int id,int dst,int cmd,const std::string &payload,
+                           int source,int reply_command,const std::string &prefix,int timeout) {
+  WriteCommand w;w.raw=true;
+  w.valid=valid_destination(dst) && cmd>=0 && cmd<=65535 &&
+    source>=-1 && source<=255 && reply_command>=-1 && reply_command<=65535 &&
+    timeout>=0 && timeout<=60000 && (reply_command<0 || timeout>0) &&
+    (reply_command>=0 || (prefix.empty() && source==-1 && timeout==0)) &&
+    unhex(payload,w.data,w.len) && unhex(prefix,w.response_prefix,w.response_prefix_len);
+  w.dst=dst;w.command=cmd;w.response_source=source;w.response_command=reply_command;w.response_timeout=timeout;
+  // Only established register-list read syntax is non-modifying. Client claims cannot waive the write gate.
+  w.requires_write=!((cmd==0x2000 && w.len>=2 && w.len<=16 && w.len%2==0) || (cmd==0x2001 && w.len==2));
+  submit_write(id,w);
 }
-void Research::finish_write(const char *status) {event("write_result",status,write_.id);write_=PendingWrite{};}
+void Research::finish_write(const char *status) {
+  event(write_.command.raw?"transaction_result":"write_result",status,write_.id);write_=PendingWrite{};
+}
 void Research::check_write_confirmation(uint16_t cmd) {
-  if(!write_.used || !write_.awaiting || (cmd!=0x2000 && cmd!=0x200e && cmd!=0x2010 && cmd!=0x200f))return;
-  const auto &w=write_.command;if(!w.reg)return;
-  auto *s=acquisition_.cache.get(broadcast_owner(w.reg),w.reg);
+  if(!write_.used || !write_.awaiting || write_.command.raw ||
+     (cmd!=0x2000 && cmd!=0x200e && cmd!=0x2010 && cmd!=0x200f))return;
+  const auto &w=write_.command;if(!w.reg || w.verify_owner<0)return;
+  auto *s=acquisition_.cache.get(w.verify_owner,w.reg);
   if(s && s->seen && s->available && int32_t(s->revision-write_.baseline_revision)>0 && due(s->received,write_sent_) && s->width==w.width &&
      std::equal(s->raw,s->raw+w.width,w.data+2))finish_write("confirmed");
 }
@@ -335,6 +371,7 @@ void Research::emit_stats(const Event &e) {
 void Research::loop() {
   const uint32_t now=millis();
   publish_entities();
+  if(profile_)profile_->publish();
   if (session_ms_ && elapsed(now,session_start_,session_ms_)) close_session(false);
   if(write_session_ms_ && elapsed(now,write_session_start_,write_session_ms_))write_session(0);
   const uint32_t pending_timeout=active_job_>=0?std::min(transport_timeout_,acquisition_.jobs[active_job_].timeout):transport_timeout_;
@@ -349,7 +386,11 @@ void Research::loop() {
     const auto &job=acquisition_.jobs[active_job_];
     if(job.dst==0xfe && elapsed(now,started_,job.timeout))finish_read(job.candidate?"ok":"response_timeout",!job.candidate);
   }
-  if(write_.used && write_.awaiting && elapsed(now,write_sent_,write_confirmation_timeout_))finish_write("unconfirmed");
+  if(write_.used && write_.awaiting) {
+    if(write_.command.raw) {
+      if(elapsed(now,write_sent_,write_.command.response_timeout))finish_write(write_.candidate?"observed":"response_timeout");
+    } else if(elapsed(now,write_sent_,write_confirmation_timeout_))finish_write("unconfirmed");
+  }
   if(!acquiring() && !pending_transport_)hub_->set_listen_only(true);
   if(acquiring()) {
     if(normal_acquisition() || !continuous_acquisition_)acquisition_.schedule(now);

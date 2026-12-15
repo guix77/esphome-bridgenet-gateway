@@ -3,7 +3,7 @@ import esphome.config_validation as cv
 from esphome.components import ebus, sensor, text_sensor, binary_sensor
 from esphome.const import CONF_ID
 
-DEPENDENCIES = ["ebus", "time"]
+DEPENDENCIES = ["ebus"]
 AUTO_LOAD = ["sensor", "text_sensor", "binary_sensor"]
 Research = cg.esphome_ns.namespace("bridgenet").class_("Research", cg.Component)
 
@@ -14,26 +14,12 @@ def duration(value):
     return value
 
 
-# Only existing read-only entities; no mirrors for future controls.
-TEMPERATURES = ["tank_dome_temp", "tank_high_temp", "tank_low_temp", "current_target_temp",
-                "outdoor_temp", "refrigerant_evaporator_temp", "refrigerant_suction_temp",
-                "refrigerant_hot_gas_temp", "refrigerant_condenser_temp", "installer_p4_set_max",
-                "installer_p5_set_min", "installer_p7_tmax_hp", "installer_p8_tminair", "installer_p9_hyst_hp"]
-TEXTS = ["current_heating_mode", "error_code", "clock", "holidays_end"]
 GATEWAY_SENSORS = ["crc_errors", "arbitration_losses", "failed_transactions", "capture_drops",
                    "free_heap", "minimum_heap", "largest_heap_block"]
 GATEWAY_BINARY = ["passive", "transport_wedged", "address_conflict"]
 
 
 ENTITY_SCHEMA = {}
-for index, key in enumerate(TEMPERATURES):
-    schema = sensor.sensor_schema(unit_of_measurement="°C", accuracy_decimals=1,
-                                  device_class="temperature", state_class="measurement" if index < 9 else "")
-    ENTITY_SCHEMA[cv.Optional(key)] = schema
-for index, key in enumerate(TEXTS):
-    schema = text_sensor.text_sensor_schema(device_class="timestamp" if index >= 2 else "")
-    ENTITY_SCHEMA[cv.Optional(key)] = schema
-ENTITY_SCHEMA[cv.Optional("holidays_active")] = binary_sensor.binary_sensor_schema()
 for index,key in enumerate(GATEWAY_SENSORS):
     ENTITY_SCHEMA[cv.Optional(key)] = sensor.sensor_schema(accuracy_decimals=0,
         unit_of_measurement="B" if index>=4 else "", device_class="data_size" if index>=4 else "",
@@ -77,8 +63,6 @@ def validate_polls(config):
         if key in seen:
             raise cv.Invalid("duplicate polling tuple")
         seen.add(key)
-        if (key[0], key[1]) not in ((0x7c, 0x2000), (0xfe, 0x2001)):
-            raise cv.Invalid("poll destination/command is outside the Aquanext read policy")
     return config
 
 
@@ -103,20 +87,6 @@ async def to_code(config):
                             poll["retries"], poll["prefer_broadcast"]))
     cg.add(var.set_hub(await cg.get_variable(config["ebus_id"])))
 
-    for index,key in enumerate(TEMPERATURES):
-        if key in config["entities"]:
-            entry=config["entities"][key]
-            entity=await sensor.new_sensor(entry)
-            cg.add(var.set_temperature(index,entity))
-    for index,key in enumerate(TEXTS):
-        if key in config["entities"]:
-            entry=config["entities"][key]
-            entity=await text_sensor.new_text_sensor(entry)
-            cg.add(var.set_business_text(index,entity))
-    if "holidays_active" in config["entities"]:
-        entry=config["entities"]["holidays_active"]
-        entity=await binary_sensor.new_binary_sensor(entry)
-        cg.add(var.set_holidays(entity))
     for index,key in enumerate(GATEWAY_SENSORS):
         if key in config["entities"]:
             entity=await sensor.new_sensor(config["entities"][key])

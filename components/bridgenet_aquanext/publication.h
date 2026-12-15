@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
-#include "acquisition.h"
+#include "../bridgenet/acquisition.h"
+#include "aquanext.h"
 #include "esphome/components/time/posix_tz.h"
 #include <cmath>
 #include <cstdio>

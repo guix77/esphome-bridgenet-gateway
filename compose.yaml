@@ -10,6 +10,7 @@ services:
     volumes:
       - ./gateway.yaml:/config/gateway.yaml:ro
       - ./secrets.yaml:/config/secrets.yaml:ro
+      - ./packages:/config/packages:ro
       - ./components:/config/components:ro
       - ./dependencies:/config/dependencies:ro
       - ./.esphome:/config/.esphome
