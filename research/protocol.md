@@ -132,6 +132,44 @@ known active-state/date layout and requires the caller to supply the otherwise
 unproven flag. The stop pattern is preserved exactly. Neither clock nor holiday
 read-back confirmation is claimed by this implementation.
 
+## Native energy total research
+
+The [owner's U7.1 TOTAL reading](hardware-validation.md#user-menu) was 4232 kWh
+on 15 December 2026. The owner confirmed it was unchanged and that the heater had
+not run since. This is an IHM index, not an independently measured electrical total.
+
+Inspection of the existing captures found no defensible match using 16/24/32/48/64-bit
+integers, LE/BE ordering, assembled 32-bit words, BCD, float32/64, decimal scales,
+fixed-point scales or conversions from Wh, kJ and 10 kJ. Near-matches that crossed
+ID/value or min/max boundaries, or reused decoded holiday fields, were rejected.
+Timer payload coincidences did not match the index or behave as a cumulative
+counter. Historical variation and integer display rounding were allowed; no
+counter increase was assumed after the owner's clarification.
+
+Twenty-four bounded generic read transactions followed, with no write window:
+
+| Candidate / request | Observed result |
+|---|---|
+| Reference `712b`, `2001` → `fe` | `77` → `fe` `200e`: `71 2b bc 70 a0 05 bc 70`; LE value/min/max = 28860/1440/28860 |
+| Reference `7e2b`, `2001` → `fe` | `77` → `fe` `200e`: `7e 2b 00 01 00 00 2d 17`; LE value/min/max = 256/0/5933 |
+| External Nimbus lead `52d9`/`53d9`, `2000` → `7c` | `00` availability mask, no value; separate `2001` requests had no matching `200e` reply within 10 seconds |
+| D9 pairs `40/41`, `42/43`, `44/45`, `46/47`, `48/49`, `50/51`, `54/55`, `56/57`, `5c/5d`, `2000` → `7c` | Every two-ID request returned `00` |
+| Single-ID reads of each tested D9 pair's low-word candidate, including `52d9` | Every request returned `00`; no assumption that a 32-bit value needs two IDs |
+
+D9 shorthand above retains the `d9` suffix on both IDs. The
+[pinned Nimbus source](https://github.com/koszoaron/ebusd-ariston-nimbus/blob/52e54c7a52411048d5a8c6ab6e3935a4fa179159/docs/protocol.md#measurements)
+identifies its `52d9`/`53d9` as a 32-bit electrical counter in 10 kJ units;
+that is external-device evidence, not an Aquanext mapping. None of the returned
+values matched the IHM total under the tested interpretations. A lone `00`
+mask means no returned value, never zero kWh.
+
+No energy register or scale is qualified. This does not establish that the
+counter is absent from BridgeNet. The next physical observation is navigation
+into U7.1 TOTAL during passive capture, grouped with the pending IHM checks.
+Read sessions were closed and normal acquisition restored; no firmware change,
+compilation, OTA, scan/reset command or parameter write was performed.
+Private read sources: `captures/raw/energy-total-*-20261215-01.jsonl`.
+
 ## SILENT candidate
 
 The [owner IHM inventory](hardware-validation.md#owner-ihm-inventory) records

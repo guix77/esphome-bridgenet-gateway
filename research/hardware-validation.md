@@ -99,8 +99,9 @@ see the [Error code display requirement](../docs/entities.md#business-entities-a
 ### User menu
 
 - U7 REPORTS → U7.1 TOTAL displayed **4232 kWh**. No other option was observed.
-  This is an IHM reading; no native bus counter, register, scale or reset behavior
-  is identified. Finding the native energy counter is the priority research task.
+  This is an IHM reading; no native bus counter, scale or reset behavior is
+  qualified. Tested candidates and negative results are maintained in
+  [native energy research](protocol.md#native-energy-total-research).
 - U8 SILENT also accesses P16. See [passive SILENT research](protocol.md#silent-candidate)
   and the [generic register trial](#silent-generic-register-trial) for distinct evidence levels.
 

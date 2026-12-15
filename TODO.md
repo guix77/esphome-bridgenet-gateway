@@ -7,7 +7,9 @@ Real writes and new active experiments require explicit authorization.
 
 - Prioritize identification of the native energy counter corresponding to
   [U7.1 TOTAL](research/hardware-validation.md#user-menu); establish its register,
-  encoding and scale before exposing energy data.
+  encoding and scale before exposing energy data. Capture navigation into that
+  menu during the next grouped IHM intervention; reuse the
+  [bounded read results](research/protocol.md#native-energy-total-research).
 - Apply the [control exposure policy](docs/entities.md#control-exposure-policy):
   installer-only parameters remain read-only, including T ANTB. Decide whether
   further installer diagnostics belong disabled by default in the standard package.
