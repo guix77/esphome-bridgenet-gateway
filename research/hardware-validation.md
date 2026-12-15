@@ -403,7 +403,12 @@ acquisition remained active.
 Antibacterial temperature `7d26` is validated in read/write operation: the initial
 read reported 65 °C with limits of 60–70 °C; writes to 64 °C and restoration to
 65 °C reached firmware `confirmed` through read-back. The final setting is 65 °C.
-The setting was not found in the heater IHM menus, so no IHM confirmation is claimed.
+A follow-up trial on 15 December 2026 identified the setting as installer-menu
+P3 — T ANTB. A fresh read again reported 65 °C (limits 60–70 °C); one gateway
+write to 64 °C reached firmware `confirmed`, and the owner verified 64 °C on the
+IHM. The owner then manually restored 65 °C on the IHM; a fresh authorized read
+confirmed 65 °C. No gateway restoration write was sent. Both sessions were closed
+and normal acquisition resumed. The final setting is 65 °C.
 
 ## Holiday write validation
 

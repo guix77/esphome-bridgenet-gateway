@@ -84,7 +84,8 @@ Normal/reduced setpoint unchanged/decrease/restore writes and schedule-mode
 Heating-mode `Green` → `Comfort` → `Green` and `Green` → `Fast` → `Green` have
 [validation with continuous acquisition](../research/hardware-validation.md#heating-mode-write-validation). Clock
 correction has one validated trial. Antibacterial temperature `7d26` has
-[read/write validation](../research/hardware-validation.md#antibacterial-temperature-write-validation);
+[read/write and IHM validation](../research/hardware-validation.md#antibacterial-temperature-write-validation)
+(installer P3 — T ANTB), including read-back of manual restoration;
 Power `0220` has [OFF/ON validation](../research/hardware-validation.md#power-write-validation)
 with restoration of the initial ON state. Boost `1a21` has a
 [IHM activation validation](../research/hardware-validation.md#boost-write-trial):
