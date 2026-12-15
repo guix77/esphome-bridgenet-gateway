@@ -2,7 +2,7 @@
 
 Stage 5 acquisition has short read-only hardware validation; startup cadence,
 broader groups and writes beyond the validated normal/reduced setpoints,
-schedule mode, Green/Comfort selection and single clock correction need qualification.
+schedule mode, Green/Comfort/Fast selection and single clock correction need qualification.
 Real writes and new active experiments require explicit authorization.
 
 - Qualify still-unobserved error and active-holiday-date paths and other untested
@@ -16,8 +16,8 @@ Real writes and new active experiments require explicit authorization.
 - Validate typed controls only in specifically authorized experiments; resolve
   automatic clock/holiday confirmation before claiming complete control coverage.
   Reuse the [validated single clock correction](research/hardware-validation.md#clock-write-validation).
-  Extend the [Green/Comfort trial with continuous polling](research/hardware-validation.md#heating-mode-write-validation)
-  to remaining unvalidated write families and Fast selection.
+  Extend the [heating-mode trials with continuous polling](research/hardware-validation.md#heating-mode-write-validation)
+  to remaining unvalidated write families.
 - After functional parity, define the bounded, auditable AI research interface
   using the existing capture/read policy and evidence model.
 - After ebusd functional parity and hardware validation of the Aquanext profile,
