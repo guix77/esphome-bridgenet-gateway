@@ -14,3 +14,26 @@ def interpret(device, command, reg, raw):
         values = [int.from_bytes(raw[i:i+2], 'little', signed=True)/10 for i in range(0, len(raw), 2)]
         return {'value': values[0], 'unit': '°C', 'limits': values[1:], 'evidence': 'Aquanext CSV'}
     return None
+
+
+def decode_clock_payload(raw):
+    """Decode the reference's passive 2070 VTM + HDA; preserve trailing bytes.
+
+    This is device-local wall time, with no inferred timezone or host offset.
+    Invalid device dates remain visible as raw evidence.
+    """
+    from datetime import datetime
+    result = {'raw': raw.hex(), 'status': 'invalid', 'local_time': None}
+    if len(raw) < 6:
+        return result
+    minute, hour, day, month, weekday, year = raw[:6]
+    result.update(weekday=weekday, extra=raw[6:].hex())
+    try:
+        if not 1 <= weekday <= 7 or year > 99:
+            return result
+        value = datetime(2000 + year, month, day, hour, minute)
+    except ValueError:
+        return result
+    result.update(status='ok', local_time=value.isoformat(timespec='minutes'),
+                  weekday_matches=value.isoweekday() == weekday)
+    return result

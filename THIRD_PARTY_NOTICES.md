@@ -29,7 +29,8 @@ This project is distributed under GPL-3.0 (see LICENSE).
   these decoder adaptations.
 
 - The Aquanext wire files under `research/captures/` contain owner-supplied
-  minimal excerpts for passive framing, grouped reads and normal-setpoint writes,
+  minimal excerpts for passive framing, grouped reads and normal/reduced setpoint
+  writes,
   distributed under this project's
   GPL v3. Source hashes, exact selection and omitted metadata are documented in
   [capture provenance](research/captures/README.md).

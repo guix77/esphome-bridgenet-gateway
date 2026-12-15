@@ -104,7 +104,7 @@ reported limits (within 60 seconds) further restrict these bounds. They never
 silently expand them. Clock inputs are explicit device-local calendar fields;
 no current timezone offset or automatic time synchronization is inferred.
 Active holidays require an explicit flag because its interpretation is not yet
-validated. Only normal-setpoint writes have hardware validation; other typed write
+validated. Normal and reduced setpoint writes have hardware validation; other typed write
 encoders remain unverified. See the [hardware record](../research/hardware-validation.md#normal-setpoint-write-validation).
 
 ## Instrumentation

@@ -109,3 +109,14 @@ The outbound command has one value, while the received reply has value/min/max.
 The generic read-payload decoder must not interpret the outgoing write as a
 three-value observation. All six telegrams are CRC-valid wire evidence, not
 instructions to replay writes. See the [hardware results](../hardware-validation.md#normal-setpoint-write-validation).
+
+## Reduced setpoint writes
+
+[reduced-setpoint-write-wire.txt](reduced-setpoint-write-wire.txt) retains each
+of the three `31` → `fe` `2020/6226` writes and its first subsequent valid
+`77` → `fe` `200e/6226` value/limits observation. Original escaped bytes, CRC and
+order are unchanged; identifying metadata, idle delimiters and unrelated traffic
+are omitted. Values are 45, 44, 45 °C. These six telegrams are not the full capture;
+independent verification requests remain in the private full-resolution source.
+Source: `captures/raw/stage5-reduced-write-01.jsonl`, SHA-256
+`0b861deb3ba8fc1f91e59cc024d0e309d1f12aaf39b079c68873e12c655511ef`.

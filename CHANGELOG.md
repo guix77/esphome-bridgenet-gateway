@@ -7,7 +7,7 @@
 - Add typed setting/clock/holiday commands with an independent default write lock,
   explicit sessions, serialized verification and no application write retries.
   Passive cache and short individual/two-ID grouped read checks are recorded;
-  normal-setpoint unchanged/decrease/restore writes are hardware-validated.
+  normal/reduced setpoint unchanged/decrease/restore writes are hardware-validated.
   Full-profile startup lateness, broader groups and other writes remain to qualify.
   Version remains 0.1.0.
 

@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 from .capture import CaptureWriter, Replay
 from .payload import decode_telegram
-from .aquanext import interpret
+from .aquanext import interpret, decode_clock_payload
 
 
 def local_datetime(value):
@@ -27,6 +27,9 @@ def parser():
     sub = p.add_subparsers(dest="operation", required=True)
     cap = sub.add_parser("capture"); cap.add_argument("--seconds", type=float, default=60)
     cap.add_argument("--output", type=Path, required=True)
+    clock_read = sub.add_parser("clock-read", help="listen for passive 2070 clock broadcasts; never transmit")
+    clock_read.add_argument("--seconds", type=float, default=45)
+    clock_read.add_argument("--output", type=Path, required=True)
     sub.add_parser("stats")
     cache = sub.add_parser("cache"); cache.add_argument("--max-age-ms", type=int, default=60000)
     write_session = sub.add_parser("write-session")
@@ -81,7 +84,7 @@ async def live(args):
     import yaml
     if not args.host:
         raise ValueError("--host IP is required")
-    if args.operation == "capture" and not 0 < args.seconds <= 86400:
+    if args.operation in ("capture", "clock-read") and not 0 < args.seconds <= 86400:
         raise ValueError("capture duration must be in (0, 86400]")
     if args.operation in ("read", "scan") and (len(args.registers)>20 or (args.operation=="read" and len(args.registers)!=1)):
         raise ValueError("read takes one register; scan takes at most 20 explicit registers")
@@ -117,10 +120,13 @@ async def live(args):
             if service is None: raise ValueError(f"missing firmware action: {name}")
             await client.execute_service(service,data)
         results = {}
+        clocks = []
         def on_log(msg):
             from .capture import parse_log
             writer.log(msg.message)
             record = parse_log(msg.message)
+            if record and record.get("kind") == "frame" and record.get("src") == 0x77 and record.get("pb") == 0x20 and record.get("sb") == 0x70:
+                clocks.append(decode_clock_payload(bytes.fromhex(record["hex"])))
             if record and record.get("kind") in ("request", "result", "session", "write_result", "write_session"):
                 request_id = record.get("request_id", -1)
                 if request_id >= 0 or record["kind"] in ("session", "write_session"):
@@ -143,7 +149,11 @@ async def live(args):
                 try: await asyncio.wait_for(changed.wait(), remaining)
                 except TimeoutError:
                     raise ValueError("result deadline; outcome is unknown, inspect capture") from None
-        if args.operation == "capture": await wait(args.seconds)
+        if args.operation in ("capture", "clock-read"):
+            await wait(args.seconds)
+            if args.operation == "clock-read":
+                if not clocks: raise ValueError("no passive 2070 clock broadcast observed; no query was sent")
+                print(json.dumps({"device_clock_observations":clocks}), file=sys.stderr)
         elif args.operation in ("stats", "cache"):
             await action("research_" + args.operation, {"max_age_ms":args.max_age_ms} if args.operation=="cache" else {})
             await wait(2)

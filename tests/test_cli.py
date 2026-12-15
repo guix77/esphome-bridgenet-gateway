@@ -96,3 +96,11 @@ def test_active_holidays_need_explicit_flag(fake_api):
                                'holidays','--until','2026-12-20T12:00','--output',str(path/'holiday.jsonl')])
     with pytest.raises(ValueError, match='explicit reference flag'):asyncio.run(live(args))
     assert not client.calls
+
+
+def test_clock_read_never_sends_a_query(fake_api):
+    client, _, path = fake_api
+    args = parser().parse_args(['--host','192.0.2.1','--secrets',str(path/'secrets.yaml'),
+                               'clock-read','--seconds','1','--output',str(path/'clock-passive.jsonl')])
+    with pytest.raises(ValueError, match='no passive 2070'):asyncio.run(live(args))
+    assert client.calls == [] and client.disconnected

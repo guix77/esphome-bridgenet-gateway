@@ -55,8 +55,8 @@ are configured in YAML and run only while the bounded read session is armed.
 
 ## Typed writes
 
-Normal-setpoint unchanged/decrease/restore writes have a bounded hardware
-validation; other families remain unverified. Do not run a real write without
+Normal and reduced setpoint unchanged/decrease/restore writes have bounded
+hardware validation; other families remain unverified. Do not run a real write without
 explicit owner authorization for that operation.
 The firmware must temporarily enable both reads and writes, followed by separate
 read and write sessions. The CLI never opens either session implicitly. The API
@@ -107,3 +107,16 @@ Logs are an instrumented export, not proof of lossless physical capture. RX also
 contains local TX echoes; replay uses RX only. Upstream DEBUG logs may help explain
 NAK/timeouts during a dedicated investigation, but routine logs stay at the
 configured levels. Do not publish complete captures or resolved configuration.
+
+## Passive device clock observation
+
+```sh
+uv run --locked bridgenet --host 192.0.2.10 clock-read --seconds 45 --output captures/raw/clock.jsonl
+```
+
+This listens for `2070` from the Aquanext master using the original CSV's VTM +
+HDA layout. It sends no API action or bus query and does not arm a session.
+Full capture records are retained; decoded device-local clock observations are
+printed separately. Invalid dates and extra bytes remain visible. No timezone is
+inferred and no synchronization occurs. Absence of a broadcast is reported as
+unobserved, not as permission to invent an active clock query.

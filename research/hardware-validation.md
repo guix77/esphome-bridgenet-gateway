@@ -280,3 +280,30 @@ transactions (seven reads, three writes), zero final failures, zero CRC errors,
 zero export gaps or reported drops, and one arbitration loss recovered by the
 upstream transport. One short wire noise item is retained. The final locked OTA
 completed only after the restoration confirmation and independent read-back.
+
+## Reduced setpoint write validation
+
+The owner explicitly confirmed that reduced setpoint `6226` was not driving the
+current heating cycle and authorized unchanged/minus-1-degree/restoration writes.
+This prerequisite is owner confirmation, not an independently instrumented
+operating-mode determination. No other write family was authorized or exercised.
+
+The initial read was 45.0 °C. Writes of 45.0, 44.0 and 45.0 °C each reached
+`confirmed` and were followed by independent read-backs of those same values.
+Raw CRC-valid replay verifies exactly three `2020/6226` writes, no increase above
+the initial value, and no other own write command. Sessions were closed only after
+restoration confirmation and read 903 succeeded. The standard locked firmware
+was restored afterward. Version remains 0.1.0; the transport is unchanged.
+
+Private full-resolution source: `captures/raw/stage5-reduced-write-01.jsonl`,
+SHA-256
+`0b861deb3ba8fc1f91e59cc024d0e309d1f12aaf39b079c68873e12c655511ef`.
+Transport counters: {'ok': 10, 'failed': 0, 'crc_errors': 0, 'bus_lost': 2, 'dropped': 0}; export gaps: 0.
+Minimal original bytes are in [capture provenance](captures/README.md#reduced-setpoint-writes).
+
+No passive `2070` clock telegram was observed in this capture. The reference's
+clock entry is a broadcast definition (`b`), not an active read request. The host
+`clock-read` command decodes VTM + HDA from received `2070` frames without sending
+anything, preserves extra bytes and flags invalid calendar data. No clock write
+was performed; the owner deferred that trial until after 11:00 local time while
+the programmed heating window is active.

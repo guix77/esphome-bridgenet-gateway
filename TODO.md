@@ -1,7 +1,7 @@
 # Remaining work
 
 Stage 5 acquisition has short read-only hardware validation; startup cadence,
-broader groups and writes beyond the validated normal setpoint need qualification.
+broader groups and writes beyond the validated normal/reduced setpoints need qualification.
 Real writes and new active experiments require explicit authorization.
 
 - Build an Aquanext migration matrix against the original ebusd/HA contract,
@@ -18,6 +18,14 @@ Real writes and new active experiments require explicit authorization.
 - After ebusd functional parity and hardware validation of the Aquanext profile,
   localize the README into FR, IT, ES, PL, DE, PT, RO, HU, NL and CS. Reassess the
   target languages at that time; do not create translations before those gates.
+
+## Stage 6
+
+- Add a `Sync clock` switch, disabled by default, to enable automatic device-clock
+  synchronization when drift is significant, including after a power outage or
+  daylight-saving transition. Define the drift threshold, time source and timezone
+  policy; reuse passive `2070` clock observation and validate read-back before
+  enabling automatic writes.
 
 ## Distribution after profile validation
 
