@@ -86,7 +86,10 @@ Heating-mode `Green` → `Comfort` → `Green` and `Green` → `Fast` → `Green
 correction has one validated trial. Antibacterial temperature `7d26` has
 [read/write validation](../research/hardware-validation.md#antibacterial-temperature-write-validation);
 Power `0220` has [OFF/ON validation](../research/hardware-validation.md#power-write-validation)
-with restoration of the initial ON state. Other families remain unverified. Do not run a real write without
+with restoration of the initial ON state. Boost `1a21` has a
+[partial trial](../research/hardware-validation.md#boost-write-trial): OFF is confirmed,
+while activation confirmation remains unqualified. Other families remain unverified.
+Do not run a real write without
 explicit owner authorization for that operation.
 The shipped firmware retains both capabilities, with separate read and write
 authorization sessions closed by default. Each experiment opens them explicitly;

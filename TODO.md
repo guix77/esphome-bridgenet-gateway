@@ -14,6 +14,8 @@ Real writes and new active experiments require explicit authorization.
   device-reported limits. See [protocol questions](research/protocol.md#open-questions).
 - Resolve full-profile startup lateness and characterize steady-state cadence;
   qualify groups beyond the validated two-register pair. See [hardware evidence](research/hardware-validation.md#active-acquisition-validation-stage-5).
+- Qualify Boost activation confirmation and its observed return to OFF; see the
+  [partial Boost trial](research/hardware-validation.md#boost-write-trial).
 - Validate typed controls only in specifically authorized experiments; resolve
   automatic clock/holiday confirmation before claiming complete control coverage.
   Reuse the [validated single clock correction](research/hardware-validation.md#clock-write-validation).

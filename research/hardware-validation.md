@@ -356,6 +356,16 @@ validated by firmware-confirmed writes, independent read-back and owner
 confirmation on the heater IHM. The trials followed Green → Comfort → Green
 and Green → Fast → Green; Green was restored.
 
+## Boost write trial
+
+Boost `1a21` was initially OFF (`0`) by read-back and owner IHM confirmation.
+Exactly two writes requested ON (`1`) then OFF (`0`). The ON write was sent but
+ended `unconfirmed`; the owner observed ON followed by OFF on the IHM before the
+second write. The reason for this return is unknown. The OFF write reached firmware
+`confirmed`, and the owner confirmed final OFF on the IHM. The write window was
+closed and continuous acquisition remained active. Sustained ON behavior and
+firmware confirmation of activation remain unqualified.
+
 ## Power write validation
 
 Power `0220` was initially read as ON (`1`). Exactly two writes tested OFF (`0`)
