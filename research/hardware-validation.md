@@ -351,49 +351,10 @@ transactions on the new boot. No further acquisition session was opened.
 
 ## Heating mode write validation
 
-The owner authorized exactly two `2020/de89` writes to `7c`: Green (`0`) →
-Comfort (`1`) → Green (`0`). The initial `2000/de89` read returned Green;
-both writes reached firmware `confirmed` and subsequent independent reads
-returned `1` and `0`. The owner independently confirmed all three display states.
-The owner reported a hot tank following an antibacterial cycle; this is context,
-not an instrumented thermal or electrical measurement. Fast (`2`) was not tested.
-
-This trial used the already deployed continuous-acquisition firmware, without
-build or OTA. The standard poll profile, passive preference and five-second
-transaction spacing were unchanged. Research reads were armed for 240 seconds;
-the write window was requested for 180 seconds and explicitly closed after the
-restoration read. Research-session expiry left normal acquisition running with
-both windows closed. No pause or session renewal was needed.
-
-Raw CRC-valid replay contains exactly two own setting writes, both `de89`, and
-five `2000/de89` reads: initial `0`, confirmation/independent reads `1`, then
-confirmation/independent reads `0`. The full bounded capture contains 151 valid
-telegrams, including 43 own transactions (38 `2000`, three `2001`, two `2020`),
-with no export gaps. The pre-trial and post-expiry diagnostic snapshots show
-successful transactions increasing from 131 to 171, with zero final failures,
-CRC errors, arbitration losses or dropped events. The capture extends beyond
-that final snapshot. This validates reported Green/Comfort adoption and restoration
-alongside continuous polling; it does not qualify Fast or establish thermal effects.
-
-Private source: `captures/raw/stage5-heating-mode-write-01.jsonl`, SHA-256
-`ebcbffb154c964ede2dd42a66719831ff7ec7349d70c85ee13a99fa7fe2ff9a2`.
-See [minimal wire provenance](captures/README.md#heating-mode-writes).
-
-### Fast selection
-
-A separate owner-authorized trial used exactly two `2020/de89` writes to `7c`:
-Green (`0`) → Fast (`2`) → Green (`0`). The initial independent read returned
-Green. Both writes reached firmware `confirmed`; subsequent independent reads
-returned `2` and `0`, and the owner confirmed Fast and restored Green on the IHM.
-The deployed firmware and standard continuous-acquisition profile were unchanged,
-without compilation or OTA. Research/write windows were bounded to 240/180 seconds;
-the write window was explicitly closed after the restoration read. After research
-expiry, both windows were closed and normal acquisition remained active. Successful
-transactions increased from 188 before the trial to 231 afterward, with zero final
-failures, CRC errors, arbitration losses or dropped events.
-
-This validates reported Fast selection and restoration alongside continuous polling,
-not its thermal behavior or physical heater operation. No other setting was written.
+All three `de89` values — Green (`0`), Comfort (`1`) and Fast (`2`) — are
+validated by firmware-confirmed writes, independent read-back and owner
+confirmation on the heater IHM. The trials followed Green → Comfort → Green
+and Green → Fast → Green; Green was restored.
 
 ## Clock write validation
 

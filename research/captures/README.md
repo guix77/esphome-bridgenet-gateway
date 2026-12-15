@@ -144,8 +144,7 @@ transaction, with replies Comfort (`1`) then restored Green (`0`). All four are
 CRC-valid. Original escaped bytes, CRC, replies/ACKs and order are unchanged;
 identifying metadata, idle delimiters and unrelated traffic are omitted.
 Completion event sequences are 5374, 5415, 5612 and 5650. Additional independent
-reads remain in the private source; the excerpts alone do not prove exclusive
-causality or physical heating behavior.
+reads remain in the private source.
 
 Source: `captures/raw/stage5-heating-mode-write-01.jsonl`, SHA-256
 `ebcbffb154c964ede2dd42a66719831ff7ec7349d70c85ee13a99fa7fe2ff9a2`.
