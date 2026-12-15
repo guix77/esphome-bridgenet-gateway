@@ -12,15 +12,17 @@
   A successful build or replay does not establish hardware compatibility.
 - Use short, purpose-specific hardware checks. No arbitrary endurance prerequisite.
   Distinguish software pad readings from physical electrical measurements.
-- Keep version 0.1.0. Stage 4 is complete; do not start stage 5 without a new user
-  instruction. Current coverage and evidence are linked from README.md.
+- Keep version 0.1.0. Stage 5 code is implemented; active hardware validation
+  is pending. Real writes require explicit user authorization. Current coverage
+  and evidence are linked from README.md.
 - For issue fixes, include `Fixes #<number>` in the corrective commit message;
   use `Refs #<number>` for partial work.
 
 ## BridgeNet invariants
 
-- Passive boot, no automatic polling, active reads locked by default. Every new
-  real read requires explicit authorization, temporary configuration/OTA enablement
+- Passive boot, no polling outside explicit bounded sessions, active reads and
+  writes locked by default. Every new real read requires explicit authorization,
+  temporary configuration/OTA enablement
   and a bounded session. No parameter writes without explicit user validation.
 - Never send scans `203a`/`203b`, reset `2034`, or arbitrary hex. Observing these
   commands in received traffic is allowed. Keep the existing read allowlist.

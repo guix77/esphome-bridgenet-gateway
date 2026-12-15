@@ -149,3 +149,32 @@ layouts use historical Aquanext/Nimbus replay and synthetic tests as documented
 in protocol research. This is not a universal device, electrical timing,
 lossless-capture or endurance claim. No HA entity migration, write or new register
 search was performed.
+
+## Passive cache validation (stage 5)
+
+A 23-second off-session capture on the same unit checked the new cache through
+the encrypted API, with reads/writes disabled and no configured polls. Identity
+was checked before requesting only cache/statistics snapshots. Private source:
+`captures/raw/stage5-passive-01.jsonl`, SHA-256
+`961990fc157ec9af8e4cd0db3920eca06ee9214e190c15af9baedbfeec118084`.
+The tested OTA image SHA-256 was
+`e888483af9abeb29b746a6bd6b7bb1769cab9583dc644f526c81be9ff407fd0f`;
+this validates the passive cache path, not later active scheduling refinements.
+
+Six complete `2010` telegrams replayed successfully; fresh cache entries for
+`d69a`, `c29a` and `6147` matched their received bytes. There were 42 consecutive
+firmware events, one boot, no gap, no TX and no reported queue/CRC/arbitration
+error. Snapshots stayed passive, not busy or wedged. Free heap snapshots were
+288,952 / 288,944 / 287,344 bytes, minimum 279,956; largest block 270,336 throughout.
+These few samples are not a memory-stability assessment.
+
+No active cadence, grouped-read compatibility or write acceptance was tested.
+All real write families, especially clock/holiday encoding and confirmation,
+remain hardware-unverified and require explicit authorization before transmission.
+Existing protocol excerpts already represent these broadcast structures; no
+additional duplicate capture is published.
+
+The final scheduling revision was also deployed with the same default locks and
+an empty poll list. Encrypted API identity and passive/not-busy/not-wedged
+statistics were checked after reboot; no active session was opened. The earlier
+capture above remains evidence for the passive cache path only.

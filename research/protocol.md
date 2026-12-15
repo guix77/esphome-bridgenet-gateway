@@ -117,6 +117,20 @@ The table is retained, but is not experimentally validated in full on Aquanext;
 a future implementation must preserve the raw error code. Likewise an observed
 maximum setpoint is not permission to silently replace a reference bound.
 
+## Typed command encoding qualifications
+
+The stage 5 setting encoders follow the original reference's `200e`/`2020`
+destinations and scalar types; they do not imply successful real writes.
+The [ebusd built-in type definitions](https://github.com/john30/ebusd/wiki/4.3.-Builtin-data-types)
+identify VTM as minute-first binary time, HDA as a four-byte binary date including
+weekday, and SIN as signed LE with a replacement value outside its normal range.
+The clock encoder follows the local CSV's VTM + HDA six-byte intent; it does not
+append Nimbus's observed extra byte. Aquanext acceptance still requires evidence.
+The holiday reference accepts seven raw bytes: typed encoding preserves the
+known active-state/date layout and requires the caller to supply the otherwise
+unproven flag. The stop pattern is preserved exactly. Neither clock nor holiday
+read-back confirmation is claimed by this implementation.
+
 ## Open questions
 
 - Establish independent semantics for the current-heating-mode subregisters.

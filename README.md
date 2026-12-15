@@ -4,7 +4,10 @@ A local ESPHome gateway for BridgeNet over eBUS, developed to replace an existin
 ebusd integration for the **Chaffoteaux Aquanext Split Inverter 270 L**.
 The current **0.1.0** provides passive capture, generic register decoding and
 explicitly authorized, bounded reads through the encrypted ESPHome API.
-It does not yet provide Home Assistant entities or equipment controls.
+The stage 5 cache has been checked passively on hardware. Periodic acquisition,
+grouped reads and typed write commands are implemented but await active hardware
+validation; all remain disabled by default. No Home Assistant entities are provided
+yet. Real writes require explicit owner authorization.
 No ebusd, MQTT, cloud or Nestor service is required at runtime.
 
 ## Verified compatibility and hardware

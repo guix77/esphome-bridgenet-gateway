@@ -55,6 +55,55 @@ api:
     - action: research_hardware
       then:
         - lambda: id(research).hardware(id(ebus_uart).get_hw_serial_number());
+    - action: research_read_cached
+      variables:
+        request_id: int
+        destination: int
+        command: int
+        register_id: int
+        max_age_ms: int
+        force: bool
+      then:
+        - lambda: id(research).read_cached(request_id, destination, command, register_id, max_age_ms, force);
+    - action: research_cache
+      variables:
+        max_age_ms: int
+      then:
+        - lambda: id(research).cache_snapshot(max_age_ms);
+    - action: research_write_session
+      variables:
+        seconds: int
+      then:
+        - lambda: id(research).write_session(seconds);
+    - action: research_write_setting
+      variables:
+        request_id: int
+        register_id: int
+        value: int
+      then:
+        - lambda: id(research).write_setting(request_id, register_id, value);
+    - action: research_write_clock
+      variables:
+        request_id: int
+        year: int
+        month: int
+        day: int
+        hour: int
+        minute: int
+      then:
+        - lambda: id(research).write_clock(request_id, year, month, day, hour, minute);
+    - action: research_write_holidays
+      variables:
+        request_id: int
+        active: bool
+        year: int
+        month: int
+        day: int
+        hour: int
+        minute: int
+        flag: int
+      then:
+        - lambda: id(research).write_holidays(request_id, active, year, month, day, hour, minute, flag);
     - action: research_stats
       then:
         - lambda: id(research).stats();
@@ -97,12 +146,12 @@ ebus:
   address: 0x31
   listen_only: true
   arbitration_delay: 200
-  rate_limit:
-    startup_per_second: 0.2
-    steady_per_second: 0.2
-    startup_duration: 60s
 
 bridgenet:
   id: research
   ebus_id: ebus_hub
   allow_active_reads: false
+  allow_writes: false
+  min_request_interval: 5s
+  group_reads: false
+  polls: []

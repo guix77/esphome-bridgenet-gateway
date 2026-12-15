@@ -3,58 +3,154 @@
 #include "esphome/core/log.h"
 #include <cassert>
 using namespace esphome;
-struct Probe : bridgenet::Research {
- Probe(){set_allow_active_reads(true);}
- bool busy(){return busy_;} bool wedged(){return wedged_;}
- unsigned dropped(){return events_.dropped();}
+using namespace esphome::bridgenet;
+struct Probe : Research {
+  Probe(){set_allow_active_reads(true);}
+  bool busy(){return busy_;}bool wedged(){return wedged_;}
+  unsigned dropped(){return events_.dropped();}
+  Acquisition &engine(){return acquisition_;}
 };
-void flush(Probe &r){for(int i=0;i<80;i++) r.loop();}
+void flush(Research &r){for(int i=0;i<100;i++)r.loop();}
 bool logged(const char *text){for(const auto &s:test_logs)if(s.find(text)!=std::string::npos)return true;return false;}
-int main(){
- // Default lock rejects even the two otherwise allowed real-device reads.
- { test_now=6000;ebus::EBUSHub h;bridgenet::Research passive;
-   passive.set_hub(&h);passive.setup();passive.session(60);assert(h.passive);
-   passive.read_register(1,0x7c,0x2000,0x6313);
-   passive.read_register(2,0xfe,0x2001,0x6126);
-   assert(h.passive && h.sends==0); }
- test_now=6000; ebus::EBUSHub h; Probe r;r.set_hub(&h);r.setup();
- r.read_register(1,0x7c,0x2000,0x6313);assert(!h.sends); // boot passive
- r.session(301);assert(h.passive);r.session(60);assert(!h.passive);
- r.read_register(2,0xfe,0x2020,0x6126);assert(!h.sends); // write rejected on firmware
- r.read_register(3,0x7c,0x2000,0x6313);assert(h.sends==1&&r.busy());
- r.read_register(4,0x7c,0x2000,0x6413);assert(h.sends==1); // only one in flight
- ebus::EBUSResponse answer;answer.src=0x7c;answer.dst=0x31;answer.data={1,0xca,0};
- h.done(true,answer);assert(!r.busy());flush(r);
- assert(logged("[25363,1,2,-1,0,1,0]")); // 6313 value in synchronous reply
- assert(logged("\"query\":\"6313\""));
- r.read_register(5,0x7c,0x2000,0x6413);assert(h.sends==1); // rate limit
- test_now+=5000;r.read_register(6,0xfe,0x2001,0x6126);assert(h.sends==2);
- h.done(true,{});assert(r.busy());
- ebus::EBUSDecodedFrame f;f.src=0x77;f.dst=0xfe;f.pb=0x20;f.sb=0x0e;f.data_len=2;f.data[0]=0x61;f.data[1]=0x26;
- h.on_frame(f);h.on_frame(f);flush(r);assert(logged("broadcast_candidate"));assert(r.busy());
- test_now+=10001;r.loop();assert(!r.busy()&&!r.wedged());
- r.read_register(7,0x7c,0x2000,0x6313);assert(h.sends==3);
- test_now+=10001;r.loop();assert(h.passive&&r.wedged());
- r.session(60);assert(h.passive);flush(r);assert(logged("transport_deadline_reboot_required"));
- // Saturation is bounded and counted, never allocates an unbounded UART backlog.
- std::vector<uint8_t> bytes(32,0xaa);for(int i=0;i<70;i++)r.capture(false,bytes);
- assert(r.dropped()>0);flush(r);
- // Stop while pending locks rearming, even if a callback later arrives.
- ebus::EBUSHub h2;Probe r2;r2.set_hub(&h2);r2.setup();r2.session(60);
- r2.read_register(8,0x7c,0x2000,0x6313);r2.session(0);assert(r2.wedged()&&h2.passive);
- h2.done(true,{});r2.session(60);assert(h2.passive);
- // A real foreign source using our initiator address is an activation veto.
- ebus::EBUSHub h3;Probe r3;r3.set_hub(&h3);r3.setup();f.src=0x31;h3.on_frame(f);
- r3.session(60);assert(h3.passive);
- // Passive synchronous reply keeps its request IDs; unrelated replies cannot use them.
- ebus::EBUSHub h5;Probe r5;r5.set_hub(&h5);r5.setup();
- ebus::EBUSDecodedFrame q;q.src=0x77;q.dst=0x7c;q.pb=0x20;q.sb=0;
- q.data_len=4;q.data[0]=0x63;q.data[1]=0x13;q.data[2]=0x02;q.data[3]=0x20;
- h5.on_frame(q);
- ebus::EBUSDecodedFrame a;a.src=0x7c;a.dst=0x77;a.pb=0x20;a.sb=0;
- a.data_len=4;a.data[0]=3;a.data[1]=0xca;a.data[2]=0;a.data[3]=1;
- h5.on_response(a);flush(r5);assert(logged("[544,3,1,-1,0,1,0]"));
- // Session expiry remains correct across millis wrap.
- test_now=0xfffffff0;ebus::EBUSHub h4;Probe r4;r4.set_hub(&h4);r4.setup();r4.session(1);
- test_now=1000;r4.loop();assert(h4.passive);
+ebus::EBUSResponse answer(std::initializer_list<uint8_t> data) {
+  ebus::EBUSResponse r;r.src=0x7c;r.dst=0x31;r.data=data;return r;
+}
+ebus::EBUSDecodedFrame broadcast(uint8_t command,std::initializer_list<uint8_t> data) {
+  ebus::EBUSDecodedFrame f;f.src=0x77;f.dst=0xfe;f.pb=0x20;f.sb=command;f.data_len=data.size();
+  std::copy(data.begin(),data.end(),f.data);return f;
+}
+void cache_and_scheduler() {
+  Acquisition a;uint8_t payload[]={0x61,0x26,0x26,2,0x90,1,0xbc,2};
+  auto d=decode(0x200e,payload,8);
+  assert(a.cache.observe(0x77,0x77,0x200e,d,payload,0xfffffff0));
+  auto *s=a.cache.get(0x77,0x6126);assert(s && s->fresh(10,100));
+  assert(!s->fresh(200,100));assert(s->has_limits);
+  assert(a.add_poll(0xfe,0x2001,0x6126,200,100,10,1,true));
+  assert(!a.add_poll(0xfe,0x2001,0x6126,200,100,10,1,true));
+  a.schedule(10);assert(a.select(10)<0); // unchanged broadcast suppresses a poll
+  a.schedule(100);assert(a.select(100)>=0);
+  assert(std::string(a.request(1,0xfe,0x2001,0x6126,100))=="accepted");
+  auto i=a.select(100);assert(a.jobs[i].waiter_count==1); // deduplicates periodic + explicit
+  assert(std::string(a.request(1,0xfe,0x2001,0x6126,100))=="duplicate_id");
+  assert(a.retry(i,100));assert(a.select(101)<0);
+  assert(a.select(2100)==i);assert(!a.retry(i,2100));
+  a.complete_group(i,2100);a.release(i,2100,true);
+  assert(s->failures==1 && s->seen && s->raw[0]==0x26);
+  uint8_t value[]={0x61,0x26,0x26,2,0};
+  a.cache.observe(0x77,0x77,0x2010,decode(0x2010,value,5),value,2200);
+  assert(s->limits_received==0xfffffff0 && s->received==2200); // limits do not become fresh
+  auto revision=s->revision;
+  a.cache.observe(0x77,0x77,0x200e,decode(0x200e,payload,4),payload,2300);
+  assert(s->revision==revision); // malformed observations never refresh
+  Acquisition g;g.grouping=true;
+  for(int id:{0x6313,0x6413})assert(g.add_poll(0x7c,0x2000,id,100,100,10,0,true));
+  g.schedule(0);i=g.select(0);g.group(i);assert(g.jobs[i].count==2);
+  g.complete_group(i,10);g.release(i,10,false);
+  for(const auto &p:g.polls)if(p.used)assert(!p.scheduled && p.next==110);
+  Acquisition fair;fair.add_poll(0x7c,0x2000,0x6313,100,100,10,0,true);fair.schedule(0);
+  for(int n=0;n<4;n++)fair.request(n,0x7c,0x2000,0x6413+n*0x100,0);
+  // Use distinct allowed IDs, with explicit work continuously present.
+  for(int n=0;n<3;n++){auto pick=fair.select(0);assert(fair.jobs[pick].waiter_count);fair.release(pick,0,false);}
+  assert(fair.jobs[fair.select(0)].periodic);
+}
+void encoders() {
+  auto w=encode_setting(0x6126,550);assert(w.valid && w.command==0x200e && w.len==4);
+  assert(w.data[2]==0x26 && w.data[3]==2);assert(!encode_setting(0x6126,751).valid);
+  assert(!encode_setting(0x6313,20).valid);assert(!encode_setting(0xde89,3).valid);
+  for(int id:{0x0220,0x0b20,0x1a21,0x0c88})assert(encode_setting(id,1).valid);
+  assert(encode_setting(0xc028,2).valid);assert(!encode_setting(0xc028,0).valid);
+  assert(encode_setting(0x6226,160).valid && encode_setting(0x7d26,700).valid);
+  w=encode_clock(2026,12,15,12,34);assert(w.valid && w.len==6 && w.data[4]==2);
+  assert(!encode_clock(2025,2,29,12,0).valid);assert(encode_clock(2024,2,29,12,0).valid);
+  w=encode_holidays(false,0,0,0,0,0,0);assert(w.valid && w.len==7 && w.data[0]==0 && w.data[6]==255);
+  w=encode_holidays(true,2026,12,20,12,30,1);assert(w.valid && w.data[0]==3 && w.data[6]==1);
+}
+void bounded_jobs_and_failures() {
+  Acquisition a;
+  for(int n=0;n<4;n++)assert(std::string(a.request(n,0x7c,0x2000,0x6313,0))=="accepted");
+  assert(std::string(a.request(4,0x7c,0x2000,0x6313,0))=="waiters_full");
+  unsigned used=0;for(auto &j:a.jobs)used+=j.used;assert(used==1);
+  test_now=5000;ebus::EBUSHub h;Probe r;r.set_hub(&h);r.setup();
+  r.add_poll(0xfe,0x2001,0x6126,200,100,100,1,true);
+  h.on_frame(broadcast(0x0e,{0x61,0x26,0x26,2,0x90,1,0xbc,2}));
+  flush(r);assert(h.sends==0);r.session(60);flush(r);assert(h.sends==0);
+  test_now+=100;r.loop();assert(h.sends==1);h.done(false,{});
+  assert(r.engine().cache.get(0x77,0x6126)->failures==1);
+  test_now+=2000;r.loop();assert(h.sends==1);test_now+=3000;r.loop();assert(h.sends==2);
+  h.done(true,{});test_now+=101;
+  h.on_frame(broadcast(0x0e,{0x61,0x26,0x26,2,0x90,1,0xbc,2})); // late: cache update, not correlated success
+  r.loop();assert(!r.busy());
+  ebus::EBUSHub grouped;Probe g;g.set_hub(&grouped);g.set_group_reads(true);
+  g.add_poll(0x7c,0x2000,0x6313,60000,100,10000,0,true);
+  g.add_poll(0x7c,0x2000,0x6413,60000,100,10000,0,true);
+  g.setup();g.session(60);g.loop();assert(grouped.last_data==std::vector<uint8_t>({0x63,0x13,0x64,0x13}) ||
+    grouped.last_data==std::vector<uint8_t>({0x64,0x13,0x63,0x13}));
+  grouped.done(true,answer({1,0,1}));assert(!g.engine().grouping);
+  for(const auto &p:g.engine().polls)if(p.used)assert(!p.scheduled);
+  ebus::EBUSHub limits;Probe w;w.set_hub(&limits);w.set_allow_writes(true);w.setup();w.session(60);w.write_session(60);
+  limits.on_frame(broadcast(0x0e,{0x61,0x26,0x26,2,0x90,1,0xbc,2}));
+  w.write_setting(101,0x6126,750);assert(limits.sends==0); // current reported upper limit is 70 C
+  w.write_setting(102,0x6126,550);assert(limits.sends==1);
+  w.write_session(0);assert(w.wedged() && limits.passive);limits.done(true,{});
+  w.session(60);assert(limits.passive);
+}
+int main() {
+  cache_and_scheduler();encoders();bounded_jobs_and_failures();
+  test_now=6000;ebus::EBUSHub locked;Research passive;passive.set_hub(&locked);passive.setup();
+  passive.session(60);passive.read_register(1,0x7c,0x2000,0x6313);passive.write_session(60);
+  passive.write_setting(2,0x0220,1);assert(locked.passive && locked.sends==0);
+  ebus::EBUSHub h;Probe r;r.set_hub(&h);r.setup();r.session(60);
+  r.read_register(3,0x7c,0x2000,0x6313);assert(h.sends==1 && r.busy());
+  r.read_register(4,0x7c,0x2000,0x6313); // joins in-flight request
+  h.done(true,answer({1,0xca,0}));assert(!r.busy());flush(r);
+  assert(logged("[25363,1,2,-1,0,1,0]"));
+  r.read_cached(5,0x7c,0x2000,0x6313,1000,false);assert(h.sends==1);flush(r);assert(logged("cached"));
+  r.read_register(6,0xfe,0x2001,0x6126);assert(h.sends==1); // queued, not rejected by rate gate
+  test_now+=5000;r.loop();assert(h.sends==2);h.done(true,{});
+  h.on_frame(broadcast(0x0e,{0x61,0x26}));flush(r); // invalid candidate cannot satisfy read
+  auto s=r.engine().cache.get(0x77,0x6126);assert(!s || !s->seen);
+  h.on_frame(broadcast(0x0e,{0x61,0x26,0x26,2,0x90,1,0xbc,2}));flush(r);
+  assert(logged("broadcast_candidate"));assert(r.busy());
+  test_now+=10001;r.loop();assert(!r.busy() && !r.wedged());
+  // Broadcasts arriving while grouped polls wait must remove fresh members before dispatch.
+  ebus::EBUSHub ph;Probe pr;pr.set_hub(&ph);pr.set_group_reads(true);pr.setup();pr.session(60);
+  pr.read_register(70,0x7c,0x2000,0x6313);ph.done(true,answer({1,0xca,0}));
+  pr.add_poll(0x7c,0x2000,0x6413,60000,100,10000,0,true);
+  pr.loop(); // queues this poll behind the admission interval
+  // Simulate a valid foreign synchronous response through the actual callback path.
+  ebus::EBUSDecodedFrame pq;pq.src=0x77;pq.dst=0x7c;pq.pb=0x20;pq.sb=0;pq.data_len=2;pq.data[0]=0x64;pq.data[1]=0x13;
+  ph.on_frame(pq);auto pa=pq;pa.src=0x7c;pa.dst=0x77;pa.data_len=3;pa.data[0]=1;pa.data[1]=0xca;pa.data[2]=0;
+  test_now+=4950;ph.on_response(pa);test_now+=50;pr.loop();assert(ph.sends==1);
+  assert(pr.engine().polls[0].next==test_now+50);
+  // Configurable spacing also drives the upstream ceiling; a faster local interval is supported.
+  r.set_min_request_interval(100);assert(h.rate==10.0f);r.read_register(7,0x7c,0x2000,0x6413);assert(h.sends==3);
+  h.done(true,answer({1,0,1}));r.read_register(8,0x7c,0x2000,0x6513);
+  test_now+=99;r.loop();assert(h.sends==3);test_now++;r.loop();assert(h.sends==4);
+  test_now+=10001;r.loop();assert(h.passive && r.wedged());
+  const auto losses=r.dropped();for(int i=0;i<70;i++)r.capture(false,std::vector<uint8_t>(32,0xaa));
+  assert(r.dropped()>losses);flush(r);
+  r.session(60);assert(h.passive);h.done(true,answer({1,0,1}));assert(r.wedged());
+  // Writes require a separate configuration lock and bounded session.
+  ebus::EBUSHub wh;Probe writer;writer.set_hub(&wh);writer.setup();writer.session(60);
+  writer.write_session(60);writer.write_setting(11,0xde89,1);assert(wh.sends==0);
+  writer.set_allow_writes(true);writer.write_session(60);writer.write_setting(12,0xde89,1);
+  assert(wh.sends==1);wh.done(true,answer({}));assert(wh.sends==1);
+  test_now+=5000;writer.loop();assert(wh.sends==2); // serialized verification read
+  wh.done(true,answer({1,1}));flush(writer);assert(logged("confirmed"));
+  writer.write_setting(13,0x6126,550);test_now+=5000;writer.loop();wh.done(true,{});
+  // Our own echo and external command announcements do not establish adoption.
+  auto external=broadcast(0x20,{0x61,0x26,0x26,2});wh.on_frame(external);
+  test_now+=30001;writer.loop();flush(writer);assert(logged("unconfirmed"));
+  writer.session(0);assert(wh.passive);
+  // Queue expiry and session cancellation do not send stale pending jobs.
+  ebus::EBUSHub qh;Probe q;q.set_hub(&qh);q.setup();q.session(60);q.set_min_request_interval(60000);
+  q.read_register(20,0x7c,0x2000,0x6313);qh.done(true,answer({1,0,0}));
+  q.read_register(21,0x7c,0x2000,0x6413);test_now+=31000;q.loop();q.session(0);
+  assert(qh.sends==1);
+  // Foreign source conflict immediately disables all admission.
+  ebus::EBUSHub ch;Probe c;c.set_hub(&ch);c.setup();auto f=broadcast(0x10,{0x61,0x47,0,0,0});f.src=0x31;
+  ch.on_frame(f);c.session(60);assert(ch.passive);
+  // Session expiry across wrap.
+  test_now=0xfffffff0;ebus::EBUSHub wrap;Probe wr;wr.set_hub(&wrap);wr.setup();wr.session(1);
+  test_now=1000;wr.loop();assert(wrap.passive);
 }

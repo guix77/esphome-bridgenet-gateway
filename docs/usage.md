@@ -8,6 +8,7 @@ secrets.yaml; do not place secret values in command arguments.
 
 ```sh
 uv run --locked bridgenet --host 192.0.2.10 stats
+uv run --locked bridgenet --host 192.0.2.10 cache --max-age-ms 60000
 uv run --locked bridgenet --host 192.0.2.10 capture --seconds 45 --output captures/raw/session.jsonl
 uv run --locked bridgenet replay captures/raw/session.jsonl
 uv run --locked bridgenet diff captures/raw/before.jsonl captures/raw/after.jsonl
@@ -36,13 +37,50 @@ uv run --locked bridgenet --host 192.0.2.10 read --destination fe --command 2001
 uv run --locked bridgenet --host 192.0.2.10 session 0
 ```
 
-A session arms permission only; it sends no register read by itself. The CLI never
-silently arms a session. `scan` is a list of at most 20 explicit allowed registers,
-not address discovery. The CLI waits 11 seconds per register, so budget session
-duration accordingly. Admission rejection, transport failure or missing result
+A session enables acquisition for its bounded duration. With the default empty
+poll list it sends no read by itself; configured periodic polls start while it is
+armed. The CLI never silently arms a session. `scan` is a list of at most 20 explicit allowed registers,
+not address discovery. The CLI waits for a terminal firmware result, with a
+configurable `--timeout` (default 45 seconds for reads), so budget the session for
+queue and response time. Admission rejection, transport failure or missing result
 makes the command fail. A broadcast's `broadcast_sent` means transmission only;
-`broadcast_candidate` records possible matching answers. All candidates in the
-window remain visible; absence of a candidate is not a successful read.
+`broadcast_candidate` records structurally valid answers from the configured
+owner. All candidates in the window remain visible; absence of a candidate is not a successful read.
+
+A normal `read` bypasses cached values but can share a matching in-flight read.
+Add `--max-age-ms 60000` to accept a sufficiently fresh cached observation instead.
+The passive `cache` command does not require arming. Its records include value
+and limit timestamps, state/provenance and the last read failure. Periodic reads
+are configured in YAML and run only while the bounded read session is armed.
+
+## Typed writes (not hardware validated)
+
+Do not run a real write without explicit owner authorization for that operation.
+The firmware must temporarily enable both reads and writes, followed by separate
+read and write sessions. The CLI never opens either session implicitly. The API
+and CLI expose no arbitrary-hex operation.
+
+- `write REGISTER VALUE --output PATH`: a documented setting ID, with temperature
+  values in integer tenths of a degree (for example 550 means 55.0 °C).
+- `clock YYYY-MM-DDTHH:MM --output PATH`: explicit device-local fields, without
+  timezone offset or seconds. It never writes the host clock automatically.
+- `holidays --until YYYY-MM-DDTHH:MM --flag N --output PATH`: explicit end fields
+  and reference flag; or `holidays --stop --output PATH` for the documented stop.
+- `write-session SECONDS`: explicit 0–300 second write authorization, with zero
+  disabling it. It also requires an already armed read session and firmware locks.
+
+Successful transport sending is logged as `sent`, not `confirmed`. Supported
+settings schedule a verification read; fresh matching observations can confirm
+the reported value. Write outcomes such as `unconfirmed`, expired authorization,
+transport failure or an API disconnect must not trigger an automatic resend.
+The CLI waits up to `--timeout` (75 seconds by default) and reports anything
+except confirmed as unsuccessful/uncertain. Clock and holiday operations currently
+lack reliable confirmation and therefore remain unconfirmed after sending.
+
+The command IDs, destinations and value constraints are owned by the original
+[reference](../reference/README.md) and the typed profile, not by CLI arguments.
+`200e` writes contain a single value; they are not forged three-value read replies.
+No register discovery or installation-parameter writes have been added.
 
 ## Diagnostics and limits
 

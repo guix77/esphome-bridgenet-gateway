@@ -14,7 +14,7 @@ The firmware component under components/bridgenet/ instruments the unmodified
 eBUS hub, enforces read policy and exports bounded events. The transport handles
 framing, CRC, escaping, arbitration, echo, ACK/NAK, retries and timeouts. Its
 payload limit is 32 bytes; upstream callbacks and vectors still allocate.
-No HA entity layer or full Aquanext catalogue is implemented.
+No HA entity layer or full Aquanext semantic catalogue is implemented.
 
 ## Structural decoder
 
@@ -40,7 +40,8 @@ The host adds gap/connect/disconnect markers. Firmware boot IDs and sequence
 numbers expose discontinuities. The event queue has 64 entries, with up to 32
 payload bytes and 32 request-context bytes per entry; drops increment a counter.
 Formatting and decoding occur while draining the queue, not in UART callbacks.
-No persistent register history or flash capture storage is used.
+The acquisition cache retains only current register state and diagnostic timestamps;
+no persistent history or flash capture storage is used.
 
 Logical frame and successful own-read records embed `decoded`, containing
 `status`, `consumed`, and compact `entries`:
@@ -60,3 +61,45 @@ commands and errors retain raw data. Replay reports unfinished bytes as fragment
 at capture end, gap, connection boundary or reboot. Original timings are not
 simulated. The public wire excerpts remove timing metadata and therefore cannot
 substantiate timing claims.
+
+## Acquisition and typed commands
+
+`acquisition.h` provides a fixed 32-entry register cache, 22 configured poll slots
+and 16 application read jobs, each with up to four explicit request IDs. Duplicate
+readers share an existing pending transaction; overflow is reported instead of
+creating another identical read. One typed write may be pending. Three explicit
+reads can precede a due background job; write admission similarly yields to reads
+after a bounded streak. No application backlog is copied into the upstream queue.
+The generic decoder remains separate from the Aquanext profile in `aquanext.h`.
+
+Only complete valid decodings from explicit profile sources update the cache:
+master `77` broadcasts in `2010`/`200f`/`200e`, or synchronous `2000` replies from
+`7c`. The profile binds known master/slave observations explicitly. Incoming
+`2020` announcements are retained in raw records but do not establish adoption
+or refresh observed state. Our own TX echo never becomes a cache observation.
+The SIN replacement and invalid documented enum values remain unavailable rather
+than becoming usable fresh values; untyped composite pieces retain raw meaning.
+
+Value and limit timestamps are separate. Unchanged observations refresh values;
+malformed frames do not. Failed reads retain the last valid value/age and record
+the attempt/failure. Cache snapshots expose provenance, freshness, availability,
+raw value/limits, flag, last attempt/failure and consecutive failure count.
+They do not publish Home Assistant entities.
+
+Application jobs can expire or be removed before admission. Once the upstream
+has accepted a transaction, disable/timeout cannot promise cancellation: it locks
+rearming and requires reboot if the transport is still pending. Late callbacks
+do not revive expired work. Late valid observations can refresh state without
+being correlated to a timed-out request.
+
+Typed write requests carry only allowlisted setting IDs or structured clock/
+holiday fields. They share the transport gate, never batch and never receive
+application retries. Upstream handshake/retry behavior is unchanged. The log
+separates intent (`write_request`) from admission, sending and confirmation
+(`write_result`). A subsequent supported state observation must advance the
+cache revision and match the requested value to confirm a setting; old cache,
+ACKs, empty replies, TX echo and command announcements are insufficient.
+Verification reads use the same read queue. A matching observation establishes
+the reported state, not exclusive causality. Clock/holiday confirmation is not
+implemented because reliable profile-specific confirmation evidence is missing;
+these operations finish unconfirmed after sending unless cancelled/failed earlier.

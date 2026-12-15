@@ -19,6 +19,12 @@ void Research::event(const char *kind, const char *status, int32_t id) {
 void Research::setup() {
   boot_ = random_uint32();
   hub_->set_listen_only(true);
+  if(!config_valid_){ESP_LOGE("bn","%s","Invalid or duplicate poll tuple");mark_failed();return;}
+  const float rate=1000.0f/acquisition_.min_interval;
+  hub_->set_rate_limit(rate,rate,60000);
+  float requested_rate=0;
+  for(const auto &p:acquisition_.polls)if(p.used && p.interval)requested_rate+=1000.0f/p.interval;
+  if(requested_rate>rate)ESP_LOGW("bn","%s","Polling intervals exceed request budget; deadlines may slip");
   hub_->add_on_frame_callback([this](const auto &f) { frame(f, false); });
   hub_->add_on_response_callback([this](const auto &f) { frame(f, true); });
   event("boot", "passive");
@@ -32,16 +38,31 @@ void Research::capture(bool tx, const std::vector<uint8_t> &bytes) {
 }
 void Research::frame(const ebus::EBUSDecodedFrame &f, bool response) {
   if (!response && f.src == hub_->get_address()) {
-    conflict_ = true; session_ms_ = 0; hub_->set_listen_only(true);
+    conflict_ = true; session(0);
     event("session", "address_conflict");
   }
   Event e; e.kind = response ? "response" : "frame"; e.status = "crc_valid";
   e.src=f.src; e.dst=f.dst; e.pb=f.pb; e.sb=f.sb; e.len=f.data_len;
   std::copy_n(f.data, e.len, e.data);
-  if (busy_ && !pending_transport_ && !response && f.dst == 0xfe &&
-      broadcast_candidate(command_, reg_, f.pb, f.sb, f.data, f.data_len)) {
-    e.request_id = request_id_; e.status = "broadcast_candidate";
-    // Keep window open: multiple candidates must remain visible.
+  const uint16_t cmd=(f.pb<<8)|f.sb;
+  if(!response && f.src==0x77 && f.dst==0xfe && (cmd==0x2010 || cmd==0x200f || cmd==0x200e)) {
+    const auto decoded=decode(cmd,f.data,f.data_len);
+    if(std::strcmp(decoded.status,"ok")==0) {
+      for(unsigned i=0;i<decoded.count;i++) {
+        Decoded one;one.count=1;one.registers[0]=decoded.registers[i];
+        observe(broadcast_owner(one.registers[0].id),f.src,cmd,one,f.data);
+      }
+      if(active_job_>=0 && !pending_transport_) {
+        auto &job=acquisition_.jobs[active_job_];
+        if(!elapsed(millis(),started_,job.timeout) && job.command==0x2001 && cmd==0x200e && decoded.count==1 && decoded.registers[0].id==job.ids[0]) {
+          job.candidate=true;
+          for(unsigned i=0;i<job.waiter_count;i++) {
+            if(i==0){e.request_id=job.waiters[i];e.status="broadcast_candidate";}
+            else {Event candidate=e;candidate.kind="candidate";candidate.request_id=job.waiters[i];enqueue(candidate);}
+          }
+        }
+      }
+    }
   }
   if (response) {
     e.reply=true;
@@ -49,6 +70,8 @@ void Research::frame(const ebus::EBUSDecodedFrame &f, bool response) {
        last_frame_.pb==f.pb && last_frame_.sb==f.sb) {
       e.query_len=last_frame_.data_len;
       std::copy_n(last_frame_.data,e.query_len,e.query);
+      const auto decoded=decode(cmd,e.query,e.query_len,f.data,f.data_len,true);
+      if(f.src==0x7c && cmd==0x2000)observe(f.src,f.src,cmd,decoded,f.data);
     }
     have_frame_=false;
   } else { last_frame_=f; have_frame_=true; }
@@ -59,39 +82,199 @@ void Research::session(int seconds) {
     session_ms_=0; hub_->set_listen_only(true);
     // Upstream has no queue cancellation. A queued request locks rearming.
     if (pending_transport_) wedged_=true;
+    write_session_ms_=0;
+    if(write_.used && !(pending_transport_ && active_job_<0))finish_write(write_.started?"unconfirmed":"cancelled");
+    for(unsigned i=0;i<acquisition_.jobs.size();i++)if(acquisition_.jobs[i].used && int(i)!=active_job_) {
+      for(unsigned n=0;n<acquisition_.jobs[i].waiter_count;n++)event("result","cancelled",acquisition_.jobs[i].waiters[n]);
+      acquisition_.complete_group(i,millis());acquisition_.release(i,millis(),false);
+    }
+    if(active_job_>=0 && !pending_transport_)finish_read("cancelled",false);
     event("session", "disabled"); return;
   }
-  if (!allow_active_reads_ || seconds < 1 || seconds > 300 || conflict_ || wedged_ || busy_) {
+  if (!config_valid_ || !allow_active_reads_ || seconds < 1 || seconds > 300 || conflict_ || wedged_ || busy_) {
     event("session", "rejected"); return;
   }
   session_start_=millis(); session_ms_=uint32_t(seconds)*1000;
   hub_->set_listen_only(false); event("session", "armed");
 }
-void Research::read_register(int id, int dst, int cmd, int reg) {
-  const uint32_t now=millis();
-  if (id < 0 || !allowed_read(dst,cmd,reg) || !session_ms_ ||
-      elapsed(now,session_start_,session_ms_) || hub_->is_listen_only() ||
-      busy_ || wedged_ || !elapsed(now,last_read_,5000)) {
-    event("request", "rejected", id); return;
+bool Research::armed() const {
+  return config_valid_ && allow_active_reads_ && session_ms_ && !elapsed(millis(),session_start_,session_ms_) &&
+         !hub_->is_listen_only() && !wedged_ && !conflict_;
+}
+void Research::read_register(int id,int dst,int cmd,int reg) { read_cached(id,dst,cmd,reg,0,true); }
+void Research::read_cached(int id,int dst,int cmd,int reg,int age,bool force) {
+  if((write_.used && write_.id==id) || !armed() || age<0 || age>3600000 || !allowed_read(dst,cmd,reg)) {event("request","rejected",id);return;}
+  const char *status=acquisition_.request(id,dst,cmd,reg,millis(),age,force);
+  event("request",status,id);
+  if(std::strcmp(status,"cached")==0){event("result","cached",id);cache_snapshot();}
+  dispatch();
+}
+void Research::observe(uint8_t owner,uint8_t source,uint16_t cmd,const Decoded &decoded,const uint8_t *body) {
+  acquisition_.cache.observe(owner,source,cmd,decoded,body,millis());
+  check_write_confirmation(cmd);
+}
+void Research::finish_read(const char *status,bool failed) {
+  if(active_job_<0)return;
+  auto &job=acquisition_.jobs[active_job_];
+  if(failed)for(unsigned i=0;i<job.count;i++) {
+    auto *state=acquisition_.cache.get(owner_for(job.dst,job.command),job.ids[i],true);
+    if(state){state->last_failure=millis();state->failures++;state->error=status;}
   }
-  busy_=true; pending_transport_=true; request_id_=id; command_=cmd; reg_=reg;
-  started_=last_read_=now;
-  std::vector<uint8_t> data{uint8_t(reg>>8),uint8_t(reg)};
-  event("request", "accepted", id);
-  if (!hub_->send_request(dst,cmd>>8,cmd&255,data,[this,dst](bool success,const ebus::EBUSResponse &r) {
-    pending_transport_=false;
-    if (!success || dst != 0xfe) {
-      Event e; e.kind="result"; e.status=success ? "ok" : "transport_failed";
-      e.request_id=request_id_; e.src=r.src; e.dst=r.dst; e.pb=r.pb; e.sb=r.sb;
-      e.len=std::min<size_t>(32,r.data.size()); std::copy_n(r.data.data(),e.len,e.data);
-      if(success) {
-        e.reply=true;e.query_len=2;e.query[0]=uint8_t(reg_>>8);e.query[1]=uint8_t(reg_);
-        e.pb=uint8_t(command_>>8);e.sb=uint8_t(command_);
+  if(failed && job.count>1){acquisition_.grouping=false;job.retries=0;event("scheduler","grouping_disabled");}
+  if(failed && armed() && acquisition_.retry(active_job_,millis())) {
+    event("scheduler","retry_scheduled");active_job_=-1;busy_=false;return;
+  }
+  for(unsigned i=0;i<std::max<unsigned>(1,job.waiter_count);i++)event("result",status,job.waiter_count?job.waiters[i]:-1);
+  acquisition_.complete_group(active_job_,millis());
+  acquisition_.release(active_job_,millis(),false);active_job_=-1;busy_=false;
+}
+void Research::dispatch() {
+  const uint32_t now=millis();
+  if(!armed())return;
+  // Expire only application jobs, never pretend to cancel the upstream queue.
+  for(unsigned i=0;i<acquisition_.jobs.size();i++) {
+    auto &j=acquisition_.jobs[i];if(!j.used || j.started || !due(now,j.deadline))continue;
+    for(unsigned n=0;n<j.waiter_count;n++)event("result","queue_deadline",j.waiters[n]);
+    acquisition_.complete_group(i,now);acquisition_.release(i,now,true);
+  }
+  if(write_.used && !write_.started && elapsed(now,write_.queued,acquisition_.queue_timeout))finish_write("queue_deadline");
+  if(busy_ || pending_transport_ || (sent_ && !elapsed(now,last_sent_,acquisition_.min_interval)))return;
+  // Prune every queued periodic job before grouping, including fresh group members.
+  for(unsigned i=0;i<acquisition_.jobs.size();i++) {
+    const auto &j=acquisition_.jobs[i];
+    if(!j.used || j.started || !j.periodic || j.waiter_count || j.count!=1)continue;
+    auto &poll=acquisition_.polls[j.poll_index];
+    auto *state=acquisition_.cache.get(owner_for(j.dst,j.command),j.ids[0]);
+    if(poll.prefer_broadcast && state && state->fresh(now,poll.max_age)) {
+      const uint32_t next=state->received+poll.max_age;
+      const int poll_index=j.poll_index;
+      acquisition_.complete_group(i,now);acquisition_.release(i,now,false);
+      acquisition_.polls[poll_index].next=next;
+    }
+  }
+  int selected=acquisition_.select(now);
+  if(write_.used && !write_.started && (selected<0 || explicit_streak_<3)) {
+    if(!write_session_ms_ || elapsed(now,write_session_start_,write_session_ms_)) {finish_write("authorization_expired");return;}
+    if(elapsed(now,write_.queued,acquisition_.queue_timeout)){finish_write("queue_deadline");return;}
+    explicit_streak_++;write_.started=true;busy_=pending_transport_=true;started_=last_sent_=now;sent_=true;
+    const auto &w=write_.command;
+    if(!hub_->send_request(w.dst,w.command>>8,w.command&255,std::vector<uint8_t>(w.data,w.data+w.len),
+      [this](bool success,const ebus::EBUSResponse &response) {
+        pending_transport_=false;busy_=false;
+        if(!write_.used)return;
+        if(wedged_ || !armed()){finish_write("unconfirmed");return;}
+        if(!success){finish_write("transport_failed");return;}
+        event("write_result","sent",write_.id);
+        if(write_.command.dst!=0xfe && !response.data.empty()){finish_write("unexpected_reply");return;}
+        write_.awaiting=true;write_sent_=millis();write_.baseline_revision=acquisition_.cache.revision;
+        if(write_.command.reg) {
+          const auto &w=write_.command;
+          const int cmd=allowed_read(0x7c,0x2000,w.reg)?0x2000:0x2001;
+          const int dst=cmd==0x2000?0x7c:0xfe;
+          const char *admission=acquisition_.request(write_.id,dst,cmd,w.reg,millis());
+          if(std::strcmp(admission,"accepted")!=0)finish_write("unconfirmed");
+        }
+      })) {pending_transport_=busy_=false;finish_write("queue_rejected");}
+    return;
+  }
+  explicit_streak_=0;
+  if(selected<0)return;
+  active_job_=selected;acquisition_.group(selected);
+  auto &job=acquisition_.jobs[selected];
+  job.started=true;busy_=pending_transport_=true;started_=last_sent_=now;sent_=true;
+  std::vector<uint8_t> data;
+  for(unsigned i=0;i<job.count;i++) {
+    data.push_back(job.ids[i]>>8);data.push_back(job.ids[i]);
+    auto *state=acquisition_.cache.get(owner_for(job.dst,job.command),job.ids[i],true);
+    if(state)state->last_attempt=now;
+  }
+  Event intent;intent.kind="request";intent.status="started";
+  intent.request_id=job.waiter_count?job.waiters[0]:-1;intent.dst=job.dst;
+  intent.pb=job.command>>8;intent.sb=job.command;intent.len=data.size();
+  std::copy(data.begin(),data.end(),intent.data);enqueue(intent);
+  for(unsigned i=1;i<job.waiter_count;i++)event("request","started",job.waiters[i]);
+  if(!hub_->send_request(job.dst,job.command>>8,job.command&255,data,
+    [this](bool success,const ebus::EBUSResponse &r) {
+      pending_transport_=false;
+      if(active_job_<0){busy_=false;return;}
+      auto &j=acquisition_.jobs[active_job_];
+      if(wedged_ || !armed()){finish_read("cancelled",false);return;}
+      if(!success){finish_read("transport_failed",true);return;}
+      if(j.dst==0xfe) {
+        started_=millis();
+        for(unsigned i=0;i<std::max<unsigned>(1,j.waiter_count);i++)event("result","broadcast_sent",j.waiter_count?j.waiters[i]:-1);
+        return;
       }
-      enqueue(e); busy_=false;
-    } else { event("result","broadcast_sent",request_id_); }
-  })) {
-    busy_=pending_transport_=false; event("result","queue_rejected",id);
+      uint8_t query[16];for(unsigned i=0;i<j.count;i++){query[2*i]=j.ids[i]>>8;query[2*i+1]=j.ids[i];}
+      const auto d=decode(j.command,query,2*j.count,r.data.data(),r.data.size(),true);
+      if(r.src!=j.dst || r.dst!=hub_->get_address()){finish_read("unexpected_source",true);return;}
+      for(unsigned i=0;i<std::max<unsigned>(1,j.waiter_count);i++) {
+        Event e;e.kind="result";e.status=std::strcmp(d.status,"ok")==0?"data":"malformed_reply";
+        e.request_id=j.waiter_count?j.waiters[i]:-1;e.src=r.src;e.dst=r.dst;e.pb=j.command>>8;e.sb=j.command;
+        e.len=std::min<size_t>(32,r.data.size());std::copy_n(r.data.data(),e.len,e.data);
+        e.reply=true;e.query_len=2*j.count;std::copy_n(query,e.query_len,e.query);enqueue(e);
+      }
+      observe(j.dst,r.src,j.command,d,r.data.data());
+      finish_read(std::strcmp(d.status,"ok")==0?"ok":"malformed_reply",std::strcmp(d.status,"ok")!=0);
+    })) {pending_transport_=false;finish_read("queue_rejected",true);}
+}
+void Research::write_session(int seconds) {
+  if(seconds==0){
+    write_session_ms_=0;
+    if(write_.used && pending_transport_ && active_job_<0){wedged_=true;session(0);}
+    else if(write_.used)finish_write(write_.started?"unconfirmed":"cancelled");
+    event("write_session","disabled");return;
+  }
+  if(!armed() || !allow_writes_ || seconds<1 || seconds>300 || write_.used){event("write_session","rejected");return;}
+  write_session_start_=millis();write_session_ms_=uint32_t(seconds)*1000;event("write_session","armed");
+}
+void Research::submit_write(int id,const WriteCommand &w) {
+  if(id<0 || !w.valid || !armed() || !allow_writes_ || !write_session_ms_ ||
+     elapsed(millis(),write_session_start_,write_session_ms_) || write_.used){event("write_result","rejected",id);return;}
+  for(const auto &job:acquisition_.jobs)if(job.used)for(unsigned n=0;n<job.waiter_count;n++)
+    if(job.waiters[n]==id){event("write_result","duplicate_id",id);return;}
+  if(w.width==2) {
+    auto *s=acquisition_.cache.get(broadcast_owner(w.reg),w.reg);
+    if(s && s->has_limits && !elapsed(millis(),s->limits_received,60000)) {
+      const int value=int16_t(w.data[2]|(w.data[3]<<8));
+      const int low=int16_t(s->limits[0]|(s->limits[1]<<8)),high=int16_t(s->limits[2]|(s->limits[3]<<8));
+      if(value<low || value>high){event("write_result","outside_reported_limits",id);return;}
+    }
+  }
+  write_.command=w;write_.id=id;write_.used=true;write_.queued=millis();
+  Event intent;intent.kind="write_request";intent.status="queued";intent.request_id=id;
+  intent.dst=w.dst;intent.pb=w.command>>8;intent.sb=w.command;intent.len=w.len;
+  std::copy_n(w.data,w.len,intent.data);enqueue(intent);
+  event("write_result","accepted",id);dispatch();
+}
+void Research::write_setting(int id,int reg,int value) {
+  if(reg<0 || reg>65535){event("write_result","rejected",id);return;}
+  submit_write(id,encode_setting(reg,value));
+}
+void Research::write_clock(int id,int year,int month,int day,int hour,int minute) {
+  submit_write(id,encode_clock(year,month,day,hour,minute));
+}
+void Research::write_holidays(int id,bool active,int year,int month,int day,int hour,int minute,int flag) {
+  submit_write(id,encode_holidays(active,year,month,day,hour,minute,flag));
+}
+void Research::finish_write(const char *status) {event("write_result",status,write_.id);write_=PendingWrite{};}
+void Research::check_write_confirmation(uint16_t cmd) {
+  if(!write_.used || !write_.awaiting || (cmd!=0x2000 && cmd!=0x200e && cmd!=0x2010 && cmd!=0x200f))return;
+  const auto &w=write_.command;if(!w.reg)return;
+  auto *s=acquisition_.cache.get(broadcast_owner(w.reg),w.reg);
+  if(s && s->seen && s->available && int32_t(s->revision-write_.baseline_revision)>0 && due(s->received,write_sent_) && s->width==w.width &&
+     std::equal(s->raw,s->raw+w.width,w.data+2))finish_write("confirmed");
+}
+void Research::cache_snapshot(int max_age_ms) {
+  if(max_age_ms<1 || max_age_ms>3600000)return;
+  for(const auto &s:acquisition_.cache.states)if(s.used) {
+    Event e;e.kind="cache";e.status=(s.revision && !s.available)?s.error:s.seen?(s.available?(s.fresh(millis(),max_age_ms)?"fresh":"stale"):"unavailable"):"never_received";
+    e.src=s.owner;e.dst=s.source;e.detail=s.error;e.flag=s.has_flag?s.flag:-1;
+    e.seen=s.seen;e.available=s.available;e.limits=s.has_limits;e.pb=s.command>>8;e.sb=s.command;e.query_len=2;e.query[0]=s.id>>8;e.query[1]=s.id;
+    e.len=s.width;std::copy_n(s.raw,e.len,e.data);
+    if(s.has_limits){std::copy_n(s.limits,2*s.width,e.data+e.len);e.len+=2*s.width;}
+    e.observed=s.received;e.limits_observed=s.limits_received;e.attempted=s.last_attempt;
+    e.failed_at=s.last_failure;e.failures=s.failures;enqueue(e);
   }
 }
 void Research::stats() { event("stats", "snapshot"); }
@@ -108,16 +291,33 @@ void Research::emit_stats(const Event &e) {
 void Research::loop() {
   const uint32_t now=millis();
   if (session_ms_ && elapsed(now,session_start_,session_ms_)) session(0);
-  if (busy_ && elapsed(now,started_,10000)) {
-    if (pending_transport_) { wedged_=true; session_ms_=0; hub_->set_listen_only(true); }
-    event("result",pending_transport_?"transport_deadline_reboot_required":"broadcast_window_closed",request_id_);
-    busy_=false;
+  if(write_session_ms_ && elapsed(now,write_session_start_,write_session_ms_))write_session(0);
+  const uint32_t pending_timeout=active_job_>=0?std::min(transport_timeout_,acquisition_.jobs[active_job_].timeout):transport_timeout_;
+  if(pending_transport_ && !wedged_ && elapsed(now,started_,pending_timeout)) {
+    wedged_=true;session(0);
+    if(active_job_>=0)finish_read("transport_deadline_reboot_required",true);
+    if(write_.used)finish_write("unconfirmed_reboot_required");
+    // Remain busy until the upstream callback returns; it cannot be cancelled.
+    busy_=true;
   }
+  if(active_job_>=0 && !pending_transport_) {
+    const auto &job=acquisition_.jobs[active_job_];
+    if(job.dst==0xfe && elapsed(now,started_,job.timeout))finish_read(job.candidate?"ok":"response_timeout",!job.candidate);
+  }
+  if(write_.used && write_.awaiting && elapsed(now,write_sent_,write_confirmation_timeout_))finish_write("unconfirmed");
+  if(armed()){acquisition_.schedule(now);dispatch();}
   // One short flush per iteration; never log or delay inside UART callbacks.
   Event e;
   if (events_.pop(e)) {
     if (std::strcmp(e.kind, "stats") == 0) { emit_stats(e); return; }
     char hex[65]; for (size_t i=0;i<e.len;i++) std::snprintf(hex+2*i,3,"%02x",e.data[i]); hex[2*e.len]=0;
+    if(std::strcmp(e.kind,"cache")==0) {
+      ESP_LOGI("bn","BN {\"v\":1,\"kind\":\"cache\",\"boot\":%u,\"seq\":%u,\"ms\":%u,\"device\":%u,\"source\":%u,\"command\":%u,\"id\":%u,\"status\":\"%s\",\"detail\":\"%s\",\"flag\":%d,\"seen\":%s,\"available\":%s,\"has_limits\":%s,\"hex\":\"%s\",\"observed_ms\":%u,\"limits_ms\":%u,\"attempt_ms\":%u,\"failure_ms\":%u,\"failures\":%u}",
+        (unsigned)boot_,(unsigned)e.seq,(unsigned)e.ms,e.src,e.dst,unsigned((e.pb<<8)|e.sb),unsigned((e.query[0]<<8)|e.query[1]),e.status,e.detail,e.flag,
+        e.seen?"true":"false",e.available?"true":"false",e.limits?"true":"false",hex,
+        (unsigned)e.observed,(unsigned)e.limits_observed,(unsigned)e.attempted,(unsigned)e.failed_at,(unsigned)e.failures);
+      return;
+    }
     char decoded[700]="null";
     if(std::strcmp(e.kind,"frame")==0 || e.reply) {
       const auto d=decode((e.pb<<8)|e.sb,e.reply?e.query:e.data,e.reply?e.query_len:e.len,

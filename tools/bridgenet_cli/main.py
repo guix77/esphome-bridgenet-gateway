@@ -3,6 +3,7 @@ import asyncio
 import json
 import sys
 import uuid
+from datetime import datetime
 from collections import Counter
 from pathlib import Path
 from .capture import CaptureWriter, Replay
@@ -10,14 +11,36 @@ from .payload import decode_telegram
 from .aquanext import interpret
 
 
+def local_datetime(value):
+    if len(value) != 16 or value[10] != "T":
+        raise argparse.ArgumentTypeError("use explicit device-local YYYY-MM-DDTHH:MM")
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is not None or parsed.second or parsed.microsecond:
+        raise argparse.ArgumentTypeError("use device-local YYYY-MM-DDTHH:MM without a UTC offset")
+    return parsed
+
+
 def parser():
-    p = argparse.ArgumentParser(description="BridgeNet API capture and bounded read-only research")
+    p = argparse.ArgumentParser(description="BridgeNet capture, bounded acquisition and typed commands")
     p.add_argument("--host", help="Explicit LAN IP, required for live commands")
     p.add_argument("--secrets", type=Path, default=Path("secrets.yaml"))
     sub = p.add_subparsers(dest="operation", required=True)
     cap = sub.add_parser("capture"); cap.add_argument("--seconds", type=float, default=60)
     cap.add_argument("--output", type=Path, required=True)
     sub.add_parser("stats")
+    cache = sub.add_parser("cache"); cache.add_argument("--max-age-ms", type=int, default=60000)
+    write_session = sub.add_parser("write-session")
+    write_session.add_argument("seconds", type=int, choices=range(301), metavar="0..300")
+    setting = sub.add_parser("write")
+    setting.add_argument("register", type=lambda v:int(v,16)); setting.add_argument("value", type=int)
+    clock = sub.add_parser("clock"); clock.add_argument("time", type=local_datetime)
+    holidays = sub.add_parser("holidays")
+    end = holidays.add_mutually_exclusive_group(required=True)
+    end.add_argument("--until", type=local_datetime); end.add_argument("--stop", action="store_true")
+    holidays.add_argument("--flag", type=int)
+    for writer in (setting, clock, holidays):
+        writer.add_argument("--output", type=Path, required=True)
+        writer.add_argument("--timeout", type=float, default=75)
     session = sub.add_parser("session"); session.add_argument("seconds", type=int, choices=range(301), metavar="0..300")
     for name in ("read", "scan"):
         r = sub.add_parser(name)
@@ -25,6 +48,8 @@ def parser():
         r.add_argument("--command", type=lambda v:int(v,16), choices=(0x2000,0x2001), required=True)
         r.add_argument("registers", nargs="+", type=lambda v:int(v,16))
         r.add_argument("--output", type=Path, required=True)
+        r.add_argument("--max-age-ms", type=int, help="allow a sufficiently fresh cached observation")
+        r.add_argument("--timeout", type=float, default=45)
     replay = sub.add_parser("replay"); replay.add_argument("path", type=Path)
     diff = sub.add_parser("diff"); diff.add_argument("before",type=Path); diff.add_argument("after",type=Path)
     return p
@@ -60,6 +85,12 @@ async def live(args):
         raise ValueError("capture duration must be in (0, 86400]")
     if args.operation in ("read", "scan") and (len(args.registers)>20 or (args.operation=="read" and len(args.registers)!=1)):
         raise ValueError("read takes one register; scan takes at most 20 explicit registers")
+    if hasattr(args, "timeout") and not 0 < args.timeout <= 3600:
+        raise ValueError("timeout must be in (0, 3600]")
+    if args.operation == "holidays" and not args.stop and args.flag is None:
+        raise ValueError("active holidays require an explicit reference flag")
+    if getattr(args, "max_age_ms", None) is not None and not 0 < args.max_age_ms <= 3600000:
+        raise ValueError("max age must be in 1..3600000 milliseconds")
     secrets = yaml.safe_load(args.secrets.read_text())
     client = api.APIClient(args.host, 6053, "", noise_psk=secrets["api_encryption_key"])
     output = getattr(args,"output",None)
@@ -69,8 +100,9 @@ async def live(args):
     stream = output.open("x") if output else sys.stdout
     writer = CaptureWriter(stream)
     stop = asyncio.Event()
+    changed = asyncio.Event()
     async def disconnected(expected):
-        writer.write({"v":1,"kind":"disconnect","expected":expected}); stop.set()
+        writer.write({"v":1,"kind":"disconnect","expected":expected}); stop.set(); changed.set()
     async def wait(seconds):
         try: await asyncio.wait_for(stop.wait(),seconds)
         except TimeoutError: return
@@ -89,31 +121,64 @@ async def live(args):
             from .capture import parse_log
             writer.log(msg.message)
             record = parse_log(msg.message)
-            if record and record.get("kind") in ("request", "result", "session", "frame", "response"):
-                results.setdefault(record.get("request_id", -1), []).append(record)
+            if record and record.get("kind") in ("request", "result", "session", "write_result", "write_session"):
+                request_id = record.get("request_id", -1)
+                if request_id >= 0 or record["kind"] in ("session", "write_session"):
+                    results.setdefault(request_id, []).append(record)
+                    changed.set()
         client.subscribe_logs(on_log,log_level=api.LogLevel.LOG_LEVEL_INFO,dump_config=False)
+        async def terminal(request_id, kind):
+            end = asyncio.get_running_loop().time() + args.timeout
+            pending = {"accepted", "started", "data", "broadcast_sent", "sent"}
+            while True:
+                changed.clear()
+                for record in reversed(results.get(request_id, [])):
+                    if record.get("kind") == kind and record.get("status") not in pending:
+                        return record["status"]
+                    if record.get("kind") == "request" and record.get("status") not in pending:
+                        return record["status"]
+                if stop.is_set(): raise ConnectionError("API disconnected; operation outcome is unknown")
+                remaining = end - asyncio.get_running_loop().time()
+                if remaining <= 0: raise ValueError("result deadline; outcome is unknown, do not retry writes automatically")
+                try: await asyncio.wait_for(changed.wait(), remaining)
+                except TimeoutError:
+                    raise ValueError("result deadline; outcome is unknown, inspect capture") from None
         if args.operation == "capture": await wait(args.seconds)
-        elif args.operation == "stats":
-            await action("research_stats",{}); await wait(2)
-        elif args.operation == "session":
-            await action("research_session",{"seconds":args.seconds}); await wait(2)
-            if not any(r.get("status") == ("armed" if args.seconds else "disabled") for r in results.get(-1, [])):
+        elif args.operation in ("stats", "cache"):
+            await action("research_" + args.operation, {"max_age_ms":args.max_age_ms} if args.operation=="cache" else {})
+            await wait(2)
+        elif args.operation in ("session", "write-session"):
+            kind = "write_session" if args.operation == "write-session" else "session"
+            await action("research_" + kind, {"seconds":args.seconds}); await wait(2)
+            if not any(r.get("kind")==kind and r.get("status") == ("armed" if args.seconds else "disabled") for r in results.get(-1, [])):
                 raise ValueError("session rejected or acknowledgement missing; inspect capture")
+        elif args.operation in ("write", "clock", "holidays"):
+            request_id = uuid.uuid4().int & 0x3fffffff
+            data = {"request_id":request_id}
+            if args.operation == "write":
+                name="research_write_setting"; data.update(register_id=args.register,value=args.value)
+            else:
+                name="research_write_clock" if args.operation=="clock" else "research_write_holidays"
+                date = args.time if args.operation=="clock" else args.until
+                data.update({field:getattr(date,field) if date else 0 for field in ("year","month","day","hour","minute")})
+                if args.operation=="holidays":data.update(active=not args.stop, flag=args.flag if args.flag is not None else 0)
+            await action(name,data)
+            status=await terminal(request_id,"write_result")
+            if status!="confirmed":raise ValueError(f"write {status}; inspect capture, do not retry automatically")
         else:
             # Session must have been explicitly armed; never silently arm it here.
             first_id = uuid.uuid4().int & 0x3fffffff
             for i,reg in enumerate(args.registers):
-                await action("research_read",{"request_id":first_id+i,"destination":args.destination,"command":args.command,"register_id":reg})
-                await wait(11)  # includes the asynchronous broadcast observation window
-                records = results.get(first_id+i, [])
-                if not any(r.get("status") == "accepted" for r in records):
-                    raise ValueError("read rejected or admission acknowledgement lost")
-                if any(r.get("status") in ("transport_failed", "queue_rejected", "transport_deadline_reboot_required") for r in records):
-                    raise ValueError("read failed; inspect capture")
-                if args.destination == 0xfe and not any(r.get("status") == "broadcast_candidate" for r in records):
-                    raise ValueError("broadcast sent but no candidate response received")
-                if args.destination != 0xfe and not any(r.get("status") == "ok" for r in records):
-                    raise ValueError("read response missing")
+                data={"request_id":first_id+i,"destination":args.destination,"command":args.command,"register_id":reg}
+                name="research_read"
+                if args.max_age_ms is not None:
+                    name="research_read_cached";data.update(max_age_ms=args.max_age_ms,force=False)
+                await action(name,data)
+                status=await terminal(first_id+i,"result")
+                if status not in ("ok","cached"):
+                    if args.destination==0xfe and status=="response_timeout":
+                        raise ValueError("broadcast sent but no candidate response received")
+                    raise ValueError(f"read {status}; inspect capture")
     finally:
         await client.disconnect()
         if output: stream.close()

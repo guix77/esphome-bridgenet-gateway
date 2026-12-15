@@ -29,16 +29,81 @@ physical model. Do not copy Shield Ethernet pin assignments onto a Stick.
 The eBUS initiator is `31`, with a configured arbitration delay of 200 microseconds.
 Observed foreign traffic using our source address inhibits active sessions.
 
-`listen_only: true` and `allow_active_reads: false` keep boot passive. There is no
-automatic polling. Every new real read requires explicit authorization and a
-temporary configuration/OTA change; restore the lock after the experiment.
+## Acquisition and authorization
 
-The firmware policy in `components/bridgenet/research_core.h` admits only existing
-Aquanext reference tuples: `2000` to `7c` or `2001` to `fe`. It does not expose a
-write or arbitrary-hex endpoint. Sessions last 1–300 seconds, with one request in
-flight, at least five seconds between admissions and a ten-second result window.
-The upstream rate limit is also configured at 0.2 transactions/second. No scan
-`203a`/`203b` or reset `2034` may be sent.
+`listen_only: true`, `allow_active_reads: false`, `allow_writes: false`, an empty
+poll list and disabled grouping are the shipped defaults. Boot never arms a
+session. Configuring polls alone cannot transmit anything. Every new real-read
+experiment requires authorization, temporary configuration/OTA enablement and an
+explicit bounded read session; writes additionally require separate enablement,
+a write session and explicit owner authorization for the actual operation.
+
+The read allowlist in `components/bridgenet/research_core.h` is unchanged:
+existing Aquanext `2000`/`7c` and `2001`/`fe` tuples only. Invalid/duplicate poll
+configuration is rejected (unknown register IDs also fail component setup).
+There is no arbitrary-hex, bus scan or reset action.
+
+```yaml
+bridgenet:
+  id: research
+  ebus_id: ebus_hub
+  allow_active_reads: false
+  allow_writes: false
+  min_request_interval: 5s
+  transport_timeout: 10s
+  queue_timeout: 30s
+  write_confirmation_timeout: 30s
+  group_reads: false
+  polls:
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x6313
+      interval: never
+      max_age: 60s
+      response_timeout: 10s
+      retries: 0
+      prefer_broadcast: true
+```
+
+This example does not enable transmissions. Set an interval instead of `never`
+only for an authorized experiment. Each poll can configure its own interval,
+maximum observation age, response timeout, read retries (0–3) and freshness
+preference. Time values are positive milliseconds through one hour. Disabling a
+poll does not disable passive cache updates for that register.
+
+The five-second `min_request_interval` default is provisional and configurable,
+not an architectural lower bound. It also sets the upstream startup/steady rate
+ceiling through the existing hub API; there is no second fixed five-second
+ceiling. Hardware trials will determine an appropriate cadence. A startup warning
+identifies polling intervals whose theoretical demand exceeds the request budget;
+actual scheduling also depends on responses, priorities and fresh observations.
+
+Read and write sessions each last 1–300 seconds. One transport transaction is
+admitted at a time. `queue_timeout` bounds application waiting, while
+`transport_timeout` bounds an admitted transport operation. For reads, the smaller
+of transport and per-register response timeouts bounds that pending operation;
+for deferred `200e`, the response window starts after send completion. Too short a
+transport deadline can require reboot because the upstream queue cannot cancel.
+Standalone reads inherit a matching poll's timeout/retry settings, or default to
+10 seconds/no application retry. Read backoff is bounded by the queue deadline.
+
+`prefer_broadcast` suppresses a periodic poll while a valid observation remains
+within `max_age`, including a response to another master's read. The check is
+repeated for queued polls before grouping and dispatch. Without this preference, intervals
+are attempted regardless of cache freshness. No universal broadcast period is
+assumed. Freshness of limits is independent of value freshness.
+
+`group_reads` is experimental and remains false pending Aquanext validation. It
+combines compatible periodic `2000` reads only, up to eight IDs; it never batches
+writes or `2001` requests. A grouped failure disables grouping for that boot and
+returns those polls to individual scheduling without an immediate retry burst.
+
+Temperature writes use tenths of a degree and the original profile bounds. Fresh
+reported limits (within 60 seconds) further restrict these bounds. They never
+silently expand them. Clock inputs are explicit device-local calendar fields;
+no current timezone offset or automatic time synchronization is inferred.
+Active holidays require an explicit flag because its interpretation is not yet
+validated. All typed write encoders remain hardware-unverified.
 
 ## Instrumentation
 

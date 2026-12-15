@@ -11,22 +11,27 @@ def fake_api(monkeypatch, tmp_path):
         calls=[]
         reject=False
         candidate=True
+        write_status="confirmed"
         disconnected=False
         def __init__(self,*args,**kwargs): pass
         async def connect(self,**kwargs): pass
         async def disconnect(self): Client.disconnected=True
         async def list_entities_services(self):
-            return [],[SimpleNamespace(name=s) for s in ('research_read','research_session','research_stats')]
+            return [],[SimpleNamespace(name=s) for s in ('research_read','research_read_cached','research_session','research_stats','research_cache','research_write_session','research_write_setting','research_write_clock','research_write_holidays')]
         def subscribe_logs(self,callback,**kwargs): self.callback=callback
         async def execute_service(self,service,data):
             Client.calls.append((service.name,data))
-            if service.name=='research_read':
+            if service.name in ('research_read','research_read_cached'):
                 records=[{'kind':'request','status':'rejected' if Client.reject else 'accepted','request_id':data['request_id']}]
                 if not Client.reject:
                     records+=[{'kind':'result','status':'ok' if data['destination']!=0xfe else 'broadcast_sent','request_id':data['request_id']}]
                     if data['destination']==0xfe and Client.candidate:
                         records+=[{'kind':'frame','status':'broadcast_candidate','request_id':data['request_id']}]
-            else: records=[{'kind':'session','status':'armed','request_id':-1}]
+                    if data['destination']==0xfe:
+                        records+=[{'kind':'result','status':'ok' if Client.candidate else 'response_timeout','request_id':data['request_id']}]
+            elif service.name.startswith('research_write_') and service.name!='research_write_session':
+                records=[{'kind':'write_result','status':Client.write_status,'request_id':data['request_id']}]
+            else: records=[{'kind':'write_session' if service.name=='research_write_session' else 'session','status':'armed','request_id':-1}]
             for i,r in enumerate(records):
                 self.callback(SimpleNamespace(message='BN '+json.dumps({'v':1,'boot':1,'seq':i+1,**r})))
     async def immediate_timeout(awaitable,timeout):
@@ -64,3 +69,30 @@ def test_broadcast_without_candidate_fails(fake_api):
 def test_broadcast_candidate_succeeds(fake_api):
     _,args,_=fake_api
     asyncio.run(live(args('fe')))
+
+
+def test_write_is_typed_never_arms_and_never_retries(fake_api):
+    client, _, path = fake_api
+    args = parser().parse_args(['--host','192.0.2.1','--secrets',str(path/'secrets.yaml'),
+                               'write','6126','550','--output',str(path/'write.jsonl')])
+    client.write_status = 'unconfirmed'
+    with pytest.raises(ValueError, match='unconfirmed'): asyncio.run(live(args))
+    assert len(client.calls) == 1 and client.calls[0][0] == 'research_write_setting'
+    assert client.calls[0][1]['value'] == 550
+
+
+def test_clock_uses_explicit_device_local_fields(fake_api):
+    client, _, path = fake_api
+    args = parser().parse_args(['--host','192.0.2.1','--secrets',str(path/'secrets.yaml'),
+                               'clock','2026-12-15T12:34','--output',str(path/'clock.jsonl')])
+    asyncio.run(live(args))
+    assert client.calls[0][0] == 'research_write_clock'
+    assert client.calls[0][1]['minute'] == 34
+
+
+def test_active_holidays_need_explicit_flag(fake_api):
+    client, _, path = fake_api
+    args = parser().parse_args(['--host','192.0.2.1','--secrets',str(path/'secrets.yaml'),
+                               'holidays','--until','2026-12-20T12:00','--output',str(path/'holiday.jsonl')])
+    with pytest.raises(ValueError, match='explicit reference flag'):asyncio.run(live(args))
+    assert not client.calls
