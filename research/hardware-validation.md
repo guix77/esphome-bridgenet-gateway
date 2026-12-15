@@ -356,6 +356,13 @@ validated by firmware-confirmed writes, independent read-back and owner
 confirmation on the heater IHM. The trials followed Green → Comfort → Green
 and Green → Fast → Green; Green was restored.
 
+## Preheat write validation
+
+Preheat `0c88` was initially OFF (`0`) by read-back and owner IHM confirmation.
+Exactly two writes tested ON (`1`) then OFF (`0`); both reached firmware `confirmed`
+through read-back, and the owner confirmed both states on the IHM. The initial OFF
+state was restored, the write window closed and continuous acquisition remained active.
+
 ## Boost write trial
 
 Boost `1a21` was initially OFF (`0`) by read-back and owner IHM confirmation.

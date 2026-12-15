@@ -88,7 +88,9 @@ correction has one validated trial. Antibacterial temperature `7d26` has
 Power `0220` has [OFF/ON validation](../research/hardware-validation.md#power-write-validation)
 with restoration of the initial ON state. Boost `1a21` has a
 [partial trial](../research/hardware-validation.md#boost-write-trial): OFF is confirmed,
-while activation confirmation remains unqualified. Other families remain unverified.
+while activation confirmation remains unqualified. Preheat `0c88` has
+[OFF/ON/OFF validation](../research/hardware-validation.md#preheat-write-validation).
+Other families remain unverified.
 Do not run a real write without
 explicit owner authorization for that operation.
 The shipped firmware retains both capabilities, with separate read and write

@@ -8,7 +8,7 @@ bounded research sessions through the encrypted ESPHome API.
 The stage 5 cache, individual acquisition and a two-register grouped read have
 short hardware validation. Startup cadence and broader groups remain qualified
 in the research record. Normal/reduced setpoint, antibacterial temperature,
-power, schedule-mode and Green/Comfort/Fast writes have bounded hardware validation; one clock write was verified by matching device broadcasts and owner display
+power, Preheat, schedule-mode and Green/Comfort/Fast writes have bounded hardware validation; one clock write was verified by matching device broadcasts and owner display
 confirmation. Other write families remain unverified. Write authorization windows
 start closed; real writes still require explicit owner approval.
 The original 19 read-only business entities are exposed on an Aquanext sub-device
