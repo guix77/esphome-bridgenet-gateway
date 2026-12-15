@@ -308,6 +308,40 @@ anything, preserves extra bytes and flags invalid calendar data. No clock write
 was performed; the owner deferred that trial until after 11:00 local time while
 the programmed heating window is active.
 
+## Clock write validation
+
+The owner reported an active programmed heating window and authorized exactly one
+`2070` write with the current Europe/Paris local time. At host
+`2026-12-15T11:33:03.156174+01:00`, the typed encoder requested 11:33 on
+15 December 2026 (Tuesday), using six VTM + HDA bytes. Temporary firmware had an
+empty poll list; read/write sessions were bounded to 90 seconds. No equipment
+read, other write or application resend was performed.
+
+Raw RX replay contains exactly one own CRC-valid `31` → `fe` telegram:
+`31fe207006210b0f0c021a86`. The transport reported one successful transaction,
+zero failures, CRC errors, arbitration losses or dropped events. The 136-record
+capture contains 25 complete CRC-valid telegrams and no export gaps.
+
+Firmware returned `unconfirmed` after its existing 30-second confirmation timeout.
+Subsequent independent `77` → `fe` broadcasts at host 11:33:33.771306 and
+11:33:34.248771 both report the requested date, weekday and 11:33. Their seventh
+bytes are respectively `0c` and `00`; these are preserved without inferred meaning.
+This establishes matching device-reported clock fields after the six-byte write,
+not long-term clock progression, timezone semantics or automatic-sync readiness.
+The owner subsequently confirmed that the heater IHM displayed the correct date
+and time. Together with the matching broadcasts, this validates this single clock
+correction. The firmware result remains `unconfirmed`; no confirmation behavior
+was changed.
+
+Both sessions were explicitly closed before restoring the standard locked
+firmware, including the requested `BridgeNet gateway` friendly name. The technical
+name and entity declarations were unchanged. A subsequent encrypted API observation
+verified the renamed device, passive/idle transport and zero active transactions
+after reboot. Private full-resolution source:
+`captures/raw/stage5-clock-write-01.jsonl`, SHA-256
+`58cc6fc791ef8fb585efe67dc524f93d77b16b0a6fd91e3eb0bb037b62836c0b`.
+See [minimal wire provenance](captures/README.md#clock-write).
+
 ## Read-only native API publication (stage 6)
 
 The read-only publisher was deployed with the existing default read/write locks,
@@ -328,8 +362,28 @@ The upper tank temperature was missing/unknown under the read lock, not zero or
 a stale synthetic value. The unobserved holiday state also remained missing.
 
 Source and minimal API reports: [capture provenance](captures/README.md#read-only-api-publication).
+
+The owner subsequently confirmed both devices and their `via` relationship by
+manual inspection in Home Assistant. This does not qualify every entity state or
+transition. Clock correction evidence is recorded separately above; holiday and
+error paths remain unqualified.
 API metadata, device information and detailed reports remain private under
 `.esphome/stage6-*.json`. This validates native API declarations and observed
-publication, not a particular Home Assistant frontend's device registry display.
+publication; the device registry display has the separate owner confirmation above.
 The gateway was not found by name in the connected HA device search before OTA;
 no HA integration/config entry was created or modified by this task.
+
+### Antibacterial-cycle observation
+
+After the clock trial, the owner reported an antibacterial cycle following a
+heater restart, with the resistance-heater icon active on the heater IHM and
+`heat_pump_and_element_1` displayed in Home Assistant. This is owner-observed
+agreement between the element indication and the published current-heating-mode
+label, not a new commanded-mode experiment. The restart/cycle relationship is an
+owner report; no causal link to the ESP32 OTA is established.
+
+The icon supports the presence of an element indication in this state. It does
+not independently identify element 1 versus element 2, prove simultaneous heat
+pump operation or resolve the composite subregister semantics. No independent
+electrical measurement was consulted, and no new read or write was performed for
+this observation. Other mode labels and transitions remain unqualified.

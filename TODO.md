@@ -1,11 +1,12 @@
 # Remaining work
 
 Stage 5 acquisition has short read-only hardware validation; startup cadence,
-broader groups and writes beyond the validated normal/reduced setpoints need qualification.
+broader groups and writes beyond the validated normal/reduced setpoints and single
+clock correction need qualification.
 Real writes and new active experiments require explicit authorization.
 
-- Validate read-only entity presentation in Home Assistant and qualify the
-  still-unobserved error/clock/holiday data paths on Aquanext. Keep future control
+- Qualify the remaining read-only entity states and transitions in Home Assistant,
+  including error/holiday paths and clock progression on Aquanext. Keep future control
   entities unexposed until their write families are validated.
 - Resolve profile-specific unknowns needed for parity: current-mode decomposition,
   error-code applicability, clock/holiday time zones, missing/invalid values and
@@ -13,7 +14,8 @@ Real writes and new active experiments require explicit authorization.
 - Resolve full-profile startup lateness and characterize steady-state cadence;
   qualify groups beyond the validated two-register pair. See [hardware evidence](research/hardware-validation.md#active-acquisition-validation-stage-5).
 - Validate typed controls only in specifically authorized experiments; resolve
-  clock/holiday confirmation before claiming complete control coverage.
+  automatic clock/holiday confirmation before claiming complete control coverage.
+  Reuse the [validated single clock correction](research/hardware-validation.md#clock-write-validation).
 - After functional parity, define the bounded, auditable AI research interface
   using the existing capture/read policy and evidence model.
 - After ebusd functional parity and hardware validation of the Aquanext profile,

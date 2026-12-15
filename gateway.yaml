@@ -1,7 +1,7 @@
 esphome:
   name: bridgenet-gateway
   name_add_mac_suffix: true
-  friendly_name: BridgeNet Gateway
+  friendly_name: BridgeNet gateway
   min_version: 2026.11.0
   devices:
     - id: aquanext_device

@@ -121,6 +121,22 @@ independent verification requests remain in the private full-resolution source.
 Source: `captures/raw/stage5-reduced-write-01.jsonl`, SHA-256
 `0b861deb3ba8fc1f91e59cc024d0e309d1f12aaf39b079c68873e12c655511ef`.
 
+## Clock write
+
+[clock-write-wire.txt](clock-write-wire.txt) retains the single authorized
+`31` → `fe` `2070` write followed by both subsequent `77` → `fe` clock broadcasts.
+All three are CRC-valid; original escaped bytes, CRC and order are unchanged.
+Idle delimiters, identifying metadata and unrelated traffic are omitted. The
+six-byte write encodes 2026-12-15 11:33, Tuesday. Both seven-byte observations
+match these fields and preserve the unexplained trailing bytes `0c` and `00`.
+The observations arrived 30.606 and 31.083 seconds after the host write-intent
+timestamp; these are software export timings, not electrical measurements.
+
+Source: private `captures/raw/stage5-clock-write-01.jsonl`, SHA-256
+`58cc6fc791ef8fb585efe67dc524f93d77b16b0a6fd91e3eb0bb037b62836c0b`.
+These excerpts are evidence, not instructions to transmit. See
+[hardware interpretation](../hardware-validation.md#clock-write-validation).
+
 ## Nimbus clock cadence (external-device evidence)
 
 [nimbus-clock-wire.txt](nimbus-clock-wire.txt) retains three consecutive original

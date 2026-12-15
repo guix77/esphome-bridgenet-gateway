@@ -1,6 +1,6 @@
 # Read-only Home Assistant entities
 
-The main ESPHome device is **BridgeNet Gateway** (with its existing per-unit name
+The main ESPHome device is **BridgeNet gateway** (with its existing per-unit name
 suffix). **Aquanext** is one additional device using `relation: via`, not `child`.
 The pinned ESPHome device schema provides name/ID/area/relation only; no global
 Chaffoteaux manufacturer override is applied to the ESP32 gateway.

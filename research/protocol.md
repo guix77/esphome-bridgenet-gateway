@@ -125,7 +125,8 @@ The [ebusd built-in type definitions](https://github.com/john30/ebusd/wiki/4.3.-
 identify VTM as minute-first binary time, HDA as a four-byte binary date including
 weekday, and SIN as signed LE with a replacement value outside its normal range.
 The clock encoder follows the local CSV's VTM + HDA six-byte intent; it does not
-append Nimbus's observed extra byte. Aquanext acceptance still requires evidence.
+append Nimbus's observed extra byte. One authorized Aquanext trial subsequently
+produced matching device broadcasts; see [hardware evidence](hardware-validation.md#clock-write-validation).
 The holiday reference accepts seven raw bytes: typed encoding preserves the
 known active-state/date layout and requires the caller to supply the otherwise
 unproven flag. The stop pattern is preserved exactly. Neither clock nor holiday
@@ -185,12 +186,14 @@ triggers, and is not evidence that Aquanext broadcasts every twenty seconds.
 Minimal original wire excerpts and timestamps are in
 [capture provenance](captures/README.md#nimbus-clock-cadence-external-device-evidence).
 
-### Implications for the clock-setting trial
+### Implications for clock setting
 
 Do not wait indefinitely for an assumed Aquanext broadcast, or invent an active
 query from a broadcast definition. An outgoing `2070` echo or successful send
-cannot confirm clock adoption. With no verified passive read-back, owner IHM
-observation must be arranged before an authorized clock write. Existing firmware
+cannot confirm clock adoption. The subsequent [authorized trial](hardware-validation.md#clock-write-validation)
+obtained two matching Aquanext broadcasts after the firmware confirmation timeout;
+this does not establish a regular cadence or a reliable automatic confirmation path.
+Owner IHM observation must still be arranged before an authorized clock write. Existing firmware
 clock writes deliberately remain `unconfirmed` rather than claiming adoption.
 The local CSV's six-byte VTM + HDA encoder must not gain Nimbus's seventh byte
 without Aquanext-specific evidence. Automatic synchronization remains deferred

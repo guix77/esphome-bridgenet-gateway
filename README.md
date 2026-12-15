@@ -7,7 +7,8 @@ explicitly authorized, bounded reads through the encrypted ESPHome API.
 The stage 5 cache, individual acquisition and a two-register grouped read have
 short hardware validation. Startup cadence and broader groups remain qualified
 in the research record. Normal and reduced setpoint writes have bounded hardware validation;
-other write families remain unverified. Active features are disabled by default.
+one clock write was verified by matching device broadcasts and owner display
+confirmation. Other write families remain unverified. Active features are disabled by default.
 The original 19 read-only business entities are exposed on an Aquanext sub-device
 via the gateway; future controls remain internal. Real writes require explicit
 owner authorization.

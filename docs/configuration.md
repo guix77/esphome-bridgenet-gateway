@@ -11,7 +11,7 @@ Keep these installation defaults:
 ```yaml
 name: bridgenet-gateway
 name_add_mac_suffix: true
-friendly_name: BridgeNet Gateway
+friendly_name: BridgeNet gateway
 ```
 
 ESPHome appends a per-device MAC suffix to the effective hostname and friendly
