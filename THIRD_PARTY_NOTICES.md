@@ -1,0 +1,20 @@
+# Third-party notices
+
+This project is distributed under GPL-3.0 (see LICENSE).
+
+- The external `ebus` component is used unmodified from
+  [CommunityFirmware/esphome-ebus](https://github.com/CommunityFirmware/esphome-ebus),
+  commit `05f3c9617dd7267bcb0e83d292aa50e46b3e964c`, GPL v3.
+  It is fetched by ESPHome; its licence and original notices remain in its checkout.
+- `tools/bridgenet_cli/telegram.py` adapts `src/ebusnimbus/telegram.py` from
+  [koszoaron/ebusd-ariston-nimbus](https://github.com/koszoaron/ebusd-ariston-nimbus),
+  commit `52e54c7a52411048d5a8c6ab6e3935a4fa179159`, GPL v3.
+  Change: numeric addresses replace the Nimbus-specific topology table.
+- `tests/fixtures/nimbus-wire.txt` contains the first 20 wire telegrams from that
+  project's `tests/fixtures/heat_request_20261007.log`, timestamps omitted, same licence.
+- The Aquanext configuration under `reference/` is the user's supplied functional baseline.
+  Its original comments and source acknowledgements are preserved.
+- ESPHome and its ESP-IDF/toolchain dependencies retain their respective upstream licences.
+  Redistributed firmware must include corresponding buildable sources and dependency notices.
+
+No original adapter firmware, private configuration, credentials or private capture is distributed.

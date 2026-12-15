@@ -68,3 +68,6 @@ compose.override.yaml
 *.swo
 *.bak
 *~
+
+# Local verification reports contain resolved private configuration
+/artifacts/
