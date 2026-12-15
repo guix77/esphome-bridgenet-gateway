@@ -356,6 +356,13 @@ validated by firmware-confirmed writes, independent read-back and owner
 confirmation on the heater IHM. The trials followed Green → Comfort → Green
 and Green → Fast → Green; Green was restored.
 
+## Power write validation
+
+Power `0220` was initially read as ON (`1`). Exactly two writes tested OFF (`0`)
+then ON (`1`); both reached firmware `confirmed` through read-back, restoring the
+initial state. The write window was closed and continuous acquisition remained
+active, with no final failure or CRC error. One arbitration loss was recovered.
+
 ## Antibacterial temperature write validation
 
 Antibacterial temperature `7d26` is validated in read/write operation: the initial

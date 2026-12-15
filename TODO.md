@@ -2,7 +2,7 @@
 
 Stage 5 acquisition has short read-only hardware validation; startup cadence,
 broader groups and writes beyond the validated normal/reduced setpoints,
-antibacterial temperature, schedule mode, Green/Comfort/Fast selection and single
+antibacterial temperature, power, schedule mode, Green/Comfort/Fast selection and single
 clock correction need qualification.
 Real writes and new active experiments require explicit authorization.
 
