@@ -6,8 +6,10 @@
   poll/freshness/timeout settings and configurable provisional request spacing.
 - Add typed setting/clock/holiday commands with an independent default write lock,
   explicit sessions, serialized verification and no application write retries.
-  Passive cache checks are recorded; active cadence, grouped reads and real
-  writes remain hardware-unverified. Version remains 0.1.0.
+  Passive cache and short individual/two-ID grouped read checks are recorded;
+  normal-setpoint unchanged/decrease/restore writes are hardware-validated.
+  Full-profile startup lateness, broader groups and other writes remain to qualify.
+  Version remains 0.1.0.
 
 - Reorganize English reference documentation, protocol/hardware research and
   capture provenance; preserve the original ebusd/HA evidence unchanged.

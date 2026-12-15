@@ -1,21 +1,33 @@
 # Remaining work
 
-Stage 5 acquisition and typed-command code is implemented; hardware validation
-is pending. Real writes and new active experiments require explicit authorization.
+Stage 5 acquisition has short read-only hardware validation; startup cadence,
+broader groups and writes beyond the validated normal setpoint need qualification.
+Real writes and new active experiments require explicit authorization.
 
 - Build an Aquanext migration matrix against the original ebusd/HA contract,
   then implement and validate the missing read-only semantics and entities.
 - Resolve profile-specific unknowns needed for parity: current-mode decomposition,
   error-code applicability, clock/holiday time zones, missing/invalid values and
   device-reported limits. See [protocol questions](research/protocol.md#open-questions).
-- Validate acquisition cadence, grouped reads and typed controls on Aquanext in
-  specifically authorized short experiments; resolve clock/holiday confirmation
-  before claiming complete control coverage.
+- Resolve full-profile startup lateness and characterize steady-state cadence;
+  qualify groups beyond the validated two-register pair. See [hardware evidence](research/hardware-validation.md#active-acquisition-validation-stage-5).
+- Validate typed controls only in specifically authorized experiments; resolve
+  clock/holiday confirmation before claiming complete control coverage.
 - After functional parity, define the bounded, auditable AI research interface
   using the existing capture/read policy and evidence model.
 - After ebusd functional parity and hardware validation of the Aquanext profile,
   localize the README into FR, IT, ES, PL, DE, PT, RO, HU, NL and CS. Reassess the
   target languages at that time; do not create translations before those gates.
+
+## Distribution after profile validation
+
+- Provide a Web installer and ESPHome packages, following the distribution model
+  of esphome-aldes-usb-gateway once Aquanext parity and hardware validation permit.
+- Provide an optional developer package with YAML-configurable acquisition
+  intervals (initial temperature target: 10 seconds) and research instrumentation.
+  Keep acquisition, cache freshness and future HA publication independent;
+  research captures must retain full resolution. No firmware presets or dynamic
+  API reconfiguration are planned for this validation stage.
 
 ## Research after ebusd functional parity
 

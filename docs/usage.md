@@ -53,9 +53,11 @@ The passive `cache` command does not require arming. Its records include value
 and limit timestamps, state/provenance and the last read failure. Periodic reads
 are configured in YAML and run only while the bounded read session is armed.
 
-## Typed writes (not hardware validated)
+## Typed writes
 
-Do not run a real write without explicit owner authorization for that operation.
+Normal-setpoint unchanged/decrease/restore writes have a bounded hardware
+validation; other families remain unverified. Do not run a real write without
+explicit owner authorization for that operation.
 The firmware must temporarily enable both reads and writes, followed by separate
 read and write sessions. The CLI never opens either session implicitly. The API
 and CLI expose no arbitrary-hex operation.

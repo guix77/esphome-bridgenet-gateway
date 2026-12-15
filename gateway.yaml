@@ -153,5 +153,116 @@ bridgenet:
   allow_active_reads: false
   allow_writes: false
   min_request_interval: 5s
+  queue_timeout: 180s
   group_reads: false
-  polls: []
+  polls:
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x6713
+      interval: 60s
+      max_age: 60s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x6313
+      interval: 60s
+      max_age: 60s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x6413
+      interval: 60s
+      max_age: 60s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x6513
+      interval: 60s
+      max_age: 60s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x6613
+      interval: 60s
+      max_age: 60s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x6c13
+      interval: 60s
+      max_age: 60s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x7bfa
+      interval: 60s
+      max_age: 60s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x7cfa
+      interval: 60s
+      max_age: 60s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0xde89
+      interval: 300s
+      max_age: 300s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x1a21
+      interval: 300s
+      max_age: 300s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x0c88
+      interval: 300s
+      max_age: 300s
+    - destination: 0xfe
+      command: 0x2001
+      register: 0x0220
+      interval: 300s
+      max_age: 300s
+    - destination: 0xfe
+      command: 0x2001
+      register: 0x6126
+      interval: 300s
+      max_age: 300s
+    - destination: 0xfe
+      command: 0x2001
+      register: 0x6226
+      interval: 300s
+      max_age: 300s
+    - destination: 0xfe
+      command: 0x2001
+      register: 0x0b20
+      interval: 300s
+      max_age: 300s
+    - destination: 0xfe
+      command: 0x2001
+      register: 0x7d26
+      interval: 300s
+      max_age: 300s
+    - destination: 0xfe
+      command: 0x2001
+      register: 0xc028
+      interval: 300s
+      max_age: 300s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x6b2d
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x662d
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x692d
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x672d
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x6a2d
+      interval: 3600s
+      max_age: 3600s

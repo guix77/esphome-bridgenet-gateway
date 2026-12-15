@@ -70,3 +70,42 @@ Aquanext excerpts are owner-supplied evidence distributed under this repository'
 GPL v3; Nimbus material retains its existing GPL v3 provenance. See
 [third-party notices](../../THIRD_PARTY_NOTICES.md). Do not infer sensor calibration,
 full HA coverage, or another device's compatibility from these examples.
+
+## Stage 5 grouped-read comparison
+
+[stage5-group-wire.txt](stage5-group-wire.txt) selects the first grouped
+`2000` request/reply for `6413` + `6313`, the subsequent individual reads and
+one arbitration noise item. Original escaped bytes, CRC, replies and ACKs are
+unchanged. JSON/identity metadata and unrelated traffic are omitted; timing below
+is the relative software RX-block completion time, not electrical timing.
+Source: private `captures/raw/stage5-group-01.jsonl`, SHA-256
+`2efc7015aa0d837dc5a74dd6ef742fcd66fd8291fafca6aaac045ca525dc74c0`.
+
+| Line | Query / item | Relative completion ms |
+|---|---|---|
+| 1 | `64136313` | 6195 |
+| 2 | `6313` | 21159 |
+| 3 | `noise` | 50771 |
+| 4 | `6413` | 56199 |
+
+The complete telegrams are CRC-valid; the short noise item is not a device or
+register value. The grouped mask is full. Values and arbitration limitations are
+interpreted only in the [hardware record](../hardware-validation.md).
+
+## Normal setpoint writes
+
+[normal-setpoint-write-wire.txt](normal-setpoint-write-wire.txt) contains the
+three authorized `31` → `fe` `200e/6126` writes, each followed by the first
+subsequent valid `77` → `fe` `200e/6126` value/limits observation. Original escaped
+bytes, CRC and order are unchanged; identifying metadata, idle delimiters and
+unrelated traffic are omitted. These six telegrams are not the full capture.
+Values are 55, 54, 55 °C; no other setting write is included or authorized.
+The paired observations alone do not prove exclusive causality; additional
+verification requests and final independent read-back are retained privately.
+Source: `captures/raw/stage5-normal-write-01.jsonl`, SHA-256
+`57bd6dd92b3acb841cedf96d46a2d146513b343b63f00b706707a86898dbf02c`.
+
+The outbound command has one value, while the received reply has value/min/max.
+The generic read-payload decoder must not interpret the outgoing write as a
+three-value observation. All six telegrams are CRC-valid wire evidence, not
+instructions to replay writes. See the [hardware results](../hardware-validation.md#normal-setpoint-write-validation).

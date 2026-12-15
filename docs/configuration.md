@@ -93,7 +93,8 @@ repeated for queued polls before grouping and dispatch. Without this preference,
 are attempted regardless of cache freshness. No universal broadcast period is
 assumed. Freshness of limits is independent of value freshness.
 
-`group_reads` is experimental and remains false pending Aquanext validation. It
+`group_reads` remains false by default: only the `6313`/`6413` pair has hardware
+validation; broader groups are still experimental. It
 combines compatible periodic `2000` reads only, up to eight IDs; it never batches
 writes or `2001` requests. A grouped failure disables grouping for that boot and
 returns those polls to individual scheduling without an immediate retry burst.
@@ -103,7 +104,8 @@ reported limits (within 60 seconds) further restrict these bounds. They never
 silently expand them. Clock inputs are explicit device-local calendar fields;
 no current timezone offset or automatic time synchronization is inferred.
 Active holidays require an explicit flag because its interpretation is not yet
-validated. All typed write encoders remain hardware-unverified.
+validated. Only normal-setpoint writes have hardware validation; other typed write
+encoders remain unverified. See the [hardware record](../research/hardware-validation.md#normal-setpoint-write-validation).
 
 ## Instrumentation
 
@@ -113,3 +115,24 @@ UART debug observes both directions without becoming a second UART consumer
 measurements. Logs use INFO globally, WARN for the upstream eBUS component and
 a 1,024-byte logger TX buffer. For the exported schema see
 [architecture](architecture.md); for counters and CLI behavior see [usage](usage.md).
+
+## Standard acquisition intervals
+
+The shipped YAML defines temperature reads every 60 seconds (tank/dome and
+refrigerant circuit), user parameters every five minutes when no sufficiently
+fresh passive observation exists, and installer parameters on acquisition startup
+then hourly. Heating state and current target temperature remain passive-only.
+"Startup" means the beginning of an authorized acquisition session: passive boot
+and the default read/write locks are preserved. Confirmation reads are queued
+as soon as possible within the common configurable transaction spacing.
+
+The application queue deadline is 180 seconds in gateway.yaml to accommodate
+initial acquisition of the full profile at the provisional five-second spacing.
+Intervals are targets, not simultaneous sampling guarantees; actual attempts can
+be delayed by outstanding transactions and explicit requests. Hourly/five-minute
+configuration does not claim a hardware observation of a whole such cycle.
+
+These are YAML settings, not firmware presets or dynamic API configuration.
+Cache `max_age` expresses whether an observation is usable, independently of
+poll frequency. Future HA publication policy will be separate from both. UART
+and research records are never downsampled to match a future HA update interval.

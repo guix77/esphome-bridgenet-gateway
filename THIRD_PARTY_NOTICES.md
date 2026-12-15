@@ -28,8 +28,9 @@ This project is distributed under GPL-3.0 (see LICENSE).
   register database and MIT-derived configuration snippets are not imported by
   these decoder adaptations.
 
-- `research/captures/aquanext-wire.txt` and `aquanext-boundary.txt` contain
-  owner-supplied minimal Aquanext wire excerpts, distributed under this project's
+- The Aquanext wire files under `research/captures/` contain owner-supplied
+  minimal excerpts for passive framing, grouped reads and normal-setpoint writes,
+  distributed under this project's
   GPL v3. Source hashes, exact selection and omitted metadata are documented in
   [capture provenance](research/captures/README.md).
 

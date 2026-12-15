@@ -169,8 +169,8 @@ error. Snapshots stayed passive, not busy or wedged. Free heap snapshots were
 These few samples are not a memory-stability assessment.
 
 No active cadence, grouped-read compatibility or write acceptance was tested.
-All real write families, especially clock/holiday encoding and confirmation,
-remain hardware-unverified and require explicit authorization before transmission.
+At this read-only checkpoint, all real write families, especially clock/holiday
+encoding and confirmation, remained hardware-unverified and require explicit authorization before transmission.
 Existing protocol excerpts already represent these broadcast structures; no
 additional duplicate capture is published.
 
@@ -178,3 +178,105 @@ The final scheduling revision was also deployed with the same default locks and
 an empty poll list. Encrypted API identity and passive/not-busy/not-wedged
 statistics were checked after reboot; no active session was opened. The earlier
 capture above remains evidence for the passive cache path only.
+
+## Active acquisition validation (stage 5)
+
+The owner authorized reads of known registers only. Two bounded sessions tested
+the standard YAML acquisition profile and a separate two-register grouping profile.
+No register write or write session was requested. Source captures remain private
+and retain all UART blocks, frames, events and timestamps at exported resolution:
+
+| Capture | SHA-256 |
+|---|---|
+| `captures/raw/stage5-standard-01.jsonl` | `8afaf1071f0bd3a845932a6d98a347e3fa5dad4b79c073b6ba2009ef31bca570` |
+| `captures/raw/stage5-group-01.jsonl` | `2efc7015aa0d837dc5a74dd6ef742fcd66fd8291fafca6aaac045ca525dc74c0` |
+
+The standard observation lasted about 150 seconds after arming (180-second
+permission budget); the grouping observation about 78 seconds (110-second budget).
+Both sessions drained pending transport before explicit close. Final OTA restored
+the standard YAML profile with reads/writes locked and grouping disabled. Encrypted
+API identity, passive statistics and rejection of an arm request were verified.
+
+### Standard profile and coexistence
+
+All 22 known readable IDs were acquired: 16 synchronous and six deferred-register
+families. The capture replay has 75 complete valid telegrams, including 19 own
+`2000` and six own `2001` transactions. All 25 transactions succeeded. Two explicit
+requests (701/702) shared one physical read; request 703 returned `cached` without
+sending. There were 902 consecutive firmware events, one boot and no export gap,
+CRC error, transaction failure, arbitration loss or reported queue overflow.
+Synchronous admission/result software delays ranged from 91 to 125 ms.
+Minimum spacing between application starts was 5,000 ms; it was not reduced.
+
+Temperature repeats were observed, but the full cold-start backlog delays the
+nominal 60-second target: two refrigerant registers repeated after 75,156 ms and
+`6313` after 130,465 ms following an explicit initial read. The configured queue
+deadline is now 180 seconds so this initial work is not discarded at the former
+30-second application deadline. This is not a claim that every temperature arrives
+within 60 seconds during startup. Steady-state cadence remains to be characterized.
+Five-minute user and hourly installer intervals were configured, not observed
+through a complete cycle; installer startup reads were observed.
+
+Snapshot ages of 1 ms versus 60 seconds produced stale/fresh distinctions while
+retaining last values. Broadcast heating-state/target data updated passively and
+were never polled. Valid deferred broadcasts refreshed the common cache. The
+capture did not establish an unsolicited broadcast period sufficient to suppress
+all user-parameter polling; do not claim that frequency qualification is complete.
+No Home Assistant publication or research downsampling was introduced.
+
+One final raw fragment corresponds to a callback at the capture boundary: 51
+foreign callbacks versus 50 complete foreign replay telegrams. No sequence loss
+was reported, but complete raw equivalence is not claimed for that final fragment.
+
+### Grouped `2000` and arbitration
+
+A request containing `6413` and `6313` returned a full mask and two valid values.
+The selected wire evidence is in [capture provenance](captures/README.md#stage-5-grouped-read-comparison).
+Both grouped values were 28.6 °C by the reference scaling. Subsequent individual
+reads gave `6313` = 28.6 °C, `6413` = 28.8 °C and later `6313` = 28.7 °C. These
+non-simultaneous samples support coherent decoding, not strict temporal equality,
+sensor independence or physical calibration. The near-identical temperature
+research remains deferred until parity.
+
+The group capture contains 29 valid telegrams (four own `2000` transactions) and
+one two-byte noise item. All four transactions succeeded; there was one reported
+arbitration loss, zero CRC errors, zero final failures and no export gap or drop.
+There were 281 firmware events and one boot. Synchronous delays ranged from
+67 to 5,105 ms; the longer delay includes the arbitration/retry path. No collision
+was deliberately provoked. The transport remained unchanged. This validates the
+two-ID pair only, not eight-ID batches, mixed profile groups or partial masks.
+
+## Normal setpoint write validation
+
+The owner explicitly authorized exactly three writes of normal setpoint `6126`:
+unchanged, minus 1 °C, restoration, with no value above the initial setpoint.
+The heater was reported to be heating. Temporary read/write enablement used an
+empty poll list and five-second minimum spacing; no other write family was used.
+
+| Step | Requested | Subsequent independent read-back |
+|---|---|---|
+| Initial read | No write | 55.0 °C |
+| Unchanged value | 55.0 °C | 55.0 °C |
+| Decrease | 54.0 °C | 54.0 °C |
+| Restore | 55.0 °C | 55.0 °C |
+
+All setting operations reached firmware `confirmed`, followed by explicit reads.
+Final restoration was confirmed at firmware ms 81,862; independent request 903
+completed at ms 102,025 and still reported 55.0 °C. Device-reported limits were
+40–70 °C throughout. Raw CRC-valid replay verifies exactly three own `200e`
+setting telegrams, all `6126`, with integer tenths 550 / 540 / 550. No requested
+or transmitted setpoint exceeded the initial value. This validates reported
+setpoint adoption, not independent water temperature or electrical heater activity.
+
+Full-resolution source: `captures/raw/stage5-normal-write-01.jsonl`, SHA-256
+`57bd6dd92b3acb841cedf96d46a2d146513b343b63f00b706707a86898dbf02c`.
+The capture contains 483 firmware events; wire framing statuses: 56 ok, 1 noise.
+Minimal wire provenance is in [captures](captures/README.md#normal-setpoint-writes).
+Read/write sessions were closed before restoring the standard locked firmware.
+No other write family has been validated by this experiment.
+
+Transport diagnostics for the normal-setpoint experiment: ten successful own
+transactions (seven reads, three writes), zero final failures, zero CRC errors,
+zero export gaps or reported drops, and one arbitration loss recovered by the
+upstream transport. One short wire noise item is retained. The final locked OTA
+completed only after the restoration confirmation and independent read-back.
