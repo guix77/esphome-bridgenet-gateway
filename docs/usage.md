@@ -80,7 +80,10 @@ reads or reopen a previously closed write window.
 ## Typed writes
 
 Normal/reduced setpoint unchanged/decrease/restore writes and schedule-mode
-`Schedule` → `Always on` → `Schedule` have bounded hardware validation. Clock
+`Schedule` → `Always on` → `Schedule` have bounded hardware validation.
+Heating-mode `Green` → `Comfort` → `Green` also has
+[validation with continuous acquisition](../research/hardware-validation.md#heating-mode-write-validation);
+`Fast` remains untested. Clock
 correction has one validated trial; other families remain unverified. Do not run a real write without
 explicit owner authorization for that operation.
 The shipped firmware retains both capabilities, with separate read and write

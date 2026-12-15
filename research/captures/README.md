@@ -136,6 +136,21 @@ Source: `captures/raw/stage5-schedule-write-01.jsonl`, SHA-256
 `ec3b6809a87f56581f4722db4172d72f1ffd4182db2279d4ea4ad9e40373b2a5`.
 See the [hardware interpretation](../hardware-validation.md#schedule-mode-write-validation).
 
+## Heating mode writes
+
+[heating-mode-write-wire.txt](heating-mode-write-wire.txt) retains the two
+`31` → `7c` `2020/de89` writes and each first subsequent `2000/de89` verification
+transaction, with replies Comfort (`1`) then restored Green (`0`). All four are
+CRC-valid. Original escaped bytes, CRC, replies/ACKs and order are unchanged;
+identifying metadata, idle delimiters and unrelated traffic are omitted.
+Completion event sequences are 5374, 5415, 5612 and 5650. Additional independent
+reads remain in the private source; the excerpts alone do not prove exclusive
+causality or physical heating behavior.
+
+Source: `captures/raw/stage5-heating-mode-write-01.jsonl`, SHA-256
+`ebcbffb154c964ede2dd42a66719831ff7ec7349d70c85ee13a99fa7fe2ff9a2`.
+See [hardware interpretation](../hardware-validation.md#heating-mode-write-validation).
+
 ## Clock write
 
 [clock-write-wire.txt](clock-write-wire.txt) retains the single authorized
