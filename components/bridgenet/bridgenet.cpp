@@ -48,7 +48,7 @@ void Research::frame(const ebus::EBUSDecodedFrame &f, bool response) {
   const uint16_t cmd=(f.pb<<8)|f.sb;
   if(!response && f.src==0x77 && f.dst==0xfe && (cmd==0x2004 || cmd==0x2070 || cmd==0x2071)) {
     auto &state=broadcast_state_[cmd==0x2004?0:cmd==0x2070?1:2];
-    state.seen=true;state.received=millis();state.size=std::min<size_t>(sizeof(state.data),f.data_len);
+    state.seen=true;state.received=millis();state.observation=observation;state.size=std::min<size_t>(sizeof(state.data),f.data_len);
     std::copy_n(f.data,state.size,state.data);
     if(f.data_len>sizeof(state.data))state.size=0; // Preserve original frame; invalidate typed state.
   }
@@ -83,6 +83,8 @@ void Research::frame(const ebus::EBUSDecodedFrame &f, bool response) {
     have_frame_=false;
   } else { last_frame_=f; have_frame_=true; }
   enqueue(e);
+  // Publish each non-register observation before a later packet can replace it.
+  if(!response && f.src==0x77 && f.dst==0xfe && (cmd==0x2004 || cmd==0x2070 || cmd==0x2071))publish_entities();
 }
 void Research::session(int seconds) {
   if (seconds == 0) {

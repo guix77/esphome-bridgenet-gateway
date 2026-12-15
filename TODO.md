@@ -5,9 +5,9 @@ broader groups and writes beyond the validated normal/reduced setpoints and sing
 clock correction need qualification.
 Real writes and new active experiments require explicit authorization.
 
-- Qualify the remaining read-only entity states and transitions in Home Assistant,
-  including error/holiday paths and clock progression on Aquanext. Keep future control
-  entities unexposed until their write families are validated.
+- Qualify still-unobserved error and active-holiday-date paths and other untested
+  state transitions on Aquanext. Reuse the [validated read publication](research/hardware-validation.md#corrected-publication-and-standard-acquisition).
+  Keep future control entities unexposed until their write families are validated.
 - Resolve profile-specific unknowns needed for parity: current-mode decomposition,
   error-code applicability, clock/holiday time zones, missing/invalid values and
   device-reported limits. See [protocol questions](research/protocol.md#open-questions).
@@ -36,7 +36,7 @@ Real writes and new active experiments require explicit authorization.
   of esphome-aldes-usb-gateway once Aquanext parity and hardware validation permit.
 - Provide an optional developer package with YAML-configurable acquisition
   intervals (initial temperature target: 10 seconds) and research instrumentation.
-  Keep acquisition, cache freshness and future HA publication independent;
+  Keep acquisition, internal freshness and HA publication independent;
   research captures must retain full resolution. No firmware presets or dynamic
   API reconfiguration are planned for this validation stage.
 

@@ -137,6 +137,24 @@ Source: private `captures/raw/stage5-clock-write-01.jsonl`, SHA-256
 These excerpts are evidence, not instructions to transmit. See
 [hardware interpretation](../hardware-validation.md#clock-write-validation).
 
+## Corrected passive clock publication
+
+[stage6-clock-publication.jsonl](stage6-clock-publication.jsonl) selects ten
+CRC-valid `77` → `fe` `2070` frame callbacks and their ten subsequent Device clock
+native API states from private `captures/raw/stage6-reads-01.jsonl`, SHA-256
+`c088f8b684b714d44c37c5ea0322c38deeb3a1e7d0b0fd6b98d4dc76c7f929b4`.
+The initial subscription snapshot is excluded. Original software-export UTC
+timestamps, callback uptime, protocol addresses/command, payload bytes and API
+state/missing-state values are unchanged. Identifying API keys/device IDs, boot
+IDs, sequence numbers and unrelated traffic are omitted; the entity metadata name
+`Device clock` replaces its numeric API identity. These are selected payload/API
+records, not complete wire telegrams or the complete capture.
+
+The seventh clock byte is retained. Each API timestamp matches the local device
+fields converted with the configured Paris timezone, including repeated fields.
+Software timestamps do not measure electrical bus timing. Hardware interpretation
+and the observed cadence are in the [validation record](../hardware-validation.md#corrected-publication-and-standard-acquisition).
+
 ## Nimbus clock cadence (external-device evidence)
 
 [nimbus-clock-wire.txt](nimbus-clock-wire.txt) retains three consecutive original

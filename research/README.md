@@ -8,7 +8,6 @@
 
 These are evidence records, not deployment instructions. Use [docs](../docs/README.md)
 for current operation and [TODO](../TODO.md) for remaining implementation work.
-No stage 5 work is implied or started.
 
 ## Consolidation provenance
 

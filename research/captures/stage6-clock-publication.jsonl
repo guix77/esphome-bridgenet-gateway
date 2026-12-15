@@ -1,0 +1,20 @@
+{"utc": "2026-12-15T11:19:46.719059+00:00", "kind": "frame", "ms": 26605, "src": 119, "dst": 254, "pb": 32, "sb": 112, "hex": "130c0f0c021a00"}
+{"utc": "2026-12-15T11:19:46.773038+00:00", "kind": "entity_state", "name": "Device clock", "state": "2026-12-15T11:19:00Z", "missing_state": false}
+{"utc": "2026-12-15T11:20:05.743181+00:00", "kind": "frame", "ms": 45684, "src": 119, "dst": 254, "pb": 32, "sb": 112, "hex": "140c0f0c021a00"}
+{"utc": "2026-12-15T11:20:05.857547+00:00", "kind": "entity_state", "name": "Device clock", "state": "2026-12-15T11:20:00Z", "missing_state": false}
+{"utc": "2026-12-15T11:20:25.947249+00:00", "kind": "frame", "ms": 65888, "src": 119, "dst": 254, "pb": 32, "sb": 112, "hex": "140c0f0c021a00"}
+{"utc": "2026-12-15T11:20:26.055809+00:00", "kind": "entity_state", "name": "Device clock", "state": "2026-12-15T11:20:00Z", "missing_state": false}
+{"utc": "2026-12-15T11:20:45.902938+00:00", "kind": "frame", "ms": 85843, "src": 119, "dst": 254, "pb": 32, "sb": 112, "hex": "140c0f0c021a00"}
+{"utc": "2026-12-15T11:20:46.011451+00:00", "kind": "entity_state", "name": "Device clock", "state": "2026-12-15T11:20:00Z", "missing_state": false}
+{"utc": "2026-12-15T11:21:05.978966+00:00", "kind": "frame", "ms": 105920, "src": 119, "dst": 254, "pb": 32, "sb": 112, "hex": "150c0f0c021a00"}
+{"utc": "2026-12-15T11:21:06.087877+00:00", "kind": "entity_state", "name": "Device clock", "state": "2026-12-15T11:21:00Z", "missing_state": false}
+{"utc": "2026-12-15T11:21:26.054443+00:00", "kind": "frame", "ms": 125995, "src": 119, "dst": 254, "pb": 32, "sb": 112, "hex": "150c0f0c021a00"}
+{"utc": "2026-12-15T11:21:26.164135+00:00", "kind": "entity_state", "name": "Device clock", "state": "2026-12-15T11:21:00Z", "missing_state": false}
+{"utc": "2026-12-15T11:21:46.131154+00:00", "kind": "frame", "ms": 146070, "src": 119, "dst": 254, "pb": 32, "sb": 112, "hex": "150c0f0c021a00"}
+{"utc": "2026-12-15T11:21:46.240995+00:00", "kind": "entity_state", "name": "Device clock", "state": "2026-12-15T11:21:00Z", "missing_state": false}
+{"utc": "2026-12-15T11:22:06.313873+00:00", "kind": "frame", "ms": 166253, "src": 119, "dst": 254, "pb": 32, "sb": 112, "hex": "160c0f0c021a00"}
+{"utc": "2026-12-15T11:22:06.424849+00:00", "kind": "entity_state", "name": "Device clock", "state": "2026-12-15T11:22:00Z", "missing_state": false}
+{"utc": "2026-12-15T11:22:26.265503+00:00", "kind": "frame", "ms": 186203, "src": 119, "dst": 254, "pb": 32, "sb": 112, "hex": "160c0f0c021a00"}
+{"utc": "2026-12-15T11:22:26.374051+00:00", "kind": "entity_state", "name": "Device clock", "state": "2026-12-15T11:22:00Z", "missing_state": false}
+{"utc": "2026-12-15T11:22:46.351115+00:00", "kind": "frame", "ms": 206291, "src": 119, "dst": 254, "pb": 32, "sb": 112, "hex": "160c0f0c021a00"}
+{"utc": "2026-12-15T11:22:46.461101+00:00", "kind": "entity_state", "name": "Device clock", "state": "2026-12-15T11:22:00Z", "missing_state": false}

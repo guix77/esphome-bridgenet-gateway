@@ -31,9 +31,10 @@ Observed foreign traffic using our source address inhibits active sessions.
 
 ## Acquisition and authorization
 
-`listen_only: true`, `allow_active_reads: false`, `allow_writes: false`, an empty
-poll list and disabled grouping are the shipped defaults. Boot never arms a
-session. Configuring polls alone cannot transmit anything. Every new real-read
+`listen_only: true`, `allow_active_reads: false`, `allow_writes: false` and disabled
+grouping are the shipped defaults. The component defaults to an empty poll list;
+gateway.yaml declares the standard acquisition profile described below. Boot never
+arms a session. Configuring polls alone cannot transmit anything. Every new real-read
 experiment requires authorization, temporary configuration/OTA enablement and an
 explicit bounded read session; writes additionally require separate enablement,
 a write session and explicit owner authorization for the actual operation.
@@ -133,15 +134,16 @@ be delayed by outstanding transactions and explicit requests. Hourly/five-minute
 configuration does not claim a hardware observation of a whole such cycle.
 
 These are YAML settings, not firmware presets or dynamic API configuration.
-Cache `max_age` expresses whether an observation is usable, independently of
-poll frequency. Future HA publication policy will be separate from both. UART
+Cache `max_age` expresses whether an observation is usable internally, independently
+of poll frequency. HA retains the last valid published value regardless of age. UART
 and research records are never downsampled to match a future HA update interval.
 
 ## Read-only entities
 
 `bridgenet.entities` declares only the original read-only sensor/binary entities
-and gateway diagnostics. Each business entity accepts a separate `max_age`, up to
-24 hours. ESPHome metadata (`device_id`, category, disabled-by-default, etc.) is
+and gateway diagnostics. Entity values have no age-based expiration; `max_age`
+belongs to acquisition, not entity declarations. ESPHome metadata (`device_id`,
+category, disabled-by-default, etc.) is
 configured directly on the entity. No setpoint, selector, switch or synchronization
 control is exposed. Device ownership and publication cadence are documented in
 [entities](entities.md). The standard HA time component's timezone does not send

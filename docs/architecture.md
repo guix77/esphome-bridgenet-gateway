@@ -111,5 +111,29 @@ The main ESPHome device owns gateway diagnostics; the Aquanext sub-device uses
 `via` and owns the 19 original read-only business entities. publication.cpp consumes
 current cache state independently of acquisition and raw export. Three bounded
 raw-message states cover non-register error/clock/holiday observations. See the
-[entity reference](entities.md) for the single publication/freshness policy and
+[entity reference](entities.md) for publication behavior and
 for information intentionally kept internal until definitive controls exist.
+
+### Last valid publication versus operational freshness
+
+Home Assistant retains the last valid value observed in the current gateway boot.
+Age alone never clears a published measurement, enum, error, date or binary state.
+Failed reads, unavailable/sentinel values, malformed telegrams and incoherent
+composites do not replace a valid publication. Never-observed entities remain
+unknown. An explicit semantic withdrawal still applies: an observed holiday stop
+sets Holidays active to false and clears Holiday end because no end date exists.
+No observation is synthesized, extrapolated or restored from a command intent.
+
+Internal cache timestamps, availability, revision, failure status and `fresh()`
+checks remain authoritative for poll scheduling, cache reuse, fresh reported
+limits, write confirmation and future automatic decisions. A retained HA value
+does not make the internal observation fresh or usable for a decision. Entity
+declarations therefore have no expiration setting; acquisition `max_age`, read
+timeouts, retry/backoff, bounded sessions and confirmation deadlines are unchanged.
+The publisher does not initiate a bus read or change acquisition frequency.
+
+Each accepted passive `2070` observation is converted using ESPHome's parsed
+timezone and published immediately, even when its calendar fields match the
+previous broadcast. The value is the observed device timestamp, not a running
+clock. An invalid date preserves the last valid timestamp. Raw packet export
+retains its original resolution and trailing bytes independently of publication.

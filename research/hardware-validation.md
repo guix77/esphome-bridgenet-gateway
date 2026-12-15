@@ -342,6 +342,125 @@ after reboot. Private full-resolution source:
 `58cc6fc791ef8fb585efe67dc524f93d77b16b0a6fd91e3eb0bb037b62836c0b`.
 See [minimal wire provenance](captures/README.md#clock-write).
 
+### Clock publication diagnosis
+
+After the locked OTA, Home Assistant reported `Device clock` as `unknown` since
+2026-12-15 10:34:18 UTC. The gateway reboot changed its recorded boot ID, and
+the clock observation slot is RAM-only. A reboot therefore clears the previous
+clock observation. Its configured 120-second freshness limit would also expire
+an observation without a subsequent broadcast; neither condition invalidates the
+successful correction of the heater's own clock.
+
+A later 32-second passive API/log observation received 12 frame callbacks,
+including a CRC-valid `77` → `fe` `2070` with payload `330b0f0c021a00`:
+2026-12-15 11:51, Tuesday, trailing byte `00`. Despite this fresh valid clock
+frame, the native API only reported `missing_state=true`, with no subsequent
+valid clock state. HA's timestamp metadata was correct. Transport remained
+passive/idle with zero own transactions, zero UART TX events and no export gaps.
+Thus absence of a new broadcast does not explain the persistent unknown state.
+
+The publication conversion mixes libc `mktime()` with ESPHome's embedded
+`localtime_r()` override. In the pinned ESPHome version, generated configuration
+calls `time::set_global_tz()` with the parsed Europe/Paris timezone, without
+configuring libc's `TZ`. The two conversions therefore use different timezone
+state; the date round-trip fails and `local_timestamp()` returns an empty value,
+which clears the entity. Holiday-end timestamps use the same conversion.
+
+An offline host reproduction using the pinned generated ESPHome
+`time/posix_tz.cpp`, its embedded `localtime_r()` override and the generated Paris
+timezone reproduces the empty timestamp. The earlier host publication tests set
+libc `TZ` and used libc for both conversions, so they missed this mismatch. The
+same captured clock fields publish correctly under that host-only configuration.
+This isolates a publication defect rather than failed heater clock adoption.
+No firmware fix or OTA was applied during this investigation. Correction must
+use the parsed ESPHome timezone consistently and preserve DST gap/ambiguity checks.
+
+Private source: `captures/raw/clock-publication-passive-01.jsonl`, SHA-256
+`9195c2c05fd02fde3864e77c8b43767e93c9bf0f4fcc7dd85649e5d92b240bc0`;
+detailed API metadata and analysis remain in
+`.esphome/clock-publication-passive-analysis.json`.
+No session was armed and no bus query or write was sent.
+
+### Corrected publication and standard acquisition
+
+The owner prioritized completion of read-only publication before further writes.
+The integrated firmware fixes timestamp conversion using ESPHome's parsed
+timezone for both candidate offsets and round-trip calendar validation. Tests
+linking the pinned embedded timezone implementation cover winter/summer offsets,
+DST gaps and repeated hours, invalid dates and the observed seven-byte clock
+payloads, with libc left in UTC. These are software checks, not hardware evidence
+for unobserved active holiday dates.
+
+HA publication now retains the last valid value independently of operational
+freshness, including after invalid observations or read failures. Each valid
+passive clock observation publishes immediately, including repeated timestamps.
+Readable mode labels are applied only at publication; entity identities are
+unchanged. See the [architecture rule](../docs/architecture.md#last-valid-publication-versus-operational-freshness).
+
+One bounded hardware session reused the exact standard YAML acquisition profile
+and 150-second active observation from stage 5. Poll tuples, intervals, passive
+preference, five-second minimum spacing, queue policy and disabled grouping were
+unchanged. Only read capability was temporarily enabled; writes remained locked
+and no write session was opened. Passive boot was observed for 32 seconds before
+arming a 180-second read session, explicitly closed after the observation and
+transport drain. This was a publication check of the existing profile, not a
+discovery or grouping experiment.
+
+All 22 allowlisted registers were acquired. Fourteen temperature API values
+matched their cached signed-tenths values within float precision. The API retained
+the same 19 business and ten gateway entity identities. Sixteen business states
+were populated: the fourteen temperatures, the readable current mode and the
+clock. Error, holiday-active and holiday-end data were not observed in that window.
+
+All 25 own transactions succeeded: 19 `2000` and six `2001` reads, with no other
+own command, write intent or write-session event. Replay retained 98 complete
+CRC-valid telegrams; firmware reported zero transaction failures, CRC errors,
+arbitration losses, dropped events or export gaps. The final transport state was
+passive, idle and not wedged. Cache entries older than acquisition `max_age`
+remained marked stale internally while valid temperature publications remained
+available. Acquisition startup timing remains qualified by the existing stage 5
+record; this trial does not change or guarantee all nominal intervals.
+
+Ten passive `77` → `fe` `2070` broadcasts each produced a matching UTC native API
+timestamp, including repeated clock fields. The initial subscription snapshot is
+excluded. Observed inter-arrival times were 19.079–20.204 seconds (median 20.075)
+over roughly three minutes. This establishes that cadence for this installation
+and window after the clock correction, not a universal or boot-time guarantee.
+The former 120-second entity expiration would span about six observed periods,
+but it is removed under the last-valid-publication rule; no acquisition or
+automatic-decision freshness threshold is inferred from this short observation.
+
+Private source: `captures/raw/stage6-reads-01.jsonl`, SHA-256
+`c088f8b684b714d44c37c5ea0322c38deeb3a1e7d0b0fd6b98d4dc76c7f929b4`.
+See [clock publication excerpts](captures/README.md#corrected-passive-clock-publication).
+The default locked source configuration was restored after the session.
+
+A later passive subscription on the same gateway boot found all 14 temperature
+API values still matching their last valid cached samples. Thirteen samples were
+about 4.36–4.38 hours old; the passive current target remained recently observed.
+All 22 acquisition-profile cache entries were stale at the diagnostic 60-second
+threshold, while their published values remained available. The own transaction
+count was still 25, with passive/idle transport and no new UART TX. This was an
+observation of naturally elapsed time, not an additional acquisition session or
+an endurance prerequisite. Source: private
+`captures/raw/stage6-retained-passive-01.jsonl`, SHA-256
+`2cfdf2cca1483f595347111f099bca84ba8f36d7636549cee2d84215c0a75ab2`.
+The native API now reported Holidays active false with Holiday end missing; the
+triggering holiday frame was outside the retained windows, so no additional
+holiday payload fixture or active-date hardware validation is claimed.
+
+The owner manually confirmed all 14 temperature/thermal-parameter entities as
+available and coherent, the readable `Off` mode, the correct Device clock changing
+each minute, and Holidays active `Off`. Error code and Holiday end remained
+unknown. Repeated clock broadcasts can publish the same minute timestamp; the
+owner's minute-level display observation is consistent with the raw/API record.
+No complete hardware qualification of the unobserved error or active-holiday-date
+paths is claimed. The final encrypted OTA restored both default configuration
+locks after these owner checks. A minimal post-OTA API check verified the expected
+device, passive/idle transport and zero active transactions on the new boot.
+No acquisition session was reopened. Gateway reboot clears the RAM-only observed
+values; subsequent passive observations repopulate them normally.
+
 ## Read-only native API publication (stage 6)
 
 The read-only publisher was deployed with the existing default read/write locks,

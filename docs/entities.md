@@ -22,7 +22,7 @@ until the definitive command entities are authorized and write-validated.
 | Installer P4/P5/P7/P8/P9 | Existing `2000` cache entries | °C, temperature, one decimal, no measurement statistics; diagnostic, disabled by default |
 | Current heating mode | Coherent `2010` composite `d69a`/`c29a` | Text on change; preserve the reference layout, no independent subregister interpretation |
 | Error code | Passive `2004` | Raw decimal code and inherited label when known; diagnostic |
-| Device clock | Passive `2070`, VTM + HDA | Timestamp on change; diagnostic; unknown until a valid observation |
+| Device clock | Passive `2070`, VTM + HDA | Timestamp on each valid broadcast; diagnostic; unknown until a valid observation |
 | Holiday end / active | Passive `2071` | Timestamp and binary state on change; end is unknown while inactive |
 
 Outdoor temperature is diagnostic. The four refrigerant and five installer
@@ -34,6 +34,32 @@ and device-specific applicability do not establish Aquanext hardware validation.
 
 All names are English, with stable semantic keys. Native ESPHome identity is not
 the old MQTT unique ID: automatic history/entity-ID migration is not assumed.
+
+## Enumerated state labels
+
+Publish readable English labels for enumerated Home Assistant states and future
+select options. Keep protocol values and machine keys in firmware logic; convert
+between them and labels only at the entity boundary. Entity IDs and unique IDs
+are independent of these labels and must remain unchanged.
+
+| Current heating mode key (internal) | Published state |
+|---|---|
+| `off` | Off |
+| `heat_pump` | Heat pump |
+| `heat_pump_and_element_1` | Heat pump + element 1 |
+| `heat_pump_and_elements_1_2` | Heat pump + elements 1 & 2 |
+
+Apply the same convention when definitive controls are introduced: heating-mode
+options use `Green`, `Comfort`, `Fast`; schedule-mode options use `Schedule`,
+`Always on`. Their existing protocol values remain unchanged. No provisional
+select entities are exposed. Binary entities retain native boolean states;
+error codes retain their numeric value and original English reference labels.
+Missing or invalid enum values do not receive a label or replace an earlier valid
+state; an entity with no valid observation remains unknown.
+
+Changing a published text state can affect automations that compare its literal
+value. Existing current-heating-mode comparisons must use the published labels
+after the firmware update that introduces these labels.
 
 ## Gateway diagnostics
 
@@ -58,20 +84,26 @@ Initial/recovered valid states publish immediately; subsequent temperature value
 are spaced by 60 seconds. Discrete states are compared with the last published
 state and sent only on initial validity, value change or validity change.
 
-`max_age` is configurable per entity, independent of acquisition intervals.
-Defaults are 180 s for temperatures, two hours for installer parameters/error,
-120 s for mode/clock and ten minutes for holidays. These are explicit presentation
-freshness policies, not newly measured broadcast periods. Expiration is checked
-without needing a new packet. Never-observed, unavailable, invalid and expired
-values are sent as missing state through the native API, not as zero or `off`.
-Malformed register lists cannot refresh an earlier valid observation; it remains
-subject to its original age limit. Last raw observations remain in the cache.
+HA retains the last valid value for every entity in the current gateway boot.
+Age, read failure, unavailable values or malformed observations do not clear a
+valid publication. Never-observed entities remain unknown. A received holiday
+stop explicitly sets Holidays active to false and clears Holiday end; this is a
+semantic withdrawal, not expiration. Values are not persisted across gateway
+reboots. There is no per-entity `max_age` setting.
 
-Local device dates use the configured timezone (`Europe/Paris` in gateway.yaml),
+Internal freshness remains separate: acquisition `max_age`, cache timestamps,
+reported-limit age and write-confirmation deadlines still govern whether an
+observation can be used internally. Displaying an old value does not refresh it.
+See the [architecture rule](architecture.md#last-valid-publication-versus-operational-freshness).
+
+Local device dates use ESPHome's parsed timezone (`Europe/Paris` in gateway.yaml),
 including the offset applicable to the observed date. Invalid calendar values,
-nonexistent spring hours and ambiguous autumn hours remain unknown rather than
-receiving today's offset. No date or heater clock value is invented from the host
-clock. Gateway connectivity alone does not establish equipment data freshness.
+nonexistent spring hours and ambiguous autumn hours do not replace the last valid
+timestamp. No date or heater clock value is invented from the host clock.
+Each valid passive `2070` observation publishes Device clock immediately,
+including repeated timestamps; extra bytes remain in raw evidence. The observed
+clock timestamp is retained, not advanced artificially. Gateway connectivity
+alone does not establish equipment data freshness.
 
 The publication layer in publication.cpp reads the existing register cache and
 three bounded shared raw-message slots (`2004`, `2070`, `2071`). It never parses

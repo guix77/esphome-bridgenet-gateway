@@ -69,11 +69,23 @@ def verify():
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action',choices=['config','build','clean','verify','test','ota','logs'])
+    p.add_argument('action',choices=['config','build','clean','verify','test','test-timezone','ota','logs'])
     p.add_argument('--host',help='Explicit LAN IP for OTA and API logs')
     args=p.parse_args();os.chdir(ROOT)
     os.environ.setdefault("UV_CACHE_DIR", str(ROOT/".cache/uv"))
     if args.action=='verify': verify();return
+    if args.action=='test-timezone':
+        source=BUILD/'src'
+        timezone=source/'esphome/components/time/posix_tz.cpp'
+        if not timezone.exists(): raise RuntimeError('pinned ESPHome timezone source missing; run tools/dev.py build first')
+        binary=ROOT/'.esphome/timezone-tests'
+        subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-Werror','-DUSE_SENSOR=',
+                        '-DUSE_TIME_TIMEZONE=','-DBRIDGENET_REAL_TIMEZONE','-Itests/stubs',
+                        '-Icomponents/bridgenet',f'-I{source}','tests/test_publication.cpp',
+                        'components/bridgenet/bridgenet.cpp','components/bridgenet/publication.cpp',
+                        str(timezone),'-o',str(binary)],check=True)
+        subprocess.run([str(binary)],check=True)
+        print('Publication with pinned ESPHome embedded timezone implementation: passed');return
     if args.action=='test':
         subprocess.run(['uv','run','--locked','pytest','-q'],check=True)
         binary=ROOT/'.esphome/core-tests';binary.parent.mkdir(exist_ok=True)

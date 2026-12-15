@@ -25,21 +25,15 @@ GATEWAY_SENSORS = ["crc_errors", "arbitration_losses", "failed_transactions", "c
 GATEWAY_BINARY = ["passive", "transport_wedged", "address_conflict"]
 
 
-def freshness(value):
-    value = cv.positive_time_period_milliseconds(value)
-    cv.int_range(min=1, max=86400000)(value.total_milliseconds)
-    return value
-
-
 ENTITY_SCHEMA = {}
 for index, key in enumerate(TEMPERATURES):
     schema = sensor.sensor_schema(unit_of_measurement="°C", accuracy_decimals=1,
                                   device_class="temperature", state_class="measurement" if index < 9 else "")
-    ENTITY_SCHEMA[cv.Optional(key)] = schema.extend({cv.Optional("max_age", default="2h" if index >= 9 else "180s"): freshness})
+    ENTITY_SCHEMA[cv.Optional(key)] = schema
 for index, key in enumerate(TEXTS):
     schema = text_sensor.text_sensor_schema(device_class="timestamp" if index >= 2 else "")
-    ENTITY_SCHEMA[cv.Optional(key)] = schema.extend({cv.Optional("max_age", default="2h" if index==1 else "120s" if index<3 else "10min"): freshness})
-ENTITY_SCHEMA[cv.Optional("holidays_active")] = binary_sensor.binary_sensor_schema().extend({cv.Optional("max_age", default="10min"): freshness})
+    ENTITY_SCHEMA[cv.Optional(key)] = schema
+ENTITY_SCHEMA[cv.Optional("holidays_active")] = binary_sensor.binary_sensor_schema()
 for index,key in enumerate(GATEWAY_SENSORS):
     ENTITY_SCHEMA[cv.Optional(key)] = sensor.sensor_schema(accuracy_decimals=0,
         unit_of_measurement="B" if index>=4 else "", device_class="data_size" if index>=4 else "",
@@ -109,16 +103,16 @@ async def to_code(config):
         if key in config["entities"]:
             entry=config["entities"][key]
             entity=await sensor.new_sensor(entry)
-            cg.add(var.set_temperature(index,entity,entry["max_age"].total_milliseconds))
+            cg.add(var.set_temperature(index,entity))
     for index,key in enumerate(TEXTS):
         if key in config["entities"]:
             entry=config["entities"][key]
             entity=await text_sensor.new_text_sensor(entry)
-            cg.add(var.set_business_text(index,entity,entry["max_age"].total_milliseconds))
+            cg.add(var.set_business_text(index,entity))
     if "holidays_active" in config["entities"]:
         entry=config["entities"]["holidays_active"]
         entity=await binary_sensor.new_binary_sensor(entry)
-        cg.add(var.set_holidays(entity,entry["max_age"].total_milliseconds))
+        cg.add(var.set_holidays(entity))
     for index,key in enumerate(GATEWAY_SENSORS):
         if key in config["entities"]:
             entity=await sensor.new_sensor(config["entities"][key])

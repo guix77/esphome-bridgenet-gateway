@@ -41,9 +41,9 @@ class Research : public Component {
     if(!acquisition_.add_poll(dst,cmd,reg,interval,max_age,timeout,retries,prefer))config_valid_=false;
   }
 #ifdef USE_SENSOR
-  void set_temperature(unsigned index,sensor::Sensor *entity,uint32_t age) {temperatures_[index]=entity;temperature_age_[index]=age;}
-  void set_business_text(unsigned index,text_sensor::TextSensor *entity,uint32_t age) {business_text_[index]=entity;text_age_[index]=age;}
-  void set_holidays(binary_sensor::BinarySensor *entity,uint32_t age) {holidays_=entity;holiday_age_=age;}
+  void set_temperature(unsigned index,sensor::Sensor *entity) {temperatures_[index]=entity;}
+  void set_business_text(unsigned index,text_sensor::TextSensor *entity) {business_text_[index]=entity;}
+  void set_holidays(binary_sensor::BinarySensor *entity) {holidays_=entity;}
   void set_gateway_sensor(unsigned index,sensor::Sensor *entity) {gateway_sensors_[index]=entity;}
   void set_gateway_binary(unsigned index,binary_sensor::BinarySensor *entity) {gateway_binary_[index]=entity;}
 #endif
@@ -79,11 +79,11 @@ class Research : public Component {
   BroadcastState broadcast_state_[3]{}; // 2004 error, 2070 clock, 2071 holidays.
 #ifdef USE_SENSOR
   sensor::Sensor *temperatures_[14]{};
-  uint32_t temperature_age_[14]{},temperature_published_[14]{};
+  uint32_t temperature_published_[14]{};
   text_sensor::TextSensor *business_text_[4]{}; // mode, raw error, clock, holiday end.
-  uint32_t text_age_[4]{};
+  uint32_t clock_published_observation_{};
   binary_sensor::BinarySensor *holidays_{};
-  uint32_t holiday_age_{},gateway_published_{};
+  uint32_t gateway_published_{};
   bool gateway_seen_{};
   sensor::Sensor *gateway_sensors_[7]{};
   binary_sensor::BinarySensor *gateway_binary_[3]{};

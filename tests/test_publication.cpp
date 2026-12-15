@@ -12,17 +12,38 @@ ebus::EBUSDecodedFrame frame(uint8_t command,std::initializer_list<uint8_t> byte
  std::copy(bytes.begin(),bytes.end(),f.data);return f;
 }
 int main() {
+#ifdef BRIDGENET_REAL_TIMEZONE
+ // Match embedded setup: libc stays in UTC, ESPHome owns the Paris timezone.
+ setenv("TZ","UTC0",1);tzset();
+ time::ParsedTimezone tz{};tz.std_offset_seconds=-3600;tz.dst_offset_seconds=-7200;
+ tz.dst_start.time_seconds=7200;tz.dst_start.type=time::DSTRuleType::MONTH_WEEK_DAY;
+ tz.dst_start.month=3;tz.dst_start.week=5;
+ tz.dst_end.time_seconds=10800;tz.dst_end.type=time::DSTRuleType::MONTH_WEEK_DAY;
+ tz.dst_end.month=10;tz.dst_end.week=5;
+ time::set_global_tz(tz);
+#else
  setenv("TZ","CET-1CEST,M3.5.0,M10.5.0/3",1);tzset();
+#endif
  assert(bridgenet::local_timestamp(2026,12,15,12,34)=="2026-12-15T11:34:00Z");
  assert(bridgenet::local_timestamp(2026,7,15,12,34)=="2026-07-15T10:34:00Z");
  assert(bridgenet::local_timestamp(2026,10,25,2,30).empty()); // ambiguous autumn hour
  assert(bridgenet::local_timestamp(2026,3,29,2,30).empty()); // nonexistent spring hour
+ assert(bridgenet::local_timestamp(2026,3,29,1,30)=="2026-03-29T00:30:00Z");
+ assert(bridgenet::local_timestamp(2026,3,29,3,30)=="2026-03-29T01:30:00Z");
+ assert(bridgenet::local_timestamp(2026,10,25,1,30)=="2026-10-24T23:30:00Z");
+ assert(bridgenet::local_timestamp(2026,10,25,3,30)=="2026-10-25T02:30:00Z");
+ assert(bridgenet::local_timestamp(2028,2,29,12,0)=="2028-02-29T11:00:00Z");
  assert(bridgenet::local_timestamp(2026,2,30,12,0).empty());
+#ifdef BRIDGENET_REAL_TIMEZONE
+ time::set_global_tz(time::ParsedTimezone{});
+ assert(bridgenet::local_timestamp(2026,12,15,11,33)=="2026-12-15T11:33:00Z");
+ time::set_global_tz(tz);
+#endif
  test_now=100;ebus::EBUSHub h;View r;r.set_hub(&h);r.setup();
  sensor::Sensor target; text_sensor::TextSensor mode,error,clock,end;binary_sensor::BinarySensor holiday;
- r.set_temperature(3,&target,180000);r.set_business_text(0,&mode,120000);
- r.set_business_text(1,&error,7200000);r.set_business_text(2,&clock,120000);
- r.set_business_text(3,&end,600000);r.set_holidays(&holiday,600000);
+ r.set_temperature(3,&target);r.set_business_text(0,&mode);
+ r.set_business_text(1,&error);r.set_business_text(2,&clock);
+ r.set_business_text(3,&end);r.set_holidays(&holiday);
  r.publish();assert(!target.has_state() && !holiday.has_state() && !clock.has_state());assert(h.sends==0);
  h.on_frame(frame(0x10,{0x61,0x47,0x26,2,0}));r.publish();assert(target.state==55 && target.publishes==1);
  test_now=101;h.on_frame(frame(0x10,{0x61,0x47,0x30,2,0}));r.publish();
@@ -30,20 +51,47 @@ int main() {
  assert(r.engine().cache.get(0x77,0x6147)->raw[0]==0x30);
  test_now=60100;r.publish();assert(target.state==56 && target.publishes==2);
  h.on_frame(frame(0x10,{0xd6,0x9a,1,0,0xc2,0x9a,2,0}));r.publish();
- assert(mode.state=="heat_pump_and_element_1");auto count=mode.publishes;
+ assert(mode.state=="Heat pump + element 1");auto count=mode.publishes;
  r.publish();assert(mode.publishes==count);
+ const char *labels[]={"Off","Heat pump","Heat pump + element 1","Heat pump + elements 1 & 2"};
+ const char *keys[]={"off","heat_pump","heat_pump_and_element_1","heat_pump_and_elements_1_2"};
+ for(uint8_t value=0;value<4;value++) {
+  h.on_frame(frame(0x10,{0xd6,0x9a,1,0,0xc2,0x9a,value,0}));r.publish();
+  assert(mode.state==labels[value]);
+  assert(std::string(bridgenet::CURRENT_HEATING_MODES[value].key)==keys[value]);
+  assert(r.engine().cache.get(0x77,0xc29a)->raw[0]==value);
+ }
+ h.on_frame(frame(0x10,{0xd6,0x9a,1,0,0xc2,0x9a,4,0}));r.publish();assert(mode.state==labels[3]);
  // Different frames can have the same software millisecond: never combine them.
- h.on_frame(frame(0x10,{0xd6,0x9a,1,0}));r.publish();assert(!mode.has_state());
- h.on_frame(frame(0x10,{0xc2,0x9a,2,0}));r.publish();assert(!mode.has_state());
+ h.on_frame(frame(0x10,{0xd6,0x9a,1,0}));r.publish();assert(mode.state==labels[3]);
+ h.on_frame(frame(0x10,{0xc2,0x9a,2,0}));r.publish();assert(mode.state==labels[3]);
  h.on_frame(frame(0x10,{0xd6,0x9a,1,0,0xc2,0x9a,2,0}));r.publish();assert(mode.has_state());
  h.on_frame(frame(0x04,{121,1,0}));r.publish();assert(error.state.find("121:")==0);
- h.on_frame(frame(0x04,{255,1,0}));r.publish();assert(!error.has_state()); // UCH replacement
+ const auto last_error=error.state;
+ h.on_frame(frame(0x04,{255,1,0}));r.publish();assert(error.state==last_error); // UCH replacement retains last valid state
  h.on_frame(frame(0x04,{254,1,0}));r.publish();assert(error.state=="254");
  h.on_frame(frame(0x70,{34,12,15,12,2,26,0x11}));r.publish();assert(clock.state=="2026-12-15T11:34:00Z");
- h.on_frame(frame(0x71,{3,0,12,20,12,26,1}));r.publish();assert(holiday.state && end.has_state());
+ for(uint8_t extra : {0x0c,0x00}) {
+  const auto published=clock.publishes;
+  h.on_frame(frame(0x70,{0x21,0x0b,0x0f,0x0c,0x02,0x1a,extra}));
+  assert(clock.state=="2026-12-15T10:33:00Z" && clock.publishes==published+1);
+  r.publish();assert(clock.publishes==published+1);
+ }
+ h.on_frame(frame(0x71,{3,0,12,20,12,26,1}));r.publish();
+ assert(holiday.state && end.state=="2026-12-20T11:00:00Z");
  h.on_frame(frame(0x71,{0,255,255,255,255,255,255}));r.publish();assert(!holiday.state && !end.has_state());
- test_now+=180001;r.publish();assert(!target.has_state() && !mode.has_state() && !clock.has_state());
- // The cache keeps the last raw value; stale data cannot become fresh by publication.
+ // Neither age nor failed/invalid observations erase the last valid publication.
+ test_now+=180001;r.publish();assert(target.has_state() && mode.has_state() && clock.has_state());
+ assert(!r.engine().cache.get(0x77,0x6147)->fresh(test_now,180000));
+ assert(clock.state=="2026-12-15T10:33:00Z");
+ h.on_frame(frame(0x70,{0,12,30,2,1,26}));r.publish();assert(clock.state=="2026-12-15T10:33:00Z");
+ h.on_frame(frame(0x10,{0x61,0x47,0,0x80,0}));r.publish();assert(target.state==56);
+ assert(!r.engine().cache.get(0x77,0x6147)->available);
  assert(r.engine().cache.get(0x77,0x6147)->raw[0]==0x30);
- test_now+=600001;r.publish();assert(!holiday.has_state());assert(h.sends==0 && h.passive);
+ h.on_frame(frame(0x71,{3,0,12,20,12,26,1}));r.publish();
+ h.on_frame(frame(0x71,{255,255,255,255,255,255,255}));r.publish();
+ test_now+=86400001;r.publish();
+ assert(holiday.has_state() && holiday.state && end.state=="2026-12-20T11:00:00Z");
+ assert(target.has_state() && mode.has_state() && error.has_state() && clock.has_state());
+ assert(h.sends==0 && h.passive);
 }

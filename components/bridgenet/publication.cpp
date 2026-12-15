@@ -10,7 +10,7 @@
 #endif
 namespace esphome::bridgenet {
 // EntityBase clears local state, then native API publishes missing_state=true.
-// No synthetic false, empty date or retained stale value is substituted.
+// Used only for an explicit withdrawal, such as a confirmed holiday stop.
 template<typename T> void clear_entity(T *entity) {
   if(!entity || !entity->has_state())return;
   entity->set_has_state(false);
@@ -24,12 +24,12 @@ template<typename T> void clear_entity(T *entity) {
 }
 void text_value(text_sensor::TextSensor *entity,const std::string &value) {
   if(!entity)return;
-  if(value.empty()){clear_entity(entity);return;}
+  if(value.empty())return; // Preserve the last valid publication.
   if(!entity->has_state() || entity->state!=value)entity->publish_state(value);
 }
 void binary_value(binary_sensor::BinarySensor *entity,bool valid,bool value) {
   if(!entity)return;
-  if(!valid){clear_entity(entity);return;}
+  if(!valid)return;
   if(!entity->has_state() || entity->state!=value)entity->publish_state(value);
 }
 void Research::publish_entities() {
@@ -38,7 +38,8 @@ void Research::publish_entities() {
     auto *entity=temperatures_[i];if(!entity)continue;
     const uint16_t id=TEMPERATURE_IDS[i];
     auto *state=acquisition_.cache.get(broadcast_owner(id),id);
-    if(!state || !state->fresh(now,temperature_age_[i]) || state->width!=2){clear_entity(entity);continue;}
+    // Raw values remain the last valid samples even if a later read is unavailable.
+    if(!state || !state->seen || state->width!=2)continue;
     if(!entity->has_state() || elapsed(now,temperature_published_[i],60000)) {
       entity->publish_state(int16_t(state->raw[0]|(state->raw[1]<<8))/10.0f);
       temperature_published_[i]=now;
@@ -46,30 +47,33 @@ void Research::publish_entities() {
   }
   auto *on=acquisition_.cache.get(0x77,0xd69a),*mode=acquisition_.cache.get(0x77,0xc29a);
   std::string mode_value;
-  if(on && mode && on->fresh(now,text_age_[0]) && mode->fresh(now,text_age_[0]) &&
+  if(on && mode && on->seen && mode->seen && on->available && mode->available &&
      on->observation==mode->observation && on->observation!=0 && mode->raw[0]<=3) {
-    constexpr const char *names[]={"off","heat_pump","heat_pump_and_element_1","heat_pump_and_elements_1_2"};
-    mode_value=names[mode->raw[0]];
+    mode_value=CURRENT_HEATING_MODES[mode->raw[0]].label;
   }
   text_value(business_text_[0],mode_value);
   const auto &error=broadcast_state_[0];
   std::string error_value;
-  if(error.fresh(now,text_age_[1]) && error.size>=1 && error.data[0]!=0xff) {
+  if(error.seen && error.size>=1 && error.data[0]!=0xff) {
     char raw[16];std::snprintf(raw,sizeof(raw),"%u",error.data[0]);error_value=raw;
     if(const auto *label=legacy_error_label(error.data[0]))error_value+=std::string(": ")+label;
   }
   text_value(business_text_[1],error_value);
   const auto &clock=broadcast_state_[1];std::string clock_value;
-  if(clock.fresh(now,text_age_[2]) && clock.size>=6 && clock.data[4]>=1 && clock.data[4]<=7)
+  if(clock.seen && clock.size>=6 && clock.data[4]>=1 && clock.data[4]<=7)
     clock_value=local_timestamp(2000+clock.data[5],clock.data[3],clock.data[2],clock.data[1],clock.data[0]);
-  text_value(business_text_[2],clock_value);
+  if(business_text_[2] && !clock_value.empty() && clock.observation!=clock_published_observation_) {
+    business_text_[2]->publish_state(clock_value);
+    clock_published_observation_=clock.observation;
+  }
   const auto &holiday=broadcast_state_[2];
-  const bool holiday_valid=holiday.fresh(now,holiday_age_) && holiday.size==7 && holiday.data[0]!=255;
+  const bool holiday_valid=holiday.seen && holiday.size==7 && (holiday.data[0]==0 || holiday.data[0]==3);
   binary_value(holidays_,holiday_valid,holiday_valid && holiday.data[0]==3);
   std::string end;
-  if(holiday.fresh(now,text_age_[3]) && holiday.size==7 && holiday.data[0]==3)
+  if(holiday_valid && holiday.data[0]==3)
     end=local_timestamp(2000+holiday.data[5],holiday.data[4],holiday.data[3],holiday.data[2],holiday.data[1]);
   text_value(business_text_[3],end);
+  if(holiday_valid && holiday.data[0]==0)clear_entity(business_text_[3]);
   binary_value(gateway_binary_[0],true,hub_->is_listen_only());
   binary_value(gateway_binary_[1],true,wedged_);
   binary_value(gateway_binary_[2],true,conflict_);
