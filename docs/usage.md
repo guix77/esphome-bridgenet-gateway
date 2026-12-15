@@ -92,6 +92,8 @@ while activation confirmation remains unqualified. Preheat `0c88` has
 [OFF/ON/OFF validation](../research/hardware-validation.md#preheat-write-validation).
 Antibacterial enablement `0b20` has
 [ON/OFF/ON validation](../research/hardware-validation.md#antibacterial-enablement-write-validation).
+Holidays `2071` have [IHM activation/stop validation](../research/hardware-validation.md#holiday-write-validation);
+return-date adoption and automatic confirmation remain unqualified.
 Other families remain unverified.
 Do not run a real write without
 explicit owner authorization for that operation.

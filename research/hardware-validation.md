@@ -396,6 +396,17 @@ read reported 65 °C with limits of 60–70 °C; writes to 64 °C and restoratio
 65 °C reached firmware `confirmed` through read-back. The final setting is 65 °C.
 The setting was not found in the heater IHM menus, so no IHM confirmation is claimed.
 
+## Holiday write validation
+
+Holidays `2071` were initially inactive by the gateway entity and owner IHM
+confirmation. Exactly two commands were sent: activation until 2026-12-16 11:00
+in device-local time (`03 00 0b 10 0c 1a 00`), then Stop Holidays
+(`00 ff ff ff ff ff ff`). The owner confirmed ON after activation and OFF after
+Stop Holidays, restoring the initial state. The return date was not consultable
+on the IHM after setting, so its adoption was not independently verified.
+Both operations ended firmware `unconfirmed`, as automatic confirmation is not
+implemented. The write window was closed and continuous acquisition remained active.
+
 ## Clock write validation
 
 The owner reported an active programmed heating window and authorized exactly one
