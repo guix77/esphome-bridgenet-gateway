@@ -8,7 +8,7 @@
 - Bus reconnecté par l’utilisateur ; étape 2 passive validée sur une capture courte, voir docs/stage2.md.
 - Étape 3 validée le 15 décembre : 2000/7c/6313 et 2001/fe/6126, voir docs/stage3.md.
 - Étape 3 finalisée : `allow_active_reads: false` par défaut ; aucune session ne peut s’armer.
-- Ne pas commencer l’étape 4 sans nouvelle instruction utilisateur.
+- Do not start stage 5 without a new user instruction.
 - USB ensuite réservé à la récupération. Mises à jour ordinaires par CLI ESPHome Docker/OTA.
 - Valeurs par défaut à conserver pour les futures installations : `name: bridgenet-gateway`,
   `name_add_mac_suffix: true`, `friendly_name: BridgeNet Gateway`. Le hostname effectif inclut le suffixe MAC.
@@ -35,3 +35,9 @@
 - Toute nouvelle lecture nécessite une autorisation, une activation temporaire en configuration/OTA et une session bornée.
 - Capture courte uniquement pour valider ; aucune endurance 30 min/24 h préalable.
 - Distinguer lectures logicielles du pad TX et mesures électriques physiques.
+- All new repository content must be in English: code, comments, documentation,
+  tests, logs, CLI text and commit messages. Existing files will be harmonized in
+  a dedicated commit after stage 4 validation. User-facing conversation stays French.
+- Stage 4 generic decoding is validated by historical replay and passive OTA on
+  15 December 2026; see docs/stage4.md for coverage and capture-boundary limits.
+  Active reads remain locked. No HA entity migration or new register research yet.

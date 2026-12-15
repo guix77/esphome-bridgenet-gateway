@@ -42,8 +42,18 @@ def test_nimbus_reference_capture():
 def test_reboot_resets_replay_and_eof_reports_fragment():
     r=Replay()
     r.feed({'kind':'uart','status':'rx','boot':1,'hex':'aa77fe200e'})
-    # New boot must discard the preceding partial frame.
-    assert not r.feed({'kind':'uart','status':'rx','boot':2,'hex':'010203aa'})
+    # New boot reports the preceding partial frame and resets synchronization.
+    assert r.feed({'kind':'uart','status':'rx','boot':2,'hex':'010203aa'})[0].status == 'fragment'
     r.feed({'kind':'uart','status':'rx','boot':2,'hex':'77fe200e'})
     assert r.finish()[0].status=='fragment'
     assert r.finish()==[]
+
+
+def test_boundaries_report_pending_bytes_as_fragments():
+    for kind in ('gap', 'disconnect', 'connect', 'boot'):
+        replay = Replay()
+        replay.feed({'kind':'uart', 'status':'rx', 'hex':'aa77fe2010'})
+        fragments = replay.feed({'kind':kind})
+        assert len(fragments) == 1 and fragments[0].status == 'fragment'
+        assert fragments[0].raw == '77fe2010'
+        assert not replay.buffer and not replay.synchronized

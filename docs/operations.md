@@ -116,3 +116,15 @@ esptool --chip esp32c6 --port /dev/cu.usbmodem101 verify-flash 0x0 backups/ebusd
 Pas d'effacement préalable, pas de modification des eFuses. Le dump complet restaure
 les partitions et la configuration d'origine. Vérifier le boot avant rebranchement au bus.
 Cette procédure est documentée ; elle n'a pas été exécutée dans ce projet.
+
+## Stage 4 decoding and replay
+
+The capture format remains JSONL v1. New logical frame records include structural
+register decoding and synchronous request context. `replay` adds register summaries;
+`diff.same_registers` compares those summaries independently of frame grouping.
+Pending UART bytes at capture boundaries are reported as fragments and never
+promoted to valid register observations. See [stage 4](stage4.md) for the compact
+entry schema, supported commands, provenance and validation limits.
+
+These offline additions do not change live-read policy. Keep active reads locked
+by default; stage 5 and any new active experiments require a new user instruction.

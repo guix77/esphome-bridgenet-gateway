@@ -6,6 +6,8 @@ import uuid
 from collections import Counter
 from pathlib import Path
 from .capture import CaptureWriter, Replay
+from .payload import decode_telegram
+from .aquanext import interpret
 
 
 def parser():
@@ -30,13 +32,23 @@ def parser():
 
 def summary(path):
     replay = Replay(); states = Counter(); values = Counter()
+    registers = Counter(); payloads = Counter()
     for line in path.read_text().splitlines():
         record = json.loads(line)
         for tg in replay.feed(record):
             states[tg.status] += 1
+            decoded = decode_telegram(tg)
+            payloads[decoded['status']] += 1
+            for r in decoded['registers']:
+                if r['request']: continue
+                registers[(r['device'], r['id'], r['raw'], r['flag'], r['limits'], r['available'], decoded['status'], tg.pbsb)] += 1
             values[(tg.src,tg.dst,tg.pbsb,tg.data.hex(), None if tg.reply is None else tg.reply.hex())] += 1
     for tg in replay.finish(): states[tg.status] += 1
-    return {"statuses":dict(states), "telegrams":[{"key":list(k),"count":v} for k,v in sorted(values.items(), key=lambda item:str(item[0]))]}
+    return {"statuses":dict(states), "payload_statuses":dict(payloads),
+            "registers":[{"device":k[0], "id":f"{k[1]:04x}", "raw":k[2], "flag":k[3],
+                          "limits":k[4], "available":k[5], "status":k[6], "command":k[7], "count":v,
+                          "aquanext":interpret(k[0], int(k[7],16), k[1], bytes.fromhex(k[2])) if k[6]=='ok' else None}
+                         for k,v in sorted(registers.items(), key=lambda item:str(item[0]))], "telegrams":[{"key":list(k),"count":v} for k,v in sorted(values.items(), key=lambda item:str(item[0]))]}
 
 
 async def live(args):
@@ -113,7 +125,7 @@ def main():
         if args.operation == "replay": print(json.dumps(summary(args.path),indent=2))
         elif args.operation == "diff":
             a,b=summary(args.before),summary(args.after)
-            print(json.dumps({"before":a,"after":b,"same":a==b},indent=2))
+            print(json.dumps({"before":a,"after":b,"same":a==b,"same_registers":a["registers"]==b["registers"]},indent=2))
         else: asyncio.run(live(args))
     except (ValueError,OSError) as exc:
         print(f"bridgenet: {exc}",file=sys.stderr); raise SystemExit(1) from None

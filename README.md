@@ -4,12 +4,15 @@ Passerelle ESPHome native pour BridgeNet sur eBUS. Premier appareil :
 Chaffoteaux Aquanext Split Inverter 270 L. Transport amont réutilisé sans modification ;
 aucune dépendance ebusd, MQTT, cloud ou Nestor à l'exécution.
 
-Étape 3 validée sur les deux lectures réelles demandées (`2000/7c/6313` et `2001/fe/6126`).
-Le firmware démarre en écoute seule et conserve `allow_active_reads: false` par défaut.
-Une nouvelle lecture exige une activation temporaire autorisée par OTA, puis une session bornée.
-Aucun portage fonctionnel ni écriture de registre commencé.
-Voir les [lectures actives](docs/stage3.md), la [validation passive](docs/stage2.md),
-l'[installation](docs/initial-installation.md) et le [socle](docs/stage1.md).
+Stage 4 is complete: generic register decoding is validated by historical replay
+and a short passive capture after encrypted OTA. Version remains **0.1.0**.
+The firmware starts in listen-only mode with `allow_active_reads: false`;
+new active reads require explicit authorization, temporary OTA enablement and a
+bounded session. No Home Assistant entity migration or bus writes are included.
+See [stage 4](docs/stage4.md) for coverage and capture-boundary limits, and
+[stage 3](docs/stage3.md), [stage 2](docs/stage2.md),
+[installation](docs/initial-installation.md) and [stage 1](docs/stage1.md)
+for the earlier validation history. Stage 5 has not started.
 
 Configuration par défaut pour toutes les installations : `name: bridgenet-gateway`,
 `name_add_mac_suffix: true`, `friendly_name: BridgeNet Gateway`. Le hostname effectif
@@ -49,3 +52,18 @@ Binaires, logs de compilation, captures réelles et sauvegardes restent privés 
 
 [Audit et architecture](docs/audit-2026-12-14.md) · [Connaissances](docs/findings.md) ·
 [Notices tierces](THIRD_PARTY_NOTICES.md) · [GPL v3](LICENSE)
+
+## Stage 4: register decoder
+
+The structural decoder handles variable register lists in `2010`/`200f` (with
+flags), `2020` (without flags), synchronous `2000` replies and `2001`/`200e`
+value/limit replies. `replay` now includes register-level results and a small
+Aquanext validation profile; `diff` also compares register summaries independently
+of frame grouping. Raw captures remain authoritative. See [stage 4](docs/stage4.md)
+for evidence, format details and limitations.
+
+Offline C++/Python cross-check on private JSONL captures or historical ebusd logs:
+
+```sh
+uv run --locked python tools/validate_replay.py captures/raw/session.jsonl
+```

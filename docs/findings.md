@@ -46,3 +46,13 @@
 - Clôture de l’étape 3 : `allow_active_reads: false` rétabli dans la configuration
   et déployé par OTA. Refus de session vérifié en réel ; aucun nouveau registre interrogé.
   Version 0.1.0 conservée, étape 4 non commencée.
+
+- 2026-12-15: stage 4 structural decoder implemented without upstream transport
+  changes. C++/Python agree on 3,195 valid historical telegrams, including 32
+  Aquanext telegrams. Aquanext `d69a` composite frames structurally contain
+  `d69a` and `c29a`; independent device semantics remain unproven.
+- 2026-12-15: encrypted OTA and a 45-second passive capture validate embedded
+  decoding against Python. Twelve complete raw telegrams match callbacks; one
+  final callback has only a partial UART export at disconnect. Replay now exposes
+  boundary fragments instead of silently discarding them. No TX, new active read,
+  overflow or reset observed. Details and limits: stage4.md.

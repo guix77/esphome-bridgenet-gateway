@@ -52,18 +52,19 @@ class Replay:
         return []
 
     def feed(self, record):
+        boundary = []
         boot = record.get("boot", self.boot)
         if self.boot is not None and boot != self.boot:
-            self.buffer.clear()
+            boundary = self.finish()
             self.synchronized = False
         self.boot = boot
         if record.get("kind") in ("gap", "disconnect", "connect", "boot"):
-            self.buffer.clear()
+            boundary.extend(self.finish())
             self.synchronized = False
-            return []
+            return boundary
         if record.get("kind") != "uart" or record.get("status") != "rx":
-            return []
-        out = []
+            return boundary
+        out = boundary
         for byte in bytes.fromhex(record["hex"]):
             if byte == 0xAA:
                 if self.synchronized and self.buffer:

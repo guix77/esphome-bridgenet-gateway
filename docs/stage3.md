@@ -1,5 +1,9 @@
 # Étape 3 — lectures actives réelles, 15 décembre 2026
 
+Historical stage 3 report. Stage 4 is now complete; see [stage4.md](stage4.md)
+for current decoder coverage and limitations. The closure notes below describe
+the state at the end of stage 3.
+
 Les deux lectures demandées sont validées sur l'Aquanext. Aucune écriture de registre,
 aucune découverte d'adresses et aucun test d'endurance. Aucun portage fonctionnel commencé.
 Version du projet conservée : 0.1.0.

@@ -43,6 +43,15 @@ void Research::frame(const ebus::EBUSDecodedFrame &f, bool response) {
     e.request_id = request_id_; e.status = "broadcast_candidate";
     // Keep window open: multiple candidates must remain visible.
   }
+  if (response) {
+    e.reply=true;
+    if(have_frame_ && last_frame_.src==f.dst && last_frame_.dst==f.src &&
+       last_frame_.pb==f.pb && last_frame_.sb==f.sb) {
+      e.query_len=last_frame_.data_len;
+      std::copy_n(last_frame_.data,e.query_len,e.query);
+    }
+    have_frame_=false;
+  } else { last_frame_=f; have_frame_=true; }
   enqueue(e);
 }
 void Research::session(int seconds) {
@@ -75,6 +84,10 @@ void Research::read_register(int id, int dst, int cmd, int reg) {
       Event e; e.kind="result"; e.status=success ? "ok" : "transport_failed";
       e.request_id=request_id_; e.src=r.src; e.dst=r.dst; e.pb=r.pb; e.sb=r.sb;
       e.len=std::min<size_t>(32,r.data.size()); std::copy_n(r.data.data(),e.len,e.data);
+      if(success) {
+        e.reply=true;e.query_len=2;e.query[0]=uint8_t(reg_>>8);e.query[1]=uint8_t(reg_);
+        e.pb=uint8_t(command_>>8);e.sb=uint8_t(command_);
+      }
       enqueue(e); busy_=false;
     } else { event("result","broadcast_sent",request_id_); }
   })) {
@@ -105,8 +118,21 @@ void Research::loop() {
   if (events_.pop(e)) {
     if (std::strcmp(e.kind, "stats") == 0) { emit_stats(e); return; }
     char hex[65]; for (size_t i=0;i<e.len;i++) std::snprintf(hex+2*i,3,"%02x",e.data[i]); hex[2*e.len]=0;
-    ESP_LOGI("bn", "BN {\"v\":1,\"boot\":%u,\"seq\":%u,\"ms\":%u,\"kind\":\"%s\",\"status\":\"%s\",\"request_id\":%d,\"src\":%u,\"dst\":%u,\"pb\":%u,\"sb\":%u,\"hex\":\"%s\"}",
-      (unsigned)boot_,(unsigned)e.seq,(unsigned)e.ms,e.kind,e.status,(int)e.request_id,e.src,e.dst,e.pb,e.sb,hex);
+    char decoded[700]="null";
+    if(std::strcmp(e.kind,"frame")==0 || e.reply) {
+      const auto d=decode((e.pb<<8)|e.sb,e.reply?e.query:e.data,e.reply?e.query_len:e.len,
+                          e.data,e.len,e.reply);
+      size_t used=std::snprintf(decoded,sizeof(decoded),"{\"status\":\"%s\",\"consumed\":%u,\"entries\":[",d.status,d.consumed);
+      for(unsigned i=0;i<d.count;i++) {
+        const auto &r=d.registers[i];
+        used+=std::snprintf(decoded+used,sizeof(decoded)-used,"%s[%u,%u,%u,%d,%u,%u,%u]",i?",":"",
+          r.id,r.offset,r.width,r.has_flag?int(r.flag):-1,unsigned(r.limits),unsigned(r.available),unsigned(r.request));
+      }
+      std::snprintf(decoded+used,sizeof(decoded)-used,"]}");
+    }
+    char query[65];for(size_t i=0;i<e.query_len;i++)std::snprintf(query+2*i,3,"%02x",e.query[i]);query[2*e.query_len]=0;
+    ESP_LOGI("bn", "BN {\"v\":1,\"boot\":%u,\"seq\":%u,\"ms\":%u,\"kind\":\"%s\",\"status\":\"%s\",\"request_id\":%d,\"src\":%u,\"dst\":%u,\"pb\":%u,\"sb\":%u,\"hex\":\"%s\",\"query\":\"%s\",\"decoded\":%s}",
+      (unsigned)boot_,(unsigned)e.seq,(unsigned)e.ms,e.kind,e.status,(int)e.request_id,e.src,e.dst,e.pb,e.sb,hex,query,decoded);
   }
   if (elapsed(now,last_stats_,10000)) { last_stats_=now; stats(); }
 }
