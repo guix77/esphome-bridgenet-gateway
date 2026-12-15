@@ -1,8 +1,8 @@
 # Remaining work
 
 Stage 5 acquisition has short read-only hardware validation; startup cadence,
-broader groups and writes beyond the validated normal/reduced setpoints and single
-clock correction need qualification.
+broader groups and writes beyond the validated normal/reduced setpoints,
+schedule mode and single clock correction need qualification.
 Real writes and new active experiments require explicit authorization.
 
 - Qualify still-unobserved error and active-holiday-date paths and other untested

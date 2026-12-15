@@ -55,8 +55,9 @@ are configured in YAML and run only while the bounded read session is armed.
 
 ## Typed writes
 
-Normal and reduced setpoint unchanged/decrease/restore writes have bounded
-hardware validation; other families remain unverified. Do not run a real write without
+Normal/reduced setpoint unchanged/decrease/restore writes and schedule-mode
+`Schedule` → `Always on` → `Schedule` have bounded hardware validation. Clock
+correction has one validated trial; other families remain unverified. Do not run a real write without
 explicit owner authorization for that operation.
 The firmware must temporarily enable both reads and writes, followed by separate
 read and write sessions. The CLI never opens either session implicitly. The API

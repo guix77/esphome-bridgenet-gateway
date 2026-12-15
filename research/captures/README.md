@@ -121,6 +121,21 @@ independent verification requests remain in the private full-resolution source.
 Source: `captures/raw/stage5-reduced-write-01.jsonl`, SHA-256
 `0b861deb3ba8fc1f91e59cc024d0e309d1f12aaf39b079c68873e12c655511ef`.
 
+## Schedule mode writes
+
+[schedule-mode-write-wire.txt](schedule-mode-write-wire.txt) retains each of the
+two authorized `31` → `fe` `2020/c028` writes and its first subsequent valid
+`77` → `fe` `200e/c028` value/limits observation. Original escaped bytes, CRC and
+order are unchanged; identifying metadata, idle delimiters and unrelated traffic
+are omitted. Values are Always on (`2`), then restored Schedule (`1`), with limits
+`1`–`2`. These four telegrams are not the complete capture; explicit independent
+verification reads remain in the private source. The paired excerpts alone do not
+establish exclusive causality.
+
+Source: `captures/raw/stage5-schedule-write-01.jsonl`, SHA-256
+`ec3b6809a87f56581f4722db4172d72f1ffd4182db2279d4ea4ad9e40373b2a5`.
+See the [hardware interpretation](../hardware-validation.md#schedule-mode-write-validation).
+
 ## Clock write
 
 [clock-write-wire.txt](clock-write-wire.txt) retains the single authorized

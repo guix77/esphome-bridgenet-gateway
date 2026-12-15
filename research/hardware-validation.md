@@ -308,6 +308,47 @@ anything, preserves extra bytes and flags invalid calendar data. No clock write
 was performed; the owner deferred that trial until after 11:00 local time while
 the programmed heating window is active.
 
+## Schedule mode write validation
+
+The owner authorized exactly two writes of `c028`, from Schedule (`1`) to Always
+on (`2`) and back to Schedule, during the reported programmed heating window.
+Current heating mode was reported as Off beforehand; this alone does not establish
+completion of an antibacterial cycle or absence of subsequent hot-water demand.
+No power-off operation was needed or sent. The temporary firmware had an empty
+poll list to isolate the setting and its verification reads, with unchanged
+five-second transaction spacing and transport. Read/write sessions were bounded
+to 240/210 seconds; no other write family was exercised.
+
+| Step | Requested | Fresh independent read-back |
+|---|---|---|
+| Initial read | No write | Schedule (`1`) |
+| Select Always on | `2` | `2` |
+| Restore Schedule | `1` | `1` |
+
+Both writes reached firmware `confirmed`, followed by explicit independent reads.
+Reported limits were `1`–`2` throughout. The original mode was independently
+verified before closing both sessions. Raw CRC-valid replay contains exactly two
+own `2020/c028` writes with values `2`, `1`, plus five `2001/c028` reads. All seven
+transactions succeeded, with zero final failures, CRC errors, arbitration losses,
+drops or export gaps. The capture has 408 records and 50 complete CRC-valid
+telegrams. No other own command was observed.
+
+This validates device-reported schedule-mode adoption and restoration. Both modes
+permit heating inside the reported programmed window; this trial does not qualify
+out-of-window behavior or prove a thermal effect from the mode change. No time-slot
+data, setpoint, antibacterial enablement, clock or power setting was written.
+Version remains 0.1.0 and the upstream transport is unchanged.
+
+Private source: `captures/raw/stage5-schedule-write-01.jsonl`, SHA-256
+`ec3b6809a87f56581f4722db4172d72f1ffd4182db2279d4ea4ad9e40373b2a5`.
+See [minimal wire provenance](captures/README.md#schedule-mode-writes).
+
+After the restoration read-back and explicit session closure, encrypted OTA
+restored the standard firmware with both reads and writes locked. The original
+poll profile and its frequencies were restored unchanged. A minimal post-OTA API
+check verified the expected device, passive/idle transport and zero active
+transactions on the new boot. No further acquisition session was opened.
+
 ## Clock write validation
 
 The owner reported an active programmed heating window and authorized exactly one
