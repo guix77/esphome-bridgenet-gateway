@@ -14,7 +14,8 @@ The firmware component under components/bridgenet/ instruments the unmodified
 eBUS hub, enforces read policy and exports bounded events. The transport handles
 framing, CRC, escaping, arbitration, echo, ACK/NAK, retries and timeouts. Its
 payload limit is 32 bytes; upstream callbacks and vectors still allocate.
-No HA entity layer or full Aquanext semantic catalogue is implemented.
+A read-only entity layer publishes from the shared cache; the full Aquanext
+semantic/control catalogue is not yet implemented.
 
 ## Structural decoder
 
@@ -84,7 +85,7 @@ Value and limit timestamps are separate. Unchanged observations refresh values;
 malformed frames do not. Failed reads retain the last valid value/age and record
 the attempt/failure. Cache snapshots expose provenance, freshness, availability,
 raw value/limits, flag, last attempt/failure and consecutive failure count.
-They do not publish Home Assistant entities.
+The read-only publisher consumes these states without introducing new reads.
 
 Application jobs can expire or be removed before admission. Once the upstream
 has accepted a transaction, disable/timeout cannot promise cancellation: it locks
@@ -103,3 +104,12 @@ Verification reads use the same read queue. A matching observation establishes
 the reported state, not exclusive causality. Clock/holiday confirmation is not
 implemented because reliable profile-specific confirmation evidence is missing;
 these operations finish unconfirmed after sending unless cancelled/failed earlier.
+
+## Read-only publication
+
+The main ESPHome device owns gateway diagnostics; the Aquanext sub-device uses
+`via` and owns the 19 original read-only business entities. publication.cpp consumes
+current cache state independently of acquisition and raw export. Three bounded
+raw-message states cover non-register error/clock/holiday observations. See the
+[entity reference](entities.md) for the single publication/freshness policy and
+for information intentionally kept internal until definitive controls exist.

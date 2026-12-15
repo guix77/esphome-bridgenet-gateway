@@ -4,8 +4,9 @@ Stage 5 acquisition has short read-only hardware validation; startup cadence,
 broader groups and writes beyond the validated normal/reduced setpoints need qualification.
 Real writes and new active experiments require explicit authorization.
 
-- Build an Aquanext migration matrix against the original ebusd/HA contract,
-  then implement and validate the missing read-only semantics and entities.
+- Validate read-only entity presentation in Home Assistant and qualify the
+  still-unobserved error/clock/holiday data paths on Aquanext. Keep future control
+  entities unexposed until their write families are validated.
 - Resolve profile-specific unknowns needed for parity: current-mode decomposition,
   error-code applicability, clock/holiday time zones, missing/invalid values and
   device-reported limits. See [protocol questions](research/protocol.md#open-questions).

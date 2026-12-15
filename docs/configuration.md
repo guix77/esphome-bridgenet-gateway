@@ -136,3 +136,13 @@ These are YAML settings, not firmware presets or dynamic API configuration.
 Cache `max_age` expresses whether an observation is usable, independently of
 poll frequency. Future HA publication policy will be separate from both. UART
 and research records are never downsampled to match a future HA update interval.
+
+## Read-only entities
+
+`bridgenet.entities` declares only the original read-only sensor/binary entities
+and gateway diagnostics. Each business entity accepts a separate `max_age`, up to
+24 hours. ESPHome metadata (`device_id`, category, disabled-by-default, etc.) is
+configured directly on the entity. No setpoint, selector, switch or synchronization
+control is exposed. Device ownership and publication cadence are documented in
+[entities](entities.md). The standard HA time component's timezone does not send
+clock-setting commands to the equipment.

@@ -141,3 +141,16 @@ The complete 35-message cadence analysis is in
 [protocol research](../protocol.md#clock-broadcast-history). These selected
 telegrams alone do not establish all conditions or transfer Nimbus behavior to
 Aquanext. No bytes are instructions to transmit.
+
+## Read-only API publication
+
+[readonly-publication.jsonl](readonly-publication.jsonl) selects the current-target
+sensor's three valid API reports from private `captures/raw/stage6-readonly-01.jsonl`,
+SHA-256 `bd0f3ec4857082b80ba6d0b5d1e2230c8061220fe31e5e3376686cf0439d3e3e`.
+Original elapsed seconds, state and missing-state flags are unchanged; numeric
+entity/device keys, UTC metadata and unrelated messages are omitted. The target
+was identified from the separately saved API entity listing, not guessed from its
+value. The first record is the initial subscription snapshot; only the following
+two establish the observed 60.006-second publication interval. This is native API
+output, not a wire telegram or a full capture. All raw UART events remain private
+at their original resolution; existing wire fixtures already cover their layout.

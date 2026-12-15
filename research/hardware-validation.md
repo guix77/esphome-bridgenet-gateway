@@ -307,3 +307,29 @@ clock entry is a broadcast definition (`b`), not an active read request. The hos
 anything, preserves extra bytes and flags invalid calendar data. No clock write
 was performed; the owner deferred that trial until after 11:00 local time while
 the programmed heating window is active.
+
+## Read-only native API publication (stage 6)
+
+The read-only publisher was deployed with the existing default read/write locks,
+grouping disabled and the acquisition profile unchanged. No session was armed and
+no equipment query or write was sent. The encrypted API advertised the main
+BridgeNet Gateway plus Aquanext with relation `via`: 19 original read-only
+business entities and ten gateway diagnostics. No number/select/switch/button or
+provisional mirror of a future control was listed.
+
+A 72-second API/log observation retained 21 complete raw telegrams and 21 frame
+callbacks, no TX or export gap, and zero transaction/CRC/arbitration/drop counters.
+The current target sensor's two regular reports were 60.005640 s apart while raw
+frames continued between them. The initial subscription snapshot is not counted
+as a periodic publication. Current heating mode produced one initial state and
+no duplicate reports during this window. These observations do not test every
+possible discrete transition; those paths also have simulated-transport coverage.
+The upper tank temperature was missing/unknown under the read lock, not zero or
+a stale synthetic value. The unobserved holiday state also remained missing.
+
+Source and minimal API reports: [capture provenance](captures/README.md#read-only-api-publication).
+API metadata, device information and detailed reports remain private under
+`.esphome/stage6-*.json`. This validates native API declarations and observed
+publication, not a particular Home Assistant frontend's device registry display.
+The gateway was not found by name in the connected HA device search before OTA;
+no HA integration/config entry was created or modified by this task.

@@ -17,8 +17,8 @@ uv run --locked python tools/validate_replay.py captures/raw/session.jsonl
 
 Capture output is created exclusively and never overwritten. `replay` reports
 framing statuses, raw telegrams and register summaries, including unknown raw
-values and aggregate payload errors. Its small Aquanext profile interprets only
-explicit device/command/ID keys from the local reference. It is not the HA port.
+values and aggregate payload errors. Its host-side Aquanext profile interprets only
+explicit device/command/ID keys from the local reference. HA entities are described separately in [entities](entities.md).
 `diff.same_registers` ignores frame order/grouping but still compares counts,
 commands, values, flags and availability. `validate_replay.py` compiles a small
 host C++ helper to compare the production decoder with Python; on new captures

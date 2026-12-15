@@ -82,6 +82,9 @@ def main():
         component=ROOT/'.esphome/research-tests'
         subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-Werror','-Itests/stubs','-Icomponents/bridgenet','tests/test_research.cpp','components/bridgenet/bridgenet.cpp','-o',str(component)],check=True)
         subprocess.run([str(component)],check=True)
+        publication=ROOT/'.esphome/publication-tests'
+        subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-Werror','-DUSE_SENSOR','-Itests/stubs','-Icomponents/bridgenet','tests/test_publication.cpp','components/bridgenet/bridgenet.cpp','components/bridgenet/publication.cpp','-o',str(publication)],check=True)
+        subprocess.run([str(publication)],check=True)
         print('C++ policy, correlation, bounded queue and production component lifecycle: passed');return
     command={'build':'compile','ota':'upload'}.get(args.action,args.action)
     if args.action in ('ota','logs'):

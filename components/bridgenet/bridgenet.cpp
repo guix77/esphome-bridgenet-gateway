@@ -37,6 +37,7 @@ void Research::capture(bool tx, const std::vector<uint8_t> &bytes) {
   }
 }
 void Research::frame(const ebus::EBUSDecodedFrame &f, bool response) {
+  const uint32_t observation=++observation_id_;
   if (!response && f.src == hub_->get_address()) {
     conflict_ = true; session(0);
     event("session", "address_conflict");
@@ -45,12 +46,18 @@ void Research::frame(const ebus::EBUSDecodedFrame &f, bool response) {
   e.src=f.src; e.dst=f.dst; e.pb=f.pb; e.sb=f.sb; e.len=f.data_len;
   std::copy_n(f.data, e.len, e.data);
   const uint16_t cmd=(f.pb<<8)|f.sb;
+  if(!response && f.src==0x77 && f.dst==0xfe && (cmd==0x2004 || cmd==0x2070 || cmd==0x2071)) {
+    auto &state=broadcast_state_[cmd==0x2004?0:cmd==0x2070?1:2];
+    state.seen=true;state.received=millis();state.size=std::min<size_t>(sizeof(state.data),f.data_len);
+    std::copy_n(f.data,state.size,state.data);
+    if(f.data_len>sizeof(state.data))state.size=0; // Preserve original frame; invalidate typed state.
+  }
   if(!response && f.src==0x77 && f.dst==0xfe && (cmd==0x2010 || cmd==0x200f || cmd==0x200e)) {
     const auto decoded=decode(cmd,f.data,f.data_len);
     if(std::strcmp(decoded.status,"ok")==0) {
       for(unsigned i=0;i<decoded.count;i++) {
         Decoded one;one.count=1;one.registers[0]=decoded.registers[i];
-        observe(broadcast_owner(one.registers[0].id),f.src,cmd,one,f.data);
+        observe(broadcast_owner(one.registers[0].id),f.src,cmd,one,f.data,observation);
       }
       if(active_job_>=0 && !pending_transport_) {
         auto &job=acquisition_.jobs[active_job_];
@@ -71,7 +78,7 @@ void Research::frame(const ebus::EBUSDecodedFrame &f, bool response) {
       e.query_len=last_frame_.data_len;
       std::copy_n(last_frame_.data,e.query_len,e.query);
       const auto decoded=decode(cmd,e.query,e.query_len,f.data,f.data_len,true);
-      if(f.src==0x7c && cmd==0x2000)observe(f.src,f.src,cmd,decoded,f.data);
+      if(f.src==0x7c && cmd==0x2000)observe(f.src,f.src,cmd,decoded,f.data,observation);
     }
     have_frame_=false;
   } else { last_frame_=f; have_frame_=true; }
@@ -109,8 +116,8 @@ void Research::read_cached(int id,int dst,int cmd,int reg,int age,bool force) {
   if(std::strcmp(status,"cached")==0){event("result","cached",id);cache_snapshot();}
   dispatch();
 }
-void Research::observe(uint8_t owner,uint8_t source,uint16_t cmd,const Decoded &decoded,const uint8_t *body) {
-  acquisition_.cache.observe(owner,source,cmd,decoded,body,millis());
+void Research::observe(uint8_t owner,uint8_t source,uint16_t cmd,const Decoded &decoded,const uint8_t *body,uint32_t observation) {
+  acquisition_.cache.observe(owner,source,cmd,decoded,body,millis(),observation?observation:++observation_id_);
   check_write_confirmation(cmd);
 }
 void Research::finish_read(const char *status,bool failed) {
@@ -290,6 +297,7 @@ void Research::emit_stats(const Event &e) {
 }
 void Research::loop() {
   const uint32_t now=millis();
+  publish_entities();
   if (session_ms_ && elapsed(now,session_start_,session_ms_)) session(0);
   if(write_session_ms_ && elapsed(now,write_session_start_,write_session_ms_))write_session(0);
   const uint32_t pending_timeout=active_job_>=0?std::min(transport_timeout_,acquisition_.jobs[active_job_].timeout):transport_timeout_;
@@ -358,3 +366,7 @@ void Research::hardware(int uart_num) {
 #endif
 }
 }
+
+#ifndef USE_SENSOR
+namespace esphome::bridgenet { void Research::publish_entities() {} }
+#endif

@@ -11,7 +11,7 @@ struct RegisterState {
   uint8_t owner{},source{},width{},raw[2]{},limits[4]{},flag{};
   bool has_flag{};
   uint16_t id{},command{};
-  uint32_t revision{},received{},limits_received{},last_attempt{},last_failure{},failures{};
+  uint32_t observation{},revision{},received{},limits_received{},last_attempt{},last_failure{},failures{};
   const char *error{"never_received"};
   bool fresh(uint32_t now,uint32_t age) const {return seen && available && !elapsed(now,received,age);}
 };
@@ -23,13 +23,13 @@ class RegisterCache {
     return nullptr;
   }
   bool observe(uint8_t owner,uint8_t source,uint16_t command,const Decoded &decoded,
-               const uint8_t *body,uint32_t now) {
+               const uint8_t *body,uint32_t now,uint32_t observation=0) {
     if(std::strcmp(decoded.status,"ok")!=0)return false;
     for(unsigned i=0;i<decoded.count;i++) {
       const auto &r=decoded.registers[i];
       if(r.request || !profile_register(r.id))continue;
       auto *s=get(owner,r.id,true);if(!s)continue;
-      s->revision=++revision;s->source=source;s->command=command;s->available=r.available;
+      s->observation=observation;s->revision=++revision;s->source=source;s->command=command;s->available=r.available;
       if(!r.available){s->error="unavailable";continue;}
       if(!valid_profile_value(r.id,body+r.offset,r.width)){s->available=false;s->error="invalid_value";continue;}
       s->seen=true;s->width=r.width;std::copy_n(body+r.offset,r.width,s->raw);

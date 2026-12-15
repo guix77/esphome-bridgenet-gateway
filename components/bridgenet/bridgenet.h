@@ -4,6 +4,12 @@
 #include "research_core.h"
 #include "decoder.h"
 #include "acquisition.h"
+#include "publication.h"
+#ifdef USE_SENSOR
+#include "esphome/components/sensor/sensor.h"
+#include "esphome/components/text_sensor/text_sensor.h"
+#include "esphome/components/binary_sensor/binary_sensor.h"
+#endif
 
 namespace esphome::bridgenet {
 class Research : public Component {
@@ -34,6 +40,13 @@ class Research : public Component {
   void add_poll(int dst,int cmd,int reg,uint32_t interval,uint32_t max_age,uint32_t timeout,int retries,bool prefer) {
     if(!acquisition_.add_poll(dst,cmd,reg,interval,max_age,timeout,retries,prefer))config_valid_=false;
   }
+#ifdef USE_SENSOR
+  void set_temperature(unsigned index,sensor::Sensor *entity,uint32_t age) {temperatures_[index]=entity;temperature_age_[index]=age;}
+  void set_business_text(unsigned index,text_sensor::TextSensor *entity,uint32_t age) {business_text_[index]=entity;text_age_[index]=age;}
+  void set_holidays(binary_sensor::BinarySensor *entity,uint32_t age) {holidays_=entity;holiday_age_=age;}
+  void set_gateway_sensor(unsigned index,sensor::Sensor *entity) {gateway_sensors_[index]=entity;}
+  void set_gateway_binary(unsigned index,binary_sensor::BinarySensor *entity) {gateway_binary_[index]=entity;}
+#endif
   void stats();
   void hardware(int uart_num);
   void set_allow_active_reads(bool value) { allow_active_reads_ = value; }
@@ -58,10 +71,24 @@ class Research : public Component {
   bool armed() const;
   void dispatch();
   void finish_read(const char *status,bool failed);
-  void observe(uint8_t owner,uint8_t source,uint16_t cmd,const Decoded &decoded,const uint8_t *body);
+  void observe(uint8_t owner,uint8_t source,uint16_t cmd,const Decoded &decoded,const uint8_t *body,uint32_t observation=0);
   void submit_write(int id,const WriteCommand &command);
   void finish_write(const char *status);
   void check_write_confirmation(uint16_t cmd);
+  void publish_entities();
+  BroadcastState broadcast_state_[3]{}; // 2004 error, 2070 clock, 2071 holidays.
+#ifdef USE_SENSOR
+  sensor::Sensor *temperatures_[14]{};
+  uint32_t temperature_age_[14]{},temperature_published_[14]{};
+  text_sensor::TextSensor *business_text_[4]{}; // mode, raw error, clock, holiday end.
+  uint32_t text_age_[4]{};
+  binary_sensor::BinarySensor *holidays_{};
+  uint32_t holiday_age_{},gateway_published_{};
+  bool gateway_seen_{};
+  sensor::Sensor *gateway_sensors_[7]{};
+  binary_sensor::BinarySensor *gateway_binary_[3]{};
+#endif
+  uint32_t observation_id_{};
   Acquisition acquisition_;
   int active_job_{-1};
   uint32_t transport_timeout_{10000},write_confirmation_timeout_{30000},last_sent_{0};

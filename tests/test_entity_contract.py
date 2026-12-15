@@ -1,0 +1,47 @@
+import csv
+import json
+from pathlib import Path
+import re
+import yaml
+
+
+def test_read_only_entity_contract():
+    root = yaml.compose(Path('gateway.yaml').read_text())
+    fields = {k.value: v for k, v in root.value}
+    core = {k.value: v for k, v in fields['esphome'].value}
+    devices = core['devices'].value
+    assert len(devices) == 1
+    assert {k.value: v.value for k,v in devices[0].value} == {
+        'id':'aquanext_device', 'name':'Aquanext', 'relation':'via'}
+    component = {k.value: v for k,v in fields['bridgenet'].value}
+    entities = {k.value: v for k,v in component['entities'].value}
+    business = [name for name,node in entities.items()
+                if any(k.value=='device_id' and v.value=='aquanext_device' for k,v in node.value)]
+    assert len(business) == 19
+    assert not {'normal_temperature_setpoint','reduced_temperature_setpoint',
+                'anti_legionella_temp','power','boost','preheat','heating_mode',
+                'schedule_mode','anti_legionella','sync_clock'} & entities.keys()
+    assert not {'switch','select','number','button'} & fields.keys()
+    assert component['allow_active_reads'].value == 'false'
+    assert component['allow_writes'].value == 'false'
+
+
+def test_error_table_preserves_original_contract():
+    rows = csv.reader(Path('reference/ebusd/config/_templates.csv').read_text().splitlines())
+    original = next(row for row in rows if row and row[0]=='error_code')[2]
+    expected = {int(k):v for k,v in (item.split('=',1) for item in original.split(';') if '=' in item)}
+    copied = {int(k):json.loads(v) for k,v in re.findall(
+        r'case (\d+): return (".*?");', Path('components/bridgenet/error_labels.h').read_text())}
+    assert copied == expected
+
+
+def test_temperature_slots_match_reference_registers():
+    import ast
+    source = ast.parse(Path('components/bridgenet/__init__.py').read_text())
+    names = next(ast.literal_eval(node.value) for node in source.body
+                 if isinstance(node, ast.Assign) and any(isinstance(t,ast.Name) and t.id=='TEMPERATURES' for t in node.targets))
+    rows = csv.reader(Path('reference/ebusd/config/aquanext.csv').read_text().splitlines())
+    reference = {row[2]:int(row[7],16) for row in rows if row and row[0] in ('r2','b') and len(row)>7 and row[2] in names}
+    header = Path('components/bridgenet/publication.h').read_text().split('TEMPERATURE_IDS[]={',1)[1].split('};',1)[0]
+    actual = [int(value,16) for value in re.findall(r'0x[0-9a-f]+',header)]
+    assert actual == [reference[name] for name in names]

@@ -8,8 +8,9 @@ The stage 5 cache, individual acquisition and a two-register grouped read have
 short hardware validation. Startup cadence and broader groups remain qualified
 in the research record. Normal and reduced setpoint writes have bounded hardware validation;
 other write families remain unverified. Active features are disabled by default.
-No Home Assistant entities are provided yet. Real writes require explicit owner
-authorization.
+The original 19 read-only business entities are exposed on an Aquanext sub-device
+via the gateway; future controls remain internal. Real writes require explicit
+owner authorization.
 No ebusd, MQTT, cloud or Nestor service is required at runtime.
 
 ## Verified compatibility and hardware
@@ -37,6 +38,7 @@ A new real read requires explicit authorization and temporary enablement.
 
 ## Documentation and development
 
+- [Read-only entities](docs/entities.md): Aquanext data and gateway diagnostics.
 - [Documentation](docs/README.md): current operation, architecture and development.
 - [Research](research/README.md): protocol findings, experiments and minimal excerpts.
 - [Original reference](reference/README.md): ebusd and Home Assistant contract.

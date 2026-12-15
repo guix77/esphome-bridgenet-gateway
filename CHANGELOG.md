@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add the original 19 read-only Aquanext entities and separate gateway diagnostics
+  using native ESPHome `via` device ownership. Keep future control states internal.
+  Publish temperatures every minute and discrete states on change, independently
+  of acquisition, freshness policy and full-resolution research capture.
+
 - Add a bounded shared acquisition scheduler, passive register cache, per-register
   poll/freshness/timeout settings and configurable provisional request spacing.
 - Add typed setting/clock/holiday commands with an independent default write lock,

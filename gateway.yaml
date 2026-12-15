@@ -3,6 +3,15 @@ esphome:
   name_add_mac_suffix: true
   friendly_name: BridgeNet Gateway
   min_version: 2026.11.0
+  devices:
+    - id: aquanext_device
+      name: Aquanext
+      relation: via
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    timezone: Europe/Paris
 
 esp32:
   board: esp32-c6-devkitm-1
@@ -266,3 +275,102 @@ bridgenet:
       register: 0x6a2d
       interval: 3600s
       max_age: 3600s
+  entities:
+    tank_dome_temp:
+      name: "Tank dome temperature"
+      device_id: aquanext_device
+    tank_high_temp:
+      name: "Upper tank temperature"
+      device_id: aquanext_device
+    tank_low_temp:
+      name: "Lower tank temperature"
+      device_id: aquanext_device
+    current_target_temp:
+      name: "Current target temperature"
+      device_id: aquanext_device
+    outdoor_temp:
+      name: "Outdoor temperature"
+      device_id: aquanext_device
+      entity_category: diagnostic
+    refrigerant_evaporator_temp:
+      name: "Evaporator temperature"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: true
+    refrigerant_suction_temp:
+      name: "Suction temperature"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: true
+    refrigerant_hot_gas_temp:
+      name: "Hot gas temperature"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: true
+    refrigerant_condenser_temp:
+      name: "Condenser temperature"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: true
+    installer_p4_set_max:
+      name: "P4 maximum setpoint"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: true
+    installer_p5_set_min:
+      name: "P5 minimum setpoint"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: true
+    installer_p7_tmax_hp:
+      name: "P7 maximum heat pump temperature"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: true
+    installer_p8_tminair:
+      name: "P8 minimum air temperature"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: true
+    installer_p9_hyst_hp:
+      name: "P9 heat pump hysteresis"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: true
+    current_heating_mode:
+      name: "Current heating mode"
+      device_id: aquanext_device
+    error_code:
+      name: "Error code"
+      device_id: aquanext_device
+      entity_category: diagnostic
+    clock:
+      name: "Device clock"
+      device_id: aquanext_device
+      entity_category: diagnostic
+    holidays_end:
+      name: "Holiday end"
+      device_id: aquanext_device
+    holidays_active:
+      name: "Holidays active"
+      device_id: aquanext_device
+    crc_errors:
+      name: "CRC errors"
+    arbitration_losses:
+      name: "Arbitration losses"
+    failed_transactions:
+      name: "Failed transactions"
+    capture_drops:
+      name: "Capture drops"
+    free_heap:
+      name: "Free heap"
+    minimum_heap:
+      name: "Minimum free heap"
+    largest_heap_block:
+      name: "Largest heap block"
+    passive:
+      name: "Passive mode"
+    transport_wedged:
+      name: "Transport wedged"
+    address_conflict:
+      name: "Address conflict"
