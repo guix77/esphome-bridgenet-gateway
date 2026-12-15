@@ -381,6 +381,14 @@ initial state. The owner also confirmed OFF followed by ON on the heater IHM.
 The write window was closed and continuous acquisition remained
 active, with no final failure or CRC error. One arbitration loss was recovered.
 
+## Antibacterial enablement write validation
+
+Antibacterial enablement `0b20` was initially ON (`1`) by read-back and owner IHM
+confirmation. Exactly two writes tested OFF (`0`) then ON (`1`); both reached
+firmware `confirmed` through read-back, and the owner confirmed both states on the
+IHM. The initial ON state was restored, the write window closed and continuous
+acquisition remained active.
+
 ## Antibacterial temperature write validation
 
 Antibacterial temperature `7d26` is validated in read/write operation: the initial

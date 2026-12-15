@@ -90,6 +90,8 @@ with restoration of the initial ON state. Boost `1a21` has a
 [partial trial](../research/hardware-validation.md#boost-write-trial): OFF is confirmed,
 while activation confirmation remains unqualified. Preheat `0c88` has
 [OFF/ON/OFF validation](../research/hardware-validation.md#preheat-write-validation).
+Antibacterial enablement `0b20` has
+[ON/OFF/ON validation](../research/hardware-validation.md#antibacterial-enablement-write-validation).
 Other families remain unverified.
 Do not run a real write without
 explicit owner authorization for that operation.
