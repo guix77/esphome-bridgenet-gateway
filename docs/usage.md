@@ -87,15 +87,15 @@ correction has one validated trial. Antibacterial temperature `7d26` has
 [read/write validation](../research/hardware-validation.md#antibacterial-temperature-write-validation);
 Power `0220` has [OFF/ON validation](../research/hardware-validation.md#power-write-validation)
 with restoration of the initial ON state. Boost `1a21` has a
-[partial trial](../research/hardware-validation.md#boost-write-trial): OFF is confirmed,
-while activation confirmation remains unqualified. Preheat `0c88` has
+[IHM activation validation](../research/hardware-validation.md#boost-write-trial):
+OFF is firmware-confirmed; transient ON followed by automatic OFF is also reported
+for manual IHM activation. Firmware confirmation of ON remains unqualified. Preheat `0c88` has
 [OFF/ON/OFF validation](../research/hardware-validation.md#preheat-write-validation).
 Antibacterial enablement `0b20` has
 [ON/OFF/ON validation](../research/hardware-validation.md#antibacterial-enablement-write-validation).
 Holidays `2071` have [IHM activation/stop validation](../research/hardware-validation.md#holiday-write-validation);
 return dates have [bus/API and HA validation](../research/hardware-validation.md#holiday-end-read-publication-15-december-2026).
 Automatic command confirmation remains unqualified.
-Other families remain unverified.
 Do not run a real write without
 explicit owner authorization for that operation.
 The shipped firmware retains both capabilities, with separate read and write

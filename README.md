@@ -10,9 +10,11 @@ short hardware validation. Startup cadence and broader groups remain qualified
 in the research record. Normal/reduced setpoint, antibacterial enablement/temperature,
 power, Preheat, schedule-mode and Green/Comfort/Fast writes have bounded hardware validation; one clock write was verified by matching device broadcasts and owner display
 confirmation. Holiday activation/stop was verified on the IHM; return dates from gateway and
-IHM programming have bus/API evidence and owner confirmation in HA. Automatic
-clock/holiday command confirmation remains unqualified. Other write families remain unverified. Write authorization windows
-start closed; real writes still require explicit owner approval.
+IHM programming have bus/API evidence and owner confirmation in HA.
+Boost activation has IHM evidence of transient ON followed by automatic OFF,
+including after manual activation. Firmware confirmation of Boost ON and
+clock/holiday commands remains unqualified. Write authorization windows start
+closed; real writes still require explicit owner approval.
 The original 19 read-only business entities are exposed on an Aquanext sub-device
 via the gateway; future controls remain internal. Real writes require explicit
 owner authorization.

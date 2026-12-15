@@ -368,10 +368,19 @@ state was restored, the write window closed and continuous acquisition remained 
 Boost `1a21` was initially OFF (`0`) by read-back and owner IHM confirmation.
 Exactly two writes requested ON (`1`) then OFF (`0`). The ON write was sent but
 ended `unconfirmed`; the owner observed ON followed by OFF on the IHM before the
-second write. The reason for this return is unknown. The OFF write reached firmware
-`confirmed`, and the owner confirmed final OFF on the IHM. The write window was
-closed and continuous acquisition remained active. Sustained ON behavior and
-firmware confirmation of activation remain unqualified.
+second write. The OFF write reached firmware `confirmed`, and the owner confirmed
+final OFF on the IHM. The write window was closed and continuous acquisition
+remained active.
+
+The owner subsequently reported that manual activation from the heater IHM also
+returns automatically to OFF after a few seconds, with a dome temperature of
+58.8 °C and a 55 °C setpoint. This is owner-reported IHM evidence, without a new
+bus capture or gateway write. It corroborates the transient activation seen after
+the gateway command; immediate return to OFF is therefore not specific to that
+command. The temperature being above the setpoint is a possible explanation,
+not a demonstrated cutoff rule. Activation is validated at the IHM observation
+level under these conditions; sustained ON during heat demand and firmware
+read-back confirmation of ON remain unqualified.
 
 ## Power write validation
 

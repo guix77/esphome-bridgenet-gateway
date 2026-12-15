@@ -128,8 +128,9 @@ Green/Comfort/Fast writes have hardware validation;
 clock correction has one validated trial. Holiday activation/stop has
 [IHM validation](../research/hardware-validation.md#holiday-write-validation), and
 return dates have [bus/API and HA validation](../research/hardware-validation.md#holiday-end-read-publication-15-december-2026).
-Automatic command confirmation remains unqualified. Other typed write encoders remain
-unverified. See the [hardware record](../research/hardware-validation.md#schedule-mode-write-validation).
+Boost activation has [IHM evidence](../research/hardware-validation.md#boost-write-trial),
+including automatic return to OFF with the dome above the setpoint. Firmware
+confirmation of Boost ON and clock/holiday commands remains unqualified. See the [hardware record](../research/hardware-validation.md#schedule-mode-write-validation).
 
 ## Instrumentation
 

@@ -1,9 +1,8 @@
 # Remaining work
 
 Stage 5 acquisition has short read-only hardware validation; startup cadence,
-broader groups and writes beyond the validated normal/reduced setpoints,
-antibacterial enablement/temperature, power, Preheat, schedule mode, Green/Comfort/Fast selection and single
-clock correction need qualification.
+broader groups and the remaining command-confirmation paths need qualification.
+Write evidence and its limits are in the [hardware record](research/hardware-validation.md).
 Real writes and new active experiments require explicit authorization.
 
 - Qualify still-unobserved error paths and other untested state transitions on
@@ -17,13 +16,12 @@ Real writes and new active experiments require explicit authorization.
   device-reported limits. See [protocol questions](research/protocol.md#open-questions).
 - Resolve full-profile startup lateness and characterize steady-state cadence;
   qualify groups beyond the validated two-register pair. See [hardware evidence](research/hardware-validation.md#active-acquisition-validation-stage-5).
-- Qualify Boost activation confirmation and its observed return to OFF; see the
-  [partial Boost trial](research/hardware-validation.md#boost-write-trial).
+- Qualify firmware read-back confirmation of Boost ON and sustained activation
+  during heat demand; the [IHM activation evidence](research/hardware-validation.md#boost-write-trial)
+  already includes automatic return to OFF after manual activation.
 - Validate typed controls only in specifically authorized experiments; resolve
   automatic clock/holiday confirmation before claiming complete control coverage.
   Reuse the [validated single clock correction](research/hardware-validation.md#clock-write-validation).
-  Extend the [heating-mode trials with continuous polling](research/hardware-validation.md#heating-mode-write-validation)
-  to remaining unvalidated write families.
 - After functional parity, define the bounded, auditable AI research interface
   using the existing capture/read policy and evidence model.
 - After ebusd functional parity and hardware validation of the Aquanext profile,
