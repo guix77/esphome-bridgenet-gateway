@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Enable the standard Aquanext acquisition profile independently of bounded
+  research sessions. Retain read/write capabilities across trials, with both
+  authorization windows closed at boot. Add pause/resume without OTA; keep poll
+  frequencies, allowlists, transport and explicit write approval unchanged.
+
 - Add the original 19 read-only Aquanext entities and separate gateway diagnostics
   using native ESPHome `via` device ownership. Keep future control states internal.
   Publish temperatures every minute and discrete states on change, independently

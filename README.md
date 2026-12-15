@@ -3,12 +3,14 @@
 A local ESPHome gateway for BridgeNet over eBUS, developed to replace an existing
 ebusd integration for the **Chaffoteaux Aquanext Split Inverter 270 L**.
 The current **0.1.0** provides passive capture, generic register decoding and
-explicitly authorized, bounded reads through the encrypted ESPHome API.
+normal acquisition of the configured Aquanext profile, plus explicitly authorized,
+bounded research sessions through the encrypted ESPHome API.
 The stage 5 cache, individual acquisition and a two-register grouped read have
 short hardware validation. Startup cadence and broader groups remain qualified
 in the research record. Normal/reduced setpoint and schedule-mode writes have
 bounded hardware validation; one clock write was verified by matching device broadcasts and owner display
-confirmation. Other write families remain unverified. Active features are disabled by default.
+confirmation. Other write families remain unverified. Write authorization windows
+start closed; real writes still require explicit owner approval.
 The original 19 read-only business entities are exposed on an Aquanext sub-device
 via the gateway; future controls remain internal. Real writes require explicit
 owner authorization.
@@ -33,9 +35,10 @@ Follow [installation and recovery](docs/installation.md) before connecting new
 hardware. Initial USB installation is performed off bus; ordinary updates use
 encrypted OTA. Build and deployment remain separate actions.
 
-The gateway boots passively with active reads locked. Start with the
+The standard gateway starts its configured reads automatically. Start with the
 [configuration guide](docs/configuration.md) and [capture/replay usage](docs/usage.md).
-A new real read requires explicit authorization and temporary enablement.
+Research reads require explicit authorization and bounded sessions; acquisition
+can be paused and resumed without OTA. Component defaults remain passive.
 
 ## Documentation and development
 

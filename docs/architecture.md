@@ -73,6 +73,21 @@ reads can precede a due background job; write admission similarly yields to read
 after a bounded streak. No application backlog is copied into the upstream queue.
 The generic decoder remains separate from the Aquanext profile in `aquanext.h`.
 
+Normal acquisition and research authorization are distinct. With explicit
+`continuous_acquisition` configuration, the standard poll list runs after boot
+without an API client or renewable lease. Explicit research reads still require
+a 1–300 second read session; writes additionally require a separately armed
+1–300 second write window and owner approval. Neither window is restored at boot
+or opened by normal polling. Existing allowlists, freshness checks, spacing,
+priorities and confirmation rules apply to both paths through the same scheduler.
+
+Research-session expiry removes its explicit work while retaining normal periodic
+jobs, including a poll shared by an explicit waiter. Closing a write window leaves
+normal reads running. Explicit `session 0` pauses the normal path too; `resume`
+restores it without authorizing research or writes. A session while paused runs
+only explicit work, so protocol experiments can still isolate bus traffic without
+changing the configured poll profile. Pause/resume preserves poll deadlines.
+
 Only complete valid decodings from explicit profile sources update the cache:
 master `77` broadcasts in `2010`/`200f`/`200e`, or synchronous `2000` replies from
 `7c`. The profile binds known master/slave observations explicitly. Incoming
@@ -87,9 +102,11 @@ the attempt/failure. Cache snapshots expose provenance, freshness, availability,
 raw value/limits, flag, last attempt/failure and consecutive failure count.
 The read-only publisher consumes these states without introducing new reads.
 
-Application jobs can expire or be removed before admission. Once the upstream
-has accepted a transaction, disable/timeout cannot promise cancellation: it locks
-rearming and requires reboot if the transport is still pending. Late callbacks
+Application jobs can expire or be removed before admission. Pausing an in-flight
+normal poll stops new admission and lets that poll drain before becoming passive.
+It does not cancel the upstream queue. Cancelling an admitted explicit transaction
+retains the conservative reboot requirement; transport deadlines and address
+conflicts stop normal acquisition as well as research/write admission. Late callbacks
 do not revive expired work. Late valid observations can refresh state without
 being correlated to a timed-out request.
 

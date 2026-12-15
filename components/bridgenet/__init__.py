@@ -56,6 +56,7 @@ BASE_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(Research),
     cv.Required("ebus_id"): cv.use_id(ebus.EBUSHub),
     cv.Optional("allow_active_reads", default=False): cv.boolean,
+    cv.Optional("continuous_acquisition", default=False): cv.boolean,
     cv.Optional("allow_writes", default=False): cv.boolean,
     cv.Optional("min_request_interval", default="5s"): duration,
     cv.Optional("transport_timeout", default="10s"): duration,
@@ -68,6 +69,8 @@ BASE_SCHEMA = cv.Schema({
 
 
 def validate_polls(config):
+    if config["continuous_acquisition"] and not config["allow_active_reads"]:
+        raise cv.Invalid("continuous acquisition requires allow_active_reads")
     seen = set()
     for poll in config["polls"]:
         key = poll["destination"], poll["command"], poll["register"]
@@ -86,6 +89,7 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     cg.add(var.set_allow_active_reads(config["allow_active_reads"]))
+    cg.add(var.set_continuous_acquisition(config["continuous_acquisition"]))
     cg.add(var.set_allow_writes(config["allow_writes"]))
     cg.add(var.set_min_request_interval(config["min_request_interval"].total_milliseconds))
     cg.add(var.set_transport_timeout(config["transport_timeout"].total_milliseconds))

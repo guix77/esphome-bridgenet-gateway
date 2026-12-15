@@ -53,6 +53,9 @@ api:
         seconds: int
       then:
         - lambda: id(research).session(seconds);
+    - action: research_resume
+      then:
+        - lambda: id(research).resume_acquisition();
     - action: research_read
       variables:
         request_id: int
@@ -159,8 +162,9 @@ ebus:
 bridgenet:
   id: research
   ebus_id: ebus_hub
-  allow_active_reads: false
-  allow_writes: false
+  allow_active_reads: true
+  continuous_acquisition: true
+  allow_writes: true
   min_request_interval: 5s
   queue_timeout: 180s
   group_reads: false

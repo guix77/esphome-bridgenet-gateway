@@ -170,6 +170,18 @@ fields converted with the configured Paris timezone, including repeated fields.
 Software timestamps do not measure electrical bus timing. Hardware interpretation
 and the observed cadence are in the [validation record](../hardware-validation.md#corrected-publication-and-standard-acquisition).
 
+## Continuous acquisition lifecycle
+
+[continuous-acquisition-lifecycle.jsonl](continuous-acquisition-lifecycle.jsonl)
+selects seven diagnostic snapshots from the two private continuous-acquisition
+captures identified in the [hardware record](../hardware-validation.md#continuous-normal-acquisition).
+Original uptime, state/authorization booleans and selected counters are unchanged;
+identifying boot IDs, sequence numbers, absolute timestamps, memory diagnostics
+and unrelated traffic are omitted. `phase` names are added editorial labels, not
+firmware fields. These are state snapshots rather than wire telegrams or complete
+captures. The record distinguishes automatic reads, research expiry, write-window
+closure, passive pause and resume without new authorization.
+
 ## Nimbus clock cadence (external-device evidence)
 
 [nimbus-clock-wire.txt](nimbus-clock-wire.txt) retains three consecutive original

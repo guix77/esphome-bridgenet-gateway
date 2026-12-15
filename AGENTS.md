@@ -12,18 +12,27 @@
   A successful build or replay does not establish hardware compatibility.
 - Use short, purpose-specific hardware checks. No arbitrary endurance prerequisite.
   Distinguish software pad readings from physical electrical measurements.
-- Keep version 0.1.0. Stage 5 code is implemented; active hardware validation
-  is pending. Real writes require explicit user authorization. Current coverage
-  and evidence are linked from README.md.
+- Keep version 0.1.0. Stage 5 code is implemented; remaining write families and
+  acquisition cadence still need qualification. Real writes require explicit user
+  authorization. Current coverage and evidence are linked from README.md.
 - For issue fixes, include `Fixes #<number>` in the corrective commit message;
   use `Refs #<number>` for partial work.
 
 ## BridgeNet invariants
 
-- Passive boot, no polling outside explicit bounded sessions, active reads and
-  writes locked by default. Every new real read requires explicit authorization,
-  temporary configuration/OTA enablement
-  and a bounded session. No parameter writes without explicit user validation.
+- The owner has authorized normal continuous acquisition of the existing standard
+  YAML profile. Preserve its read allowlist, intervals, passive preference and
+  transaction spacing; justify any acquisition-strategy change before modifying it.
+  The component defaults remain passive; gateway.yaml explicitly enables normal
+  acquisition and read/write capabilities. Capability is not write authorization.
+- Research reads require an explicitly authorized bounded read session. Real
+  writes additionally require explicit owner validation and a separate bounded
+  write session. Both sessions start closed and never rearm automatically; no
+  temporary OTA is required solely to open or close them. No parameter writes
+  without explicit user validation.
+- Preserve passive research: `session 0` pauses normal acquisition and closes both
+  sessions; `resume` restores normal acquisition without arming either session.
+  Research-session expiry and closing a write session leave normal reads running.
 - Never send scans `203a`/`203b`, reset `2034`, or arbitrary hex. Observing these
   commands in received traffic is allowed. Keep the existing read allowlist.
 - Keep the upstream transport pinned; change it only for a reproducible necessity.

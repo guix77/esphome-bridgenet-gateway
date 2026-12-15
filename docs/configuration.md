@@ -31,13 +31,31 @@ Observed foreign traffic using our source address inhibits active sessions.
 
 ## Acquisition and authorization
 
-`listen_only: true`, `allow_active_reads: false`, `allow_writes: false` and disabled
-grouping are the shipped defaults. The component defaults to an empty poll list;
-gateway.yaml declares the standard acquisition profile described below. Boot never
-arms a session. Configuring polls alone cannot transmit anything. Every new real-read
-experiment requires authorization, temporary configuration/OTA enablement and an
-explicit bounded read session; writes additionally require separate enablement,
-a write session and explicit owner authorization for the actual operation.
+Component defaults are passive: `allow_active_reads: false`,
+`continuous_acquisition: false`, `allow_writes: false`, with an empty poll list.
+The shipped gateway.yaml explicitly enables all three capabilities and declares
+its existing standard acquisition profile. Normal reads start automatically after
+component setup; neither research nor write authorization is armed at boot.
+The transport initializes with `listen_only: true`; BridgeNet enables acquisition
+only after validating its configuration.
+
+`continuous_acquisition` requires `allow_active_reads`. `allow_writes` permits
+opening a write window; it never sends a parameter write by itself. Each real
+write still requires explicit owner authorization, a bounded research read session
+and a separate bounded write session. Capability changes require a build/OTA;
+opening or closing these sessions does not. No API connection is needed to keep
+normal reads running, and no timer silently renews research authorization.
+
+`session 0` closes both sessions and pauses normal acquisition. A pending normal
+poll may drain before passive mode is reached; no further poll is admitted.
+`resume` restores the configured normal profile without opening either session.
+Pause is RAM-only: reboot restores configured normal acquisition, with both
+authorization windows closed. Use `continuous_acquisition: false` for a firmware
+that must remain passive after reboot.
+While normal acquisition is paused, an authorized bounded research session admits
+its explicit requests without starting the background poll list. Research-session
+expiry preserves the prior normal/paused state. In legacy bounded-only
+configuration, periodic reads still require an armed session.
 
 The read allowlist in `components/bridgenet/research_core.h` is unchanged:
 existing Aquanext `2000`/`7c` and `2001`/`fe` tuples only. Invalid/duplicate poll
@@ -124,8 +142,9 @@ The shipped YAML defines temperature reads every 60 seconds (tank/dome and
 refrigerant circuit), user parameters every five minutes when no sufficiently
 fresh passive observation exists, and installer parameters on acquisition startup
 then hourly. Heating state and current target temperature remain passive-only.
-"Startup" means the beginning of an authorized acquisition session: passive boot
-and the default read/write locks are preserved. Confirmation reads are queued
+"Startup" means acquisition after boot, or the first bounded session in a
+bounded-only configuration. Pause/resume retains existing poll deadlines and does
+not restart hourly reads. Both authorization sessions still start closed. Confirmation reads are queued
 as soon as possible within the common configurable transaction spacing.
 
 The application queue deadline is 180 seconds in gateway.yaml to accommodate

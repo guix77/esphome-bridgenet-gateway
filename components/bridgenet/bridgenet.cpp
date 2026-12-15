@@ -19,6 +19,7 @@ void Research::event(const char *kind, const char *status, int32_t id) {
 void Research::setup() {
   boot_ = random_uint32();
   hub_->set_listen_only(true);
+  if(continuous_acquisition_ && !allow_active_reads_)config_valid_=false;
   if(!config_valid_){ESP_LOGE("bn","%s","Invalid or duplicate poll tuple");mark_failed();return;}
   const float rate=1000.0f/acquisition_.min_interval;
   hub_->set_rate_limit(rate,rate,60000);
@@ -27,7 +28,8 @@ void Research::setup() {
   if(requested_rate>rate)ESP_LOGW("bn","%s","Polling intervals exceed request budget; deadlines may slip");
   hub_->add_on_frame_callback([this](const auto &f) { frame(f, false); });
   hub_->add_on_response_callback([this](const auto &f) { frame(f, true); });
-  event("boot", "passive");
+  hub_->set_listen_only(!normal_acquisition());
+  event("boot", normal_acquisition()?"continuous":"passive");
 }
 void Research::capture(bool tx, const std::vector<uint8_t> &bytes) {
   for (size_t offset = 0; offset < bytes.size(); offset += 32) {
@@ -88,23 +90,54 @@ void Research::frame(const ebus::EBUSDecodedFrame &f, bool response) {
 }
 void Research::session(int seconds) {
   if (seconds == 0) {
-    session_ms_=0; hub_->set_listen_only(true);
-    // Upstream has no queue cancellation. A queued request locks rearming.
-    if (pending_transport_) wedged_=true;
-    write_session_ms_=0;
-    if(write_.used && !(pending_transport_ && active_job_<0))finish_write(write_.started?"unconfirmed":"cancelled");
-    for(unsigned i=0;i<acquisition_.jobs.size();i++)if(acquisition_.jobs[i].used && int(i)!=active_job_) {
-      for(unsigned n=0;n<acquisition_.jobs[i].waiter_count;n++)event("result","cancelled",acquisition_.jobs[i].waiters[n]);
-      acquisition_.complete_group(i,millis());acquisition_.release(i,millis(),false);
-    }
-    if(active_job_>=0 && !pending_transport_)finish_read("cancelled",false);
-    event("session", "disabled"); return;
+    close_session(true);return;
   }
-  if (!config_valid_ || !allow_active_reads_ || seconds < 1 || seconds > 300 || conflict_ || wedged_ || busy_) {
+  const bool normal_pending=normal_acquisition() && active_job_>=0 && acquisition_.jobs[active_job_].periodic;
+  if (!config_valid_ || !allow_active_reads_ || seconds < 1 || seconds > 300 || conflict_ || wedged_ || (busy_ && !normal_pending)) {
     event("session", "rejected"); return;
   }
   session_start_=millis(); session_ms_=uint32_t(seconds)*1000;
   hub_->set_listen_only(false); event("session", "armed");
+}
+void Research::close_session(bool pause_normal) {
+    // A normal poll can finish while pausing; explicit transactions retain the
+    // existing conservative no-cancellation rule for the upstream queue.
+    const bool normal_pending=normal_acquisition() && active_job_>=0 && acquisition_.jobs[active_job_].periodic;
+    if(pause_normal)normal_paused_=true;
+    session_ms_=0;
+    if(pending_transport_ && !normal_pending)wedged_=true;
+    const bool keep_normal=normal_acquisition();
+    hub_->set_listen_only(!keep_normal && !(normal_pending && pending_transport_));
+    write_session_ms_=0;
+    if(write_.used && !(pending_transport_ && active_job_<0))finish_write(write_.started?"unconfirmed":"cancelled");
+    for(unsigned i=0;i<acquisition_.jobs.size();i++)if(acquisition_.jobs[i].used) {
+      auto &job=acquisition_.jobs[i];
+      if(keep_normal && job.periodic) {
+        for(unsigned n=0;n<job.waiter_count;n++)event("result","cancelled",job.waiters[n]);
+        job.waiter_count=0;continue;
+      }
+      if(int(i)==active_job_)continue;
+      for(unsigned n=0;n<job.waiter_count;n++)event("result","cancelled",job.waiters[n]);
+      const int poll_index=job.poll_index;
+      const uint32_t next=poll_index>=0?acquisition_.polls[poll_index].next:0;
+      acquisition_.complete_group(i,millis());acquisition_.release(i,millis(),false);
+      // Pausing an unsent poll must not postpone it by a full interval.
+      if(pause_normal && poll_index>=0)acquisition_.polls[poll_index].next=next;
+    }
+    if(active_job_>=0 && !pending_transport_ && !(keep_normal && acquisition_.jobs[active_job_].periodic))finish_read("cancelled",false);
+    event("session", "disabled");
+}
+void Research::resume_acquisition() {
+  if(!config_valid_ || !allow_active_reads_ || !continuous_acquisition_ || conflict_ || wedged_ || busy_) {
+    event("acquisition","rejected");return;
+  }
+  normal_paused_=false;hub_->set_listen_only(false);event("acquisition","resumed");
+}
+bool Research::normal_acquisition() const {
+  return config_valid_ && allow_active_reads_ && continuous_acquisition_ && !normal_paused_ && !wedged_ && !conflict_;
+}
+bool Research::acquiring() const {
+  return (normal_acquisition() || armed()) && !hub_->is_listen_only();
 }
 bool Research::armed() const {
   return config_valid_ && allow_active_reads_ && session_ms_ && !elapsed(millis(),session_start_,session_ms_) &&
@@ -130,7 +163,7 @@ void Research::finish_read(const char *status,bool failed) {
     if(state){state->last_failure=millis();state->failures++;state->error=status;}
   }
   if(failed && job.count>1){acquisition_.grouping=false;job.retries=0;event("scheduler","grouping_disabled");}
-  if(failed && armed() && acquisition_.retry(active_job_,millis())) {
+  if(failed && acquiring() && acquisition_.retry(active_job_,millis())) {
     event("scheduler","retry_scheduled");active_job_=-1;busy_=false;return;
   }
   for(unsigned i=0;i<std::max<unsigned>(1,job.waiter_count);i++)event("result",status,job.waiter_count?job.waiters[i]:-1);
@@ -139,7 +172,7 @@ void Research::finish_read(const char *status,bool failed) {
 }
 void Research::dispatch() {
   const uint32_t now=millis();
-  if(!armed())return;
+  if(!acquiring())return;
   // Expire only application jobs, never pretend to cancel the upstream queue.
   for(unsigned i=0;i<acquisition_.jobs.size();i++) {
     auto &j=acquisition_.jobs[i];if(!j.used || j.started || !due(now,j.deadline))continue;
@@ -163,7 +196,7 @@ void Research::dispatch() {
   }
   int selected=acquisition_.select(now);
   if(write_.used && !write_.started && (selected<0 || explicit_streak_<3)) {
-    if(!write_session_ms_ || elapsed(now,write_session_start_,write_session_ms_)) {finish_write("authorization_expired");return;}
+    if(!armed() || !write_session_ms_ || elapsed(now,write_session_start_,write_session_ms_)) {finish_write("authorization_expired");return;}
     if(elapsed(now,write_.queued,acquisition_.queue_timeout)){finish_write("queue_deadline");return;}
     explicit_streak_++;write_.started=true;busy_=pending_transport_=true;started_=last_sent_=now;sent_=true;
     const auto &w=write_.command;
@@ -207,7 +240,7 @@ void Research::dispatch() {
       pending_transport_=false;
       if(active_job_<0){busy_=false;return;}
       auto &j=acquisition_.jobs[active_job_];
-      if(wedged_ || !armed()){finish_read("cancelled",false);return;}
+      if(wedged_ || !acquiring()){finish_read("cancelled",false);return;}
       if(!success){finish_read("transport_failed",true);return;}
       if(j.dst==0xfe) {
         started_=millis();
@@ -289,8 +322,10 @@ void Research::cache_snapshot(int max_age_ms) {
 void Research::stats() { event("stats", "snapshot"); }
 void Research::emit_stats(const Event &e) {
   // Fixed, bounded diagnostic record; no secret values.
-  ESP_LOGI("bn", "BN {\"v\":1,\"boot\":%u,\"seq\":%u,\"ms\":%u,\"kind\":\"stats\",\"passive\":%s,\"busy\":%s,\"wedged\":%s,\"dropped\":%u,\"ok\":%u,\"failed\":%u,\"bus_lost\":%u,\"crc_errors\":%u,\"frames\":%u,\"responses\":%u,\"rx_bytes\":%u,\"peers\":%u,\"heap\":%u,\"heap_min\":%u,\"largest_block\":%u}",
+  ESP_LOGI("bn", "BN {\"v\":1,\"boot\":%u,\"seq\":%u,\"ms\":%u,\"kind\":\"stats\",\"passive\":%s,\"busy\":%s,\"wedged\":%s,\"normal_acquisition\":%s,\"read_session\":%s,\"write_session\":%s,\"dropped\":%u,\"ok\":%u,\"failed\":%u,\"bus_lost\":%u,\"crc_errors\":%u,\"frames\":%u,\"responses\":%u,\"rx_bytes\":%u,\"peers\":%u,\"heap\":%u,\"heap_min\":%u,\"largest_block\":%u}",
     (unsigned)boot_,(unsigned)e.seq,(unsigned)e.ms,hub_->is_listen_only()?"true":"false",busy_?"true":"false",wedged_?"true":"false",
+    normal_acquisition()?"true":"false",armed()?"true":"false",
+    armed() && allow_writes_ && write_session_ms_ && !elapsed(millis(),write_session_start_,write_session_ms_)?"true":"false",
     (unsigned)events_.dropped(),(unsigned)hub_->get_stat_success(),(unsigned)hub_->get_stat_failed(),
     (unsigned)hub_->get_stat_bus_lost(),(unsigned)hub_->get_stat_crc_errors(),(unsigned)hub_->get_stat_frames_seen(),
     (unsigned)hub_->get_stat_responses_seen(),(unsigned)hub_->get_stat_rx_bytes(),(unsigned)hub_->get_peer_count(),
@@ -300,7 +335,7 @@ void Research::emit_stats(const Event &e) {
 void Research::loop() {
   const uint32_t now=millis();
   publish_entities();
-  if (session_ms_ && elapsed(now,session_start_,session_ms_)) session(0);
+  if (session_ms_ && elapsed(now,session_start_,session_ms_)) close_session(false);
   if(write_session_ms_ && elapsed(now,write_session_start_,write_session_ms_))write_session(0);
   const uint32_t pending_timeout=active_job_>=0?std::min(transport_timeout_,acquisition_.jobs[active_job_].timeout):transport_timeout_;
   if(pending_transport_ && !wedged_ && elapsed(now,started_,pending_timeout)) {
@@ -315,7 +350,11 @@ void Research::loop() {
     if(job.dst==0xfe && elapsed(now,started_,job.timeout))finish_read(job.candidate?"ok":"response_timeout",!job.candidate);
   }
   if(write_.used && write_.awaiting && elapsed(now,write_sent_,write_confirmation_timeout_))finish_write("unconfirmed");
-  if(armed()){acquisition_.schedule(now);dispatch();}
+  if(!acquiring() && !pending_transport_)hub_->set_listen_only(true);
+  if(acquiring()) {
+    if(normal_acquisition() || !continuous_acquisition_)acquisition_.schedule(now);
+    dispatch();
+  }
   // One short flush per iteration; never log or delay inside UART callbacks.
   Event e;
   if (events_.pop(e)) {

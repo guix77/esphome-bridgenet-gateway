@@ -8,6 +8,8 @@ struct Probe : Research {
   Probe(){set_allow_active_reads(true);}
   bool busy(){return busy_;}bool wedged(){return wedged_;}
   unsigned dropped(){return events_.dropped();}
+  bool normal(){return normal_acquisition();}bool research(){return armed();}
+  bool writing(){return write_.used;}
   Acquisition &engine(){return acquisition_;}
 };
 void flush(Research &r){for(int i=0;i<100;i++)r.loop();}
@@ -94,7 +96,60 @@ void bounded_jobs_and_failures() {
   w.write_session(0);assert(w.wedged() && limits.passive);limits.done(true,{});
   w.session(60);assert(limits.passive);
 }
+void continuous_sessions() {
+  test_now=1000;ebus::EBUSHub h;Probe r;r.set_hub(&h);
+  r.set_continuous_acquisition(true);r.set_allow_writes(true);
+  r.add_poll(0x7c,0x2000,0x6313,60000,60000,10000,0,true);r.setup();r.loop();
+  assert(r.normal() && !r.research() && h.sends==1 && !h.passive);
+  r.write_session(60);r.write_setting(501,0x0220,1);r.read_register(502,0x7c,0x2000,0x6413);
+  assert(h.sends==1 && !r.writing()); // Capability alone never opens either research gate.
+  h.done(true,answer({1,0xca,0}));
+  test_now=301001;r.loop();assert(h.sends==2 && r.normal()); // No five-minute renewal.
+  r.session(1);assert(r.research()); // May arm alongside an in-flight normal poll.
+  r.read_register(503,0x7c,0x2000,0x6313); // Shares that normal poll.
+  test_now=302002;r.loop();assert(!r.research() && r.normal() && !r.wedged());
+  h.done(true,answer({1,0xcb,0}));assert(!r.busy() && r.normal());
+  r.write_setting(504,0x0220,1);assert(!r.writing() && h.sends==2);
+
+  // Pausing a pending normal poll drains it, then becomes passive without wedging.
+  test_now=362003;r.loop();assert(h.sends==3);
+  r.session(0);assert(!r.normal() && !r.research() && !r.wedged() && r.busy());
+  r.resume_acquisition();assert(!r.normal()); // Cannot resume before the drain.
+  h.done(true,answer({1,0xcc,0}));r.loop();assert(h.passive && !r.wedged());
+  test_now+=70000;r.loop();assert(h.sends==3);
+  // A bounded experiment while paused sends its explicit read only.
+  r.session(10);r.loop();assert(h.sends==3);
+  r.read_register(505,0x7c,0x2000,0x6413);assert(h.sends==4);
+  h.done(true,answer({1,0xcd,0}));r.session(0);assert(h.passive);
+  r.resume_acquisition();r.loop();assert(r.normal() && !r.research() && h.sends==4);
+  test_now+=5000;r.loop();assert(h.sends==5); // Resume preserves the common rate limit.
+  h.done(true,answer({1,0xce,0}));
+  auto conflict=broadcast(0x10,{0x61,0x47,0,0,0});conflict.src=0x31;
+  h.on_frame(conflict);r.resume_acquisition();r.session(60);
+  assert(h.passive && !r.normal() && !r.research());
+
+  // Write confirmation shares the same scheduler; closing its window preserves normal reads.
+  test_now=5000;ebus::EBUSHub wh;Probe w;w.set_hub(&wh);
+  w.set_continuous_acquisition(true);w.set_allow_writes(true);
+  w.add_poll(0x7c,0x2000,0x6313,60000,60000,10000,0,true);w.setup();w.loop();
+  wh.done(true,answer({1,0xca,0}));w.session(60);w.write_session(60);w.write_setting(601,0xde89,1);
+  test_now=10000;w.loop();assert(wh.sends==2 && wh.last_command==0x2020);
+  wh.done(true,answer({}));test_now=15000;w.loop();assert(wh.sends==3 && wh.last_command==0x2000);
+  wh.done(true,answer({1,1}));assert(!w.writing());
+  w.write_session(0);assert(w.normal() && !wh.passive);
+  // Expiry of a write window rejects later writes while reads continue.
+  w.write_session(1);test_now=16001;w.loop();w.write_setting(602,0xde89,0);assert(!w.writing());
+  test_now=65001;w.loop();assert(!w.research() && w.normal() && wh.sends==4);
+  wh.done(true,answer({1,0xcb,0}));
+
+  test_now=1000;ebus::EBUSHub stuck;Probe fault;fault.set_hub(&stuck);fault.set_continuous_acquisition(true);
+  fault.add_poll(0x7c,0x2000,0x6313,60000,60000,10000,0,true);fault.setup();fault.loop();
+  test_now+=10001;fault.loop();assert(fault.wedged() && stuck.passive);
+  stuck.done(true,answer({1,0xca,0}));fault.resume_acquisition();fault.loop();
+  assert(stuck.sends==1 && !fault.normal());
+}
 int main() {
+  continuous_sessions();
   cache_and_scheduler();encoders();bounded_jobs_and_failures();
   test_now=6000;ebus::EBUSHub locked;Research passive;passive.set_hub(&locked);passive.setup();
   passive.session(60);passive.read_register(1,0x7c,0x2000,0x6313);passive.write_session(60);

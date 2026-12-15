@@ -72,7 +72,9 @@ Counters use zero decimal places and `total_increasing`; heap sizes use bytes,
 
 ## Acquisition, freshness and publication
 
-Acquisition intervals, sessions, allowlists and both default locks are unchanged.
+The publisher does not alter acquisition intervals, allowlists or authorization.
+Normal acquisition and bounded research/write sessions follow the
+[configuration policy](configuration.md#acquisition-and-authorization).
 Neither an HA connection nor a publication tick queues an equipment read. Device
 clock observation does not synchronize the heater. The standard Home Assistant
 time component supplies timezone configuration for rendering, not heater writes.

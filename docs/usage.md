@@ -25,20 +25,42 @@ host C++ helper to compare the production decoder with Python; on new captures
 it also checks embedded results. It accepts JSONL, ebusd raw logs or plain wire
 fixtures and prints aggregate counts/hashes, not raw records.
 
-## Authorized reads only
+## Normal acquisition and authorized research reads
 
-First follow the temporary enablement policy in [configuration](configuration.md).
-The following examples do not grant authorization or enable firmware themselves:
+The shipped gateway runs its standard acquisition profile without an API client
+or session renewal. Observe it with `stats`, `cache` or `capture`. `stats` includes
+`normal_acquisition`, `read_session` and `write_session` so normal activity and
+temporary authorization can be distinguished.
+
+Pause/resume needs no OTA:
+
+```sh
+uv run --locked bridgenet --host 192.0.2.10 session 0
+uv run --locked bridgenet --host 192.0.2.10 stats
+uv run --locked bridgenet --host 192.0.2.10 resume
+```
+
+Wait for `passive: true` and `busy: false` before starting a strictly passive
+capture. A normal in-flight poll drains on pause; a transport deadline or address
+conflict still inhibits rearming. Resume never opens a research or write window.
+For an isolated read experiment, pause first, then open a bounded session and
+resume normal acquisition after closing it. No interval or register-list
+reconfiguration is involved.
+
+Research reads require explicit owner authorization and the capability policy in
+[configuration](configuration.md). These examples do not grant authorization:
 
 ```sh
 uv run --locked bridgenet --host 192.0.2.10 session 60
 uv run --locked bridgenet --host 192.0.2.10 read --destination 7c --command 2000 6313 --output captures/raw/read-6313.jsonl
 uv run --locked bridgenet --host 192.0.2.10 read --destination fe --command 2001 6126 --output captures/raw/read-6126.jsonl
 uv run --locked bridgenet --host 192.0.2.10 session 0
+uv run --locked bridgenet --host 192.0.2.10 resume
 ```
 
-A session enables acquisition for its bounded duration. With the default empty
-poll list it sends no read by itself; configured periodic polls start while it is
+A research session authorizes explicit reads for its bounded duration. Normal
+acquisition can continue alongside it, or remain paused for an isolated experiment.
+In bounded-only configuration, configured periodic polls run while the session is
 armed. The CLI never silently arms a session. `scan` is a list of at most 20 explicit allowed registers,
 not address discovery. The CLI waits for a terminal firmware result, with a
 configurable `--timeout` (default 45 seconds for reads), so budget the session for
@@ -51,7 +73,9 @@ A normal `read` bypasses cached values but can share a matching in-flight read.
 Add `--max-age-ms 60000` to accept a sufficiently fresh cached observation instead.
 The passive `cache` command does not require arming. Its records include value
 and limit timestamps, state/provenance and the last read failure. Periodic reads
-are configured in YAML and run only while the bounded read session is armed.
+are configured in YAML and run during normal acquisition, or during an armed
+session in bounded-only configuration. Session expiry does not interrupt normal
+reads or reopen a previously closed write window.
 
 ## Typed writes
 
@@ -59,8 +83,9 @@ Normal/reduced setpoint unchanged/decrease/restore writes and schedule-mode
 `Schedule` → `Always on` → `Schedule` have bounded hardware validation. Clock
 correction has one validated trial; other families remain unverified. Do not run a real write without
 explicit owner authorization for that operation.
-The firmware must temporarily enable both reads and writes, followed by separate
-read and write sessions. The CLI never opens either session implicitly. The API
+The shipped firmware retains both capabilities, with separate read and write
+authorization sessions closed by default. Each experiment opens them explicitly;
+no temporary firmware or restoration OTA is needed. The CLI never opens either session implicitly. The API
 and CLI expose no arbitrary-hex operation.
 
 - `write REGISTER VALUE --output PATH`: a documented setting ID, with temperature
@@ -70,7 +95,9 @@ and CLI expose no arbitrary-hex operation.
 - `holidays --until YYYY-MM-DDTHH:MM --flag N --output PATH`: explicit end fields
   and reference flag; or `holidays --stop --output PATH` for the documented stop.
 - `write-session SECONDS`: explicit 0–300 second write authorization, with zero
-  disabling it. It also requires an already armed read session and firmware locks.
+  disabling it. It requires an already armed research read session and configured
+  capabilities. Closing this window leaves normal reads running. `session 0` also
+  pauses normal reads; use `resume` afterward when appropriate.
 
 Successful transport sending is logged as `sent`, not `confirmed`. Supported
 settings schedule a verification read; fresh matching observations can confirm
@@ -94,7 +121,7 @@ zero passive responses does not mean an active read had no answer.
 
 - Cannot connect: check DHCP/IP and TCP 6053; check TCP 3232 separately for OTA.
   The container's `host.docker.internal` is not the device address.
-- Session rejected: check the default read lock, duration, current request,
+- Session rejected: check configured capabilities, duration, current explicit request,
   address conflict or wedged state. Do not bypass these vetoes.
 - Transport deadline or disable while queued: upstream cannot cancel its queue;
   rearming requires reboot. An already started handshake may finish. See the

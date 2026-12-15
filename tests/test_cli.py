@@ -17,7 +17,7 @@ def fake_api(monkeypatch, tmp_path):
         async def connect(self,**kwargs): pass
         async def disconnect(self): Client.disconnected=True
         async def list_entities_services(self):
-            return [],[SimpleNamespace(name=s) for s in ('research_read','research_read_cached','research_session','research_stats','research_cache','research_write_session','research_write_setting','research_write_clock','research_write_holidays')]
+            return [],[SimpleNamespace(name=s) for s in ('research_read','research_read_cached','research_session','research_stats','research_cache','research_write_session','research_write_setting','research_write_clock','research_write_holidays','research_resume')]
         def subscribe_logs(self,callback,**kwargs): self.callback=callback
         async def execute_service(self,service,data):
             Client.calls.append((service.name,data))
@@ -31,6 +31,8 @@ def fake_api(monkeypatch, tmp_path):
                         records+=[{'kind':'result','status':'ok' if Client.candidate else 'response_timeout','request_id':data['request_id']}]
             elif service.name.startswith('research_write_') and service.name!='research_write_session':
                 records=[{'kind':'write_result','status':Client.write_status,'request_id':data['request_id']}]
+            elif service.name=='research_resume':
+                records=[{'kind':'acquisition','status':'resumed','request_id':-1}]
             else: records=[{'kind':'write_session' if service.name=='research_write_session' else 'session','status':'armed','request_id':-1}]
             for i,r in enumerate(records):
                 self.callback(SimpleNamespace(message='BN '+json.dumps({'v':1,'boot':1,'seq':i+1,**r})))
@@ -104,3 +106,10 @@ def test_clock_read_never_sends_a_query(fake_api):
                                'clock-read','--seconds','1','--output',str(path/'clock-passive.jsonl')])
     with pytest.raises(ValueError, match='no passive 2070'):asyncio.run(live(args))
     assert client.calls == [] and client.disconnected
+
+
+def test_resume_never_arms_research_or_writes(fake_api):
+    client, _, path = fake_api
+    args = parser().parse_args(['--host','192.0.2.1','--secrets',str(path/'secrets.yaml'),'resume'])
+    asyncio.run(live(args))
+    assert client.calls == [('research_resume', {})] and client.disconnected

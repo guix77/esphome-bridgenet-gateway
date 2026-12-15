@@ -31,6 +31,7 @@ def parser():
     clock_read.add_argument("--seconds", type=float, default=45)
     clock_read.add_argument("--output", type=Path, required=True)
     sub.add_parser("stats")
+    sub.add_parser("resume", help="resume configured normal acquisition; never arm research or writes")
     cache = sub.add_parser("cache"); cache.add_argument("--max-age-ms", type=int, default=60000)
     write_session = sub.add_parser("write-session")
     write_session.add_argument("seconds", type=int, choices=range(301), metavar="0..300")
@@ -127,9 +128,9 @@ async def live(args):
             record = parse_log(msg.message)
             if record and record.get("kind") == "frame" and record.get("src") == 0x77 and record.get("pb") == 0x20 and record.get("sb") == 0x70:
                 clocks.append(decode_clock_payload(bytes.fromhex(record["hex"])))
-            if record and record.get("kind") in ("request", "result", "session", "write_result", "write_session"):
+            if record and record.get("kind") in ("request", "result", "session", "write_result", "write_session", "acquisition"):
                 request_id = record.get("request_id", -1)
-                if request_id >= 0 or record["kind"] in ("session", "write_session"):
+                if request_id >= 0 or record["kind"] in ("session", "write_session", "acquisition"):
                     results.setdefault(request_id, []).append(record)
                     changed.set()
         client.subscribe_logs(on_log,log_level=api.LogLevel.LOG_LEVEL_INFO,dump_config=False)
@@ -157,10 +158,13 @@ async def live(args):
         elif args.operation in ("stats", "cache"):
             await action("research_" + args.operation, {"max_age_ms":args.max_age_ms} if args.operation=="cache" else {})
             await wait(2)
-        elif args.operation in ("session", "write-session"):
-            kind = "write_session" if args.operation == "write-session" else "session"
-            await action("research_" + kind, {"seconds":args.seconds}); await wait(2)
-            if not any(r.get("kind")==kind and r.get("status") == ("armed" if args.seconds else "disabled") for r in results.get(-1, [])):
+        elif args.operation in ("session", "write-session", "resume"):
+            kind = "acquisition" if args.operation == "resume" else "write_session" if args.operation == "write-session" else "session"
+            await action("research_resume" if args.operation == "resume" else "research_" + kind,
+                         {} if args.operation == "resume" else {"seconds":args.seconds})
+            await wait(2)
+            expected = "resumed" if args.operation == "resume" else "armed" if args.seconds else "disabled"
+            if not any(r.get("kind")==kind and r.get("status") == expected for r in results.get(-1, [])):
                 raise ValueError("session rejected or acknowledgement missing; inspect capture")
         elif args.operation in ("write", "clock", "holidays"):
             request_id = uuid.uuid4().int & 0x3fffffff

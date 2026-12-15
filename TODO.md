@@ -16,6 +16,8 @@ Real writes and new active experiments require explicit authorization.
 - Validate typed controls only in specifically authorized experiments; resolve
   automatic clock/holiday confirmation before claiming complete control coverage.
   Reuse the [validated single clock correction](research/hardware-validation.md#clock-write-validation).
+  Include coexistence with normal polling in the next authorized trial of an
+  unvalidated write family; no write has yet been exercised in continuous mode.
 - After functional parity, define the bounded, auditable AI research interface
   using the existing capture/read policy and evidence model.
 - After ebusd functional parity and hardware validation of the Aquanext profile,

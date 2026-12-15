@@ -502,6 +502,64 @@ device, passive/idle transport and zero active transactions on the new boot.
 No acquisition session was reopened. Gateway reboot clears the RAM-only observed
 values; subsequent passive observations repopulate them normally.
 
+### Continuous normal acquisition
+
+The owner authorized retaining the standard acquisition profile in normal
+operation, with durable read/write capabilities and separate bounded research
+and write windows. A single OTA enabled this policy. No poll tuple, interval,
+freshness setting, queue deadline, transaction spacing, grouping configuration,
+transport revision, entity identity or version changed. Component defaults remain
+passive; gateway.yaml explicitly enables continuous acquisition. Both authorization
+windows start closed. Current behavior is described in
+[configuration](../docs/configuration.md#acquisition-and-authorization).
+
+Simulated component lifecycle tests verify automatic reads beyond 300 seconds
+without renewal; rejection of explicit research reads and writes without their
+windows; expiry alongside an in-flight/shared normal poll; write confirmation
+while normal polling is configured; pause/drain/resume with the existing spacing;
+and persistent address-conflict/transport-deadline vetoes. These software tests do
+not establish hardware coexistence of parameter writes and continuous polling.
+
+Two successive API observations on one hardware boot verified normal acquisition
+without opening a research session during the initial observation. The first
+and last initial-observation snapshots were 214.411 seconds apart, with the own
+transaction counter increasing from 3 to 37 and both windows closed. The observer
+then disconnected; the second connection found normal acquisition still running.
+The greater-than-300-second boundary is covered by the simulated test, not claimed
+from this shorter hardware observation.
+
+The second observation opened an empty two-second research session. Its expiry
+left normal acquisition running with both windows closed. Closing the already
+closed write window also preserved normal reads. Explicit `session 0` reached
+passive/idle state; the counter remained 38 during a ten-second passive capture,
+with no gateway UART TX. `resume` restored normal reads, increasing the counter to
+39 without arming either window. Normal acquisition was left running; no further
+OTA or session renewal was needed.
+
+All 39 own transactions since boot succeeded, with zero final failures, CRC
+errors, arbitration losses, dropped events or export gaps. The two captures retain
+36 complete own requests, all allowlisted `2000`/`2001` reads; the initial snapshot
+already counted three transactions before attachment. Replay has 125 complete
+CRC-valid telegrams and one boundary fragment, so full raw equivalence across
+attachments is not claimed. No write intent, write-window opening or own parameter
+write was observed.
+
+Seven temperature registers had later request-start intervals of 60.099–60.114
+seconds after initial intervals around 75.15 seconds. The dome register had only
+its initial repeated interval in this window. These are software admission
+timings; they do not prove physical sample timing or uniform cadence under all
+loads. Five-minute user-parameter repetition and hourly installer repetition were
+not observed here. Existing startup/mixed-load qualifications remain in force.
+
+Private full-resolution sources:
+
+| Source | SHA-256 |
+|---|---|
+| `captures/raw/continuous-acquisition-01.jsonl` | `55402f2e94980b55ed9c2b0022190c742817246dabd61eaa3a91c6e9db622fab` |
+| `captures/raw/continuous-acquisition-controls-01.jsonl` | `dad808e1eb2858c29b235031810d21c3010c897788ab2a91b9c32fa7c09147c5` |
+
+See [lifecycle excerpts](captures/README.md#continuous-acquisition-lifecycle).
+
 ## Read-only native API publication (stage 6)
 
 The read-only publisher was deployed with the existing default read/write locks,

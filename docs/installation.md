@@ -14,6 +14,12 @@ See [configuration](configuration.md) before editing gateway.yaml.
 
 ## First installation
 
+For off-bus commissioning, build with `continuous_acquisition: false`,
+`allow_active_reads: false` and `allow_writes: false`. The shipped gateway.yaml
+explicitly enables normal operation for the already validated installation;
+its automatic reads are not the off-bus commissioning configuration. Enable the
+normal profile by an authorized OTA only after the passive checks below.
+
 Keep the eBUS disconnected. Preserve an original full-flash backup and its SHA-256
 file in ignored backups/ before replacing an adapter's firmware. Never overwrite
 that backup. Do not copy another device's firmware or credentials.
@@ -49,7 +55,9 @@ address and identity are stored privately in `.esphome/device.json`; resolve aga
 if DHCP changes. API uses TCP 6053 and OTA TCP 3232. Do not depend on mDNS through
 the container VM or change the global Docker context. USB is for recovery after
 initial installation. Never use `esphome run` or combine compile and upload.
-Verify encrypted API identity and passive diagnostics after updating.
+Verify encrypted API identity and acquisition diagnostics after updating: normal
+reads should run when configured, with research and write windows closed. Routine
+session opening/closure and pause/resume do not require an OTA.
 
 ## Original firmware recovery
 

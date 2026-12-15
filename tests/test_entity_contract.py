@@ -22,8 +22,9 @@ def test_read_only_entity_contract():
                 'anti_legionella_temp','power','boost','preheat','heating_mode',
                 'schedule_mode','anti_legionella','sync_clock'} & entities.keys()
     assert not {'switch','select','number','button'} & fields.keys()
-    assert component['allow_active_reads'].value == 'false'
-    assert component['allow_writes'].value == 'false'
+    assert component['allow_active_reads'].value == 'true'
+    assert component['continuous_acquisition'].value == 'true'
+    assert component['allow_writes'].value == 'true'
 
 
 def test_error_table_preserves_original_contract():

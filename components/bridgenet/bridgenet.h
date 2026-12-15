@@ -20,6 +20,7 @@ class Research : public Component {
   void loop() override;
   void capture(bool tx, const std::vector<uint8_t> &bytes);
   void session(int seconds);
+  void resume_acquisition();
   void read_register(int request_id, int destination, int command, int reg);
   void read_cached(int id,int destination,int command,int reg,int max_age_ms,bool force);
   void write_session(int seconds);
@@ -50,6 +51,7 @@ class Research : public Component {
   void stats();
   void hardware(int uart_num);
   void set_allow_active_reads(bool value) { allow_active_reads_ = value; }
+  void set_continuous_acquisition(bool value) { continuous_acquisition_ = value; }
  protected:
   struct Event {
     const char *kind{""};
@@ -69,6 +71,9 @@ class Research : public Component {
   void frame(const ebus::EBUSDecodedFrame &frame, bool response);
   void enqueue(Event &event);
   bool armed() const;
+  bool normal_acquisition() const;
+  bool acquiring() const;
+  void close_session(bool pause_normal);
   void dispatch();
   void finish_read(const char *status,bool failed);
   void observe(uint8_t owner,uint8_t source,uint16_t cmd,const Decoded &decoded,const uint8_t *body,uint32_t observation=0);
@@ -103,6 +108,7 @@ class Research : public Component {
   BoundedQueue<Event, 64> events_;
   uint32_t boot_{0}, seq_{0}, session_start_{0}, session_ms_{0}, started_{0}, last_stats_{0};
   bool allow_active_reads_{false};
+  bool continuous_acquisition_{false},normal_paused_{false};
   bool busy_{false}, pending_transport_{false}, conflict_{false}, wedged_{false};
 };
 }
