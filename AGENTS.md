@@ -15,6 +15,8 @@
 - Keep version 0.1.0. Stage 5 code is implemented; remaining write families and
   acquisition cadence still need qualification. Real writes require explicit user
   authorization. Current coverage and evidence are linked from README.md.
+- For write trials, ask the owner to verify each tested state on the heater IHM
+  when the setting is accessible outside the installer menu.
 - For issue fixes, include `Fixes #<number>` in the corrective commit message;
   use `Refs #<number>` for partial work.
 

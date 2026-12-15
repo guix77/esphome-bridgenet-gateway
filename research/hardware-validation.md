@@ -360,7 +360,8 @@ and Green → Fast → Green; Green was restored.
 
 Power `0220` was initially read as ON (`1`). Exactly two writes tested OFF (`0`)
 then ON (`1`); both reached firmware `confirmed` through read-back, restoring the
-initial state. The write window was closed and continuous acquisition remained
+initial state. The owner also confirmed OFF followed by ON on the heater IHM.
+The write window was closed and continuous acquisition remained
 active, with no final failure or CRC error. One arbitration loss was recovered.
 
 ## Antibacterial temperature write validation
