@@ -72,7 +72,7 @@ substantiate timing claims.
 
 ## Acquisition and typed commands
 
-`acquisition.h` provides a fixed 32-entry register cache, 22 configured poll slots
+`acquisition.h` provides a fixed 32-entry register cache, 24 configured poll slots
 and 16 application read jobs, each with up to four explicit request IDs. Duplicate
 readers share an existing pending transaction; overflow is reported instead of
 creating another identical read. One typed write may be pending. Three explicit
@@ -126,6 +126,10 @@ being correlated to a timed-out request.
 Typed Aquanext writes retain the existing allowlisted encoders, value/limit checks
 and read-back confirmation. The profile supplies the verification destination,
 command and owner explicitly; the core does not infer them from Aquanext IDs.
+Native entity commands use the same single pending slot and verification jobs,
+with a per-command 30-second admission bound and no research-session arming.
+Clock/holiday adoption is checked by the profile against matching post-send
+device broadcasts; the generic core contains no Aquanext command identifiers.
 The experimental API retains installer write capabilities; HA control exposure
 follows the [read-only installer policy](entities.md#control-exposure-policy).
 
@@ -140,15 +144,15 @@ is `observed` or `response_timeout`; this is correlation, not causality or adopt
 Without a deferred selector, successful transport completion is `completed` and
 its synchronous response remains raw. The CLI never rearms or resends implicitly.
 
-## Read-only publication
+## Entity publication
 
 The main ESPHome device owns gateway diagnostics; the Aquanext sub-device uses
-`via` and owns the 19 original read-only business entities. The profile's
+`via` and owns the Aquanext controls and equipment diagnostics. The profile's
 publication.cpp consumes
 current cache state independently of acquisition and raw export. Three bounded
 raw-message states cover non-register error/clock/holiday observations. See the
 [entity reference](entities.md) for publication behavior and
-for information intentionally kept internal until definitive controls exist.
+for native control authorization, installer restrictions and optional clock synchronization.
 
 ### Last valid publication versus operational freshness
 

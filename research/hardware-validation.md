@@ -53,7 +53,7 @@ numbered IHM entry against bus traffic; P3 has the linked IHM/bus trial.
 | P7 TMAX HP | Not recorded | Reference `692d`, `installer_p7_tmax_hp` |
 | P8 TMINAIR | Not recorded | Reference `672d`, `installer_p8_tminair` |
 | P9 HYST HP | Not recorded | Reference `6a2d`, `installer_p9_hyst_hp` |
-| P10 TANKVOL | 270 L | Not mapped |
+| P10 TANKVOL | 270 L | `4c2d`, [individual read](#tank-volume-read) |
 | P11 PV MODE | OFF, HP, HE, HP HE | Not mapped |
 | P12 PV TSET | 62 °C | Not mapped |
 | P13 SG MODE | OFF/ON | Not mapped |
@@ -441,6 +441,14 @@ Preheat `0c88` was initially OFF (`0`) by read-back and owner IHM confirmation.
 Exactly two writes tested ON (`1`) then OFF (`0`); both reached firmware `confirmed`
 through read-back, and the owner confirmed both states on the IHM. The initial OFF
 state was restored, the write window closed and continuous acquisition remained active.
+
+## Tank volume read
+
+On 15 December 2026, an owner-authorized individual `7c/2000` request for `4c2d`
+returned `01 0e 01`: availability mask `01`, followed by little-endian `0x010e`
+= 270 litres, matching P10 TANKVOL on the IHM. This establishes the read mapping;
+no write was attempted. The native entity is an installer diagnostic, disabled
+by default. This records the completed read, without repeating the experiment.
 
 ## SILENT generic register trial
 

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "bridgenet_aquanext.h"
-#include "error_labels.h"
 #include <type_traits>
 #ifdef USE_SENSOR
 #include "esp_heap_caps.h"
@@ -45,6 +44,16 @@ void AquanextProfile::publish() {
       temperature_published_[i]=now;
     }
   }
+  const uint16_t installer_ids[]={0x7d26,0x4c2d};
+  for(unsigned i=0;i<2;i++) {
+    const float raw=value(installer_ids[i]);
+    if(installer_[i] && !std::isnan(raw)) {
+      const float v=i==0?raw/10.0f:raw;
+      if(!installer_[i]->has_state() || installer_[i]->state!=v)installer_[i]->publish_state(v);
+    }
+  }
+  const float antibacterial=value(0x0b20);
+  binary_value(antibacterial_,!std::isnan(antibacterial),antibacterial==1);
   auto *on=core_->cache().get(0x77,0xd69a),*mode=core_->cache().get(0x77,0xc29a);
   std::string mode_value;
   if(on && mode && on->seen && mode->seen && on->available && mode->available &&
@@ -56,7 +65,7 @@ void AquanextProfile::publish() {
   std::string error_value;
   if(error.seen && error.size>=1 && error.data[0]!=0xff) {
     char raw[16];std::snprintf(raw,sizeof(raw),"%u",error.data[0]);error_value=raw;
-    if(const auto *label=legacy_error_label(error.data[0]))error_value+=std::string(": ")+label;
+    // No runtime error labels or no-fault byte are qualified for Aquanext yet.
   }
   text_value(business_text_[1],error_value);
   const auto &clock=broadcast_state_[1];std::string clock_value;
@@ -74,6 +83,12 @@ void AquanextProfile::publish() {
     end=local_timestamp(2000+holiday.data[5],holiday.data[4],holiday.data[3],holiday.data[2],holiday.data[1]);
   text_value(business_text_[3],end);
   if(holiday_valid && holiday.data[0]==0)clear_entity(business_text_[3]);
+#ifdef USE_DATETIME_DATETIME
+  if(holiday_end_) {
+    if(!end.empty())holiday_end_->observed(2000+holiday.data[5],holiday.data[4],holiday.data[3],holiday.data[2],holiday.data[1]);
+    if(holiday_valid && holiday.data[0]==0)holiday_end_->stopped();
+  }
+#endif
 
 }
 }

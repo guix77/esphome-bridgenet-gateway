@@ -3,6 +3,12 @@
 #include "../bridgenet/bridgenet.h"
 #include "aquanext.h"
 #include "publication.h"
+#ifdef USE_TIME
+#include "esphome/core/time.h"
+#endif
+#ifdef USE_DATETIME_DATETIME
+#include "holiday_end.h"
+#endif
 namespace esphome::bridgenet {
 class AquanextProfile : public Component, public DeviceProfile {
  public:
@@ -23,22 +29,43 @@ class AquanextProfile : public Component, public DeviceProfile {
   void frame(const ebus::EBUSDecodedFrame &f,bool response,uint32_t observation) override;
   void publish() override;
   void write_setting(int id,int reg,int value);
+  bool control_setting(int reg,int value);
+  bool control_holidays(bool active,int year=0,int month=0,int day=0,int hour=0,int minute=0);
+  float value(uint16_t reg) {
+    auto *s=core_->cache().get(broadcast_owner(reg),reg);
+    if(!s || !s->seen)return NAN;
+    return s->width==2?int16_t(s->raw[0]|(s->raw[1]<<8)):s->raw[0];
+  }
+  bool confirms(const WriteCommand &w,const ebus::EBUSDecodedFrame &f) const override;
+#ifdef USE_TIME
+  void sync_clock(const ESPTime &now);
+#endif
   void write_clock(int id,int year,int month,int day,int hour,int minute) {core_->submit_write(id,encode_clock(year,month,day,hour,minute));}
   void write_holidays(int id,bool active,int year,int month,int day,int hour,int minute,int flag) {core_->submit_write(id,encode_holidays(active,year,month,day,hour,minute,flag));}
 #ifdef USE_SENSOR
   void set_temperature(unsigned index,sensor::Sensor *entity) {temperatures_[index]=entity;}
   void set_business_text(unsigned index,text_sensor::TextSensor *entity) {business_text_[index]=entity;}
   void set_holidays(binary_sensor::BinarySensor *entity) {holidays_=entity;}
+  void set_installer(unsigned index,sensor::Sensor *entity) {installer_[index]=entity;}
+  void set_antibacterial(binary_sensor::BinarySensor *entity) {antibacterial_=entity;}
+#ifdef USE_DATETIME_DATETIME
+  void set_holiday_end(HolidayEnd *entity) {holiday_end_=entity;}
+#endif
 #endif
  protected:
   Research *core_{};
   BroadcastState broadcast_state_[3]{};
+  uint32_t clock_attempt_{};bool clock_attempted_{};
 #ifdef USE_SENSOR
   sensor::Sensor *temperatures_[14]{};
   uint32_t temperature_published_[14]{};
   text_sensor::TextSensor *business_text_[4]{};
   uint32_t clock_published_observation_{};
-  binary_sensor::BinarySensor *holidays_{};
+  binary_sensor::BinarySensor *holidays_{},*antibacterial_{};
+  sensor::Sensor *installer_[2]{};
+#ifdef USE_DATETIME_DATETIME
+  HolidayEnd *holiday_end_{};
+#endif
 #endif
 };
 }

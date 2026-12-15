@@ -3,6 +3,7 @@
 #include <cstdint>
 namespace esphome::ebus {struct EBUSDecodedFrame;}
 namespace esphome::bridgenet {
+struct WriteCommand;
 // Optional device policy. Raw research never needs a device profile.
 struct DeviceProfile {
   virtual ~DeviceProfile() = default;
@@ -13,6 +14,7 @@ struct DeviceProfile {
   virtual bool valid_value(uint8_t,uint16_t,const uint8_t *,unsigned) const {return true;}
   virtual void frame(const ebus::EBUSDecodedFrame &,bool,uint32_t) {}
   virtual void publish() {}
+  virtual bool confirms(const WriteCommand &,const ebus::EBUSDecodedFrame &) const {return false;}
 };
 struct WriteCommand {
   uint8_t dst{},len{},width{},data[32]{};

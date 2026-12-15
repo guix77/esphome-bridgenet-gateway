@@ -11,6 +11,8 @@ time:
     timezone: Europe/Paris
 
 bridgenet:
+  allow_active_reads: true
+  allow_writes: true
   continuous_acquisition: true
   polls:
     - destination: 0x7c
@@ -123,6 +125,16 @@ bridgenet:
       register: 0x6a2d
       interval: 3600s
       max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x0b21
+      interval: 300s
+      max_age: 300s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x4c2d
+      interval: 3600s
+      max_age: 3600s
 
 bridgenet_aquanext:
   id: aquanext_profile
@@ -200,9 +212,25 @@ bridgenet_aquanext:
       name: "Device clock"
       device_id: aquanext_device
       entity_category: diagnostic
-    holidays_end:
+    holiday_end_control:
       name: "Holiday end"
       device_id: aquanext_device
+      time_id: ha_time
+    antibacterial:
+      name: "P2 antibacterial"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: true
+    antibacterial_temperature:
+      name: "P3 antibacterial temperature"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: true
+    tank_volume:
+      name: "P10 tank volume"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: true
     holidays_active:
       name: "Holidays active"
       device_id: aquanext_device
@@ -238,3 +266,163 @@ api:
         flag: int
       then:
         - lambda: id(aquanext_profile).write_holidays(request_id, active, year, month, day, hour, minute, flag);
+
+switch:
+  - platform: template
+    id: power
+    name: "Power"
+    device_id: aquanext_device
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: |-
+      const float value = id(aquanext_profile).value(0x0220);
+      if (std::isnan(value)) return {};
+      return value == 1;
+    turn_on_action:
+      - lambda: id(aquanext_profile).control_setting(0x0220, 1);
+    turn_off_action:
+      - lambda: id(aquanext_profile).control_setting(0x0220, 0);
+  - platform: template
+    id: boost
+    name: "Boost"
+    device_id: aquanext_device
+    restore_mode: DISABLED
+    lambda: |-
+      const float value = id(aquanext_profile).value(0x1a21);
+      if (std::isnan(value)) return {};
+      return value == 1;
+    turn_on_action:
+      - lambda: id(aquanext_profile).control_setting(0x1a21, 1);
+    turn_off_action:
+      - lambda: id(aquanext_profile).control_setting(0x1a21, 0);
+  - platform: template
+    id: preheat
+    name: "Preheat"
+    device_id: aquanext_device
+    disabled_by_default: true
+    restore_mode: DISABLED
+    lambda: |-
+      const float value = id(aquanext_profile).value(0x0c88);
+      if (std::isnan(value)) return {};
+      return value == 1;
+    turn_on_action:
+      - lambda: id(aquanext_profile).control_setting(0x0c88, 1);
+    turn_off_action:
+      - lambda: id(aquanext_profile).control_setting(0x0c88, 0);
+  - platform: template
+    id: silent
+    name: "Silent"
+    device_id: aquanext_device
+    restore_mode: DISABLED
+    lambda: |-
+      const float value = id(aquanext_profile).value(0x0b21);
+      if (std::isnan(value)) return {};
+      return value == 1;
+    turn_on_action:
+      - lambda: id(aquanext_profile).control_setting(0x0b21, 1);
+    turn_off_action:
+      - lambda: id(aquanext_profile).control_setting(0x0b21, 0);
+  - platform: template
+    id: sync_clock
+    name: "Sync clock"
+    device_id: aquanext_device
+    entity_category: config
+    disabled_by_default: true
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+
+number:
+  - platform: template
+    id: normal_temperature_setpoint
+    name: "Normal temperature setpoint"
+    device_id: aquanext_device
+    min_value: 40
+    max_value: 75
+    step: 1
+    mode: box
+    unit_of_measurement: "°C"
+    device_class: temperature
+    update_interval: 1s
+    lambda: |-
+      const float value = id(aquanext_profile).value(0x6126) / 10.0f;
+      if (std::isnan(value) || (id(normal_temperature_setpoint).has_state() && id(normal_temperature_setpoint).state == value)) return {};
+      return value;
+    set_action:
+      - lambda: id(aquanext_profile).control_setting(0x6126, lroundf(x * 10));
+  - platform: template
+    id: reduced_temperature_setpoint
+    name: "Reduced temperature setpoint"
+    device_id: aquanext_device
+    entity_category: config
+    min_value: 16
+    max_value: 54
+    step: 1
+    mode: box
+    unit_of_measurement: "°C"
+    device_class: temperature
+    update_interval: 1s
+    lambda: |-
+      const float value = id(aquanext_profile).value(0x6226) / 10.0f;
+      if (std::isnan(value) || (id(reduced_temperature_setpoint).has_state() && id(reduced_temperature_setpoint).state == value)) return {};
+      return value;
+    set_action:
+      - lambda: id(aquanext_profile).control_setting(0x6226, lroundf(x * 10));
+
+select:
+  - platform: template
+    id: heating_mode
+    name: "Heating mode"
+    device_id: aquanext_device
+    entity_category: config
+    options:
+      - "Green"
+      - "Comfort"
+      - "Fast"
+    update_interval: 1s
+    lambda: |-
+      const float value = id(aquanext_profile).value(0xde89);
+      if (std::isnan(value) || value < 0 || value >= 3) return {};
+      const auto &label = id(heating_mode).traits.get_options()[int(value) - 0];
+      if (id(heating_mode).has_state() && id(heating_mode).active_index().value_or(99) == unsigned(value) - 0) return {};
+      return label;
+    set_action:
+      - lambda: |-
+          const auto &options = id(heating_mode).traits.get_options();
+          for (unsigned i = 0; i < options.size(); i++)
+            if (x == options[i]) id(aquanext_profile).control_setting(0xde89, i + 0);
+  - platform: template
+    id: schedule_mode
+    name: "Schedule mode"
+    device_id: aquanext_device
+    options:
+      - "Schedule"
+      - "Always on"
+    update_interval: 1s
+    lambda: |-
+      const float value = id(aquanext_profile).value(0xc028);
+      if (std::isnan(value) || value < 1 || value >= 3) return {};
+      const auto &label = id(schedule_mode).traits.get_options()[int(value) - 1];
+      if (id(schedule_mode).has_state() && id(schedule_mode).active_index().value_or(99) == unsigned(value) - 1) return {};
+      return label;
+    set_action:
+      - lambda: |-
+          const auto &options = id(schedule_mode).traits.get_options();
+          for (unsigned i = 0; i < options.size(); i++)
+            if (x == options[i]) id(aquanext_profile).control_setting(0xc028, i + 1);
+
+button:
+  - platform: template
+    name: "Stop holidays"
+    device_id: aquanext_device
+    icon: mdi:beach
+    on_press:
+      - lambda: id(aquanext_profile).control_holidays(false);
+
+interval:
+  - interval: 60s
+    then:
+      - if:
+          condition:
+            switch.is_on: sync_clock
+          then:
+            - lambda: id(aquanext_profile).sync_clock(id(ha_time).now());

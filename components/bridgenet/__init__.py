@@ -50,7 +50,7 @@ BASE_SCHEMA = cv.Schema({
     cv.Optional("write_confirmation_timeout", default="30s"): duration,
     cv.Optional("group_reads", default=False): cv.boolean,
     cv.Optional("entities", default={}): cv.Schema(ENTITY_SCHEMA),
-    cv.Optional("polls", default=[]): cv.All(cv.ensure_list(POLL_SCHEMA), cv.Length(max=22)),
+    cv.Optional("polls", default=[]): cv.All(cv.ensure_list(POLL_SCHEMA), cv.Length(max=24)),
 }).extend(cv.COMPONENT_SCHEMA)
 
 

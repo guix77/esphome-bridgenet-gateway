@@ -72,7 +72,7 @@ int main() {
  h.on_frame(frame(0x10,{0xd6,0x9a,1,0}));r.publish();assert(mode.state==labels[3]);
  h.on_frame(frame(0x10,{0xc2,0x9a,2,0}));r.publish();assert(mode.state==labels[3]);
  h.on_frame(frame(0x10,{0xd6,0x9a,1,0,0xc2,0x9a,2,0}));r.publish();assert(mode.has_state());
- h.on_frame(frame(0x04,{121,1,0}));r.publish();assert(error.state.find("121:")==0);
+ h.on_frame(frame(0x04,{121,1,0}));r.publish();assert(error.state=="121");
  const auto last_error=error.state;
  h.on_frame(frame(0x04,{255,1,0}));r.publish();assert(error.state==last_error); // UCH replacement retains last valid state
  h.on_frame(frame(0x04,{254,1,0}));r.publish();assert(error.state=="254");

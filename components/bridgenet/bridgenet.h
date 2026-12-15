@@ -26,6 +26,7 @@ class Research : public Component {
   void read_cached(int id,int destination,int command,int reg,int max_age_ms,bool force);
   void write_session(int seconds);
   void submit_write(int id,const WriteCommand &command);
+  bool submit_control(const DeviceProfile *profile,const WriteCommand &command);
   void transaction(int id,int destination,int command,const std::string &payload,
                    int response_source,int response_command,const std::string &prefix,int response_timeout_ms);
   void set_profile(DeviceProfile *profile) {profile_=profile;acquisition_.profile=profile;acquisition_.cache.profile=profile;}
@@ -74,6 +75,7 @@ class Research : public Component {
   bool normal_acquisition() const;
   bool acquiring() const;
   void close_session(bool pause_normal);
+  bool control_verification(int index) const;
   void dispatch();
   void finish_read(const char *status,bool failed);
   void observe(uint8_t owner,uint8_t source,uint16_t cmd,const Decoded &decoded,const uint8_t *body,uint32_t observation=0);
@@ -93,8 +95,9 @@ class Research : public Component {
   uint32_t transport_timeout_{10000},write_confirmation_timeout_{30000},last_sent_{0};
   bool sent_{false},allow_writes_{false},config_valid_{true};
   uint32_t write_session_start_{0},write_session_ms_{0},write_sent_{0};
-  struct PendingWrite {WriteCommand command{};int id{-1};bool used{},started{},awaiting{},candidate{};uint32_t queued{},baseline_revision{};} write_;
+  struct PendingWrite {WriteCommand command{};int id{-1};bool used{},started{},awaiting{},candidate{},control{};uint32_t queued{},baseline_revision{};} write_;
   unsigned explicit_streak_{0};
+  int control_id_{0x70000000};
   void emit_stats(const Event &event);
   ebus::EBUSHub *hub_{nullptr};
   ebus::EBUSDecodedFrame last_frame_{};

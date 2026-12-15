@@ -10,16 +10,15 @@ Real writes and new active experiments require explicit authorization.
   encoding and scale before exposing energy data. Capture navigation into that
   menu during the next grouped IHM intervention; reuse the
   [bounded read results](research/protocol.md#native-energy-total-research).
-- Apply the [control exposure policy](docs/entities.md#control-exposure-policy):
-  installer-only parameters remain read-only, including T ANTB. Decide whether
-  further installer diagnostics belong disabled by default in the standard package.
-- Confirm [candidate SILENT `0b21`](research/hardware-validation.md#silent-generic-register-trial)
-  ON/OFF on the IHM; generic write adoption and independent read-back are validated.
-  After IHM correlation, add the typed control and standard HA switch.
+- Check the new native controls and installer diagnostics in HA, including the
+  holiday date/time, stop action and optional clock synchronization. Keep Sync
+  clock OFF until checking its opt-in behavior and device read-back.
+- Confirm [Silent `0b21`](research/hardware-validation.md#silent-generic-register-trial)
+  ON/OFF on the IHM during that intervention; generic write adoption and independent
+  read-back are already qualified.
 - Qualify still-unobserved error paths and other untested state transitions on
   Aquanext. Reuse the [validated read publication](research/hardware-validation.md#corrected-publication-and-standard-acquisition).
-  Keep future control entities unexposed until their write families are validated.
-- Implement the [required Error code display](docs/entities.md#business-entities-aquanext)
+- Complete the [Error code display](docs/entities.md#business-entities-aquanext)
   after documenting the Aquanext no-fault indication and any applicable labels;
   preserve raw codes and do not provoke faults for qualification.
 - Resolve profile-specific unknowns needed for parity: current-mode decomposition,
@@ -36,14 +35,6 @@ Real writes and new active experiments require explicit authorization.
 - After ebusd functional parity and hardware validation of the Aquanext profile,
   localize the README into FR, IT, ES, PL, DE, PT, RO, HU, NL and CS. Reassess the
   target languages at that time; do not create translations before those gates.
-
-## Stage 6
-
-- Add a `Sync clock` switch, disabled by default, to enable automatic device-clock
-  synchronization when drift is significant, including after a power outage or
-  daylight-saving transition. Define the drift threshold, time source and timezone
-  policy; reuse passive `2070` clock observation and validate read-back before
-  enabling automatic writes.
 
 ## Distribution after profile validation
 

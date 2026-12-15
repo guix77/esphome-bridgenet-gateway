@@ -5,7 +5,7 @@ import re
 import yaml
 
 
-def test_read_only_entity_contract():
+def test_entity_contract():
     # Package composition keeps the original identities and metadata verbatim.
     root = yaml.compose(Path('packages/aquanext.yaml').read_text())
     fields = {k.value: v for k, v in root.value}
@@ -18,11 +18,21 @@ def test_read_only_entity_contract():
     entities = {k.value: v for k,v in component['entities'].value}
     business = [name for name,node in entities.items()
                 if any(k.value=='device_id' and v.value=='aquanext_device' for k,v in node.value)]
-    assert len(business) == 19
+    assert len(business) == 22
     assert not {'normal_temperature_setpoint','reduced_temperature_setpoint',
                 'anti_legionella_temp','power','boost','preheat','heating_mode',
                 'schedule_mode','anti_legionella','sync_clock'} & entities.keys()
-    assert not {'switch','select','number','button'} & fields.keys()
+    for key in ('antibacterial','antibacterial_temperature','tank_volume'):
+        entry = {k.value:v.value for k,v in entities[key].value}
+        assert entry['entity_category'] == 'diagnostic'
+        assert entry['disabled_by_default'] == 'true'
+    assert {'switch','select','number','button'} <= fields.keys()
+    switches = [{k.value:v for k,v in node.value} for node in fields['switch'].value]
+    assert {node['id'].value for node in switches} == {'power','boost','preheat','silent','sync_clock'}
+    sync = next(node for node in switches if node['id'].value == 'sync_clock')
+    assert sync['disabled_by_default'].value == 'true'
+    assert sync['restore_mode'].value == 'RESTORE_DEFAULT_OFF'
+    assert 'holiday_end_control' in entities and 'holidays_end' not in entities
     core = {k.value: v for k,v in fields['bridgenet'].value}
     assert core['continuous_acquisition'].value == 'true'
     developer = yaml.safe_load(Path('packages/developer.yaml').read_text())

@@ -95,6 +95,8 @@ void Research::frame(const ebus::EBUSDecodedFrame &f, bool response) {
   } else { last_frame_=f; have_frame_=true; }
   enqueue(e);
   if(profile_)profile_->frame(f,response,observation);
+  if(!response && profile_ && write_.used && write_.awaiting && !write_.command.raw &&
+     !elapsed(millis(),write_sent_,write_confirmation_timeout_) && profile_->confirms(write_.command,f))finish_write("confirmed");
 }
 void Research::session(int seconds) {
   if (seconds == 0) {
@@ -107,19 +109,30 @@ void Research::session(int seconds) {
   session_start_=millis(); session_ms_=uint32_t(seconds)*1000;
   hub_->set_listen_only(false); event("session", "armed");
 }
+bool Research::control_verification(int index) const {
+  if(index<0 || !write_.used || !write_.control)return false;
+  const auto &job=acquisition_.jobs[index];
+  for(unsigned n=0;n<job.waiter_count;n++)if(job.waiters[n]==write_.id)return true;
+  return false;
+}
 void Research::close_session(bool pause_normal) {
     // A normal poll can finish while pausing; explicit transactions retain the
     // existing conservative no-cancellation rule for the upstream queue.
-    const bool normal_pending=normal_acquisition() && active_job_>=0 && acquisition_.jobs[active_job_].periodic;
+    const bool normal_pending=normal_acquisition() && ((active_job_>=0 && acquisition_.jobs[active_job_].periodic) ||
+      (!pause_normal && write_.used && write_.control && (active_job_<0 || control_verification(active_job_))));
     if(pause_normal)normal_paused_=true;
     session_ms_=0;
     if(pending_transport_ && !normal_pending)wedged_=true;
     const bool keep_normal=normal_acquisition();
     hub_->set_listen_only(!keep_normal && !(normal_pending && pending_transport_));
     write_session_ms_=0;
-    if(write_.used && !(pending_transport_ && active_job_<0))finish_write(write_.started?"unconfirmed":"cancelled");
+    if(write_.used && !(keep_normal && write_.control) && !(pending_transport_ && active_job_<0))finish_write(write_.started?"unconfirmed":"cancelled");
     for(unsigned i=0;i<acquisition_.jobs.size();i++)if(acquisition_.jobs[i].used) {
       auto &job=acquisition_.jobs[i];
+      if(keep_normal && control_verification(i)) {
+        for(unsigned n=0;n<job.waiter_count;n++)if(job.waiters[n]!=write_.id)event("result","cancelled",job.waiters[n]);
+        job.waiters[0]=write_.id;job.waiter_count=1;continue;
+      }
       if(keep_normal && job.periodic) {
         for(unsigned n=0;n<job.waiter_count;n++)event("result","cancelled",job.waiters[n]);
         job.waiter_count=0;continue;
@@ -132,7 +145,8 @@ void Research::close_session(bool pause_normal) {
       // Pausing an unsent poll must not postpone it by a full interval.
       if(pause_normal && poll_index>=0)acquisition_.polls[poll_index].next=next;
     }
-    if(active_job_>=0 && !pending_transport_ && !(keep_normal && acquisition_.jobs[active_job_].periodic))finish_read("cancelled",false);
+    if(active_job_>=0 && !pending_transport_ && !(keep_normal && (acquisition_.jobs[active_job_].periodic ||
+       control_verification(active_job_))))finish_read("cancelled",false);
     event("session", "disabled");
 }
 void Research::resume_acquisition() {
@@ -187,7 +201,7 @@ void Research::dispatch() {
     for(unsigned n=0;n<j.waiter_count;n++)event("result","queue_deadline",j.waiters[n]);
     acquisition_.complete_group(i,now);acquisition_.release(i,now,true);
   }
-  if(write_.used && !write_.started && elapsed(now,write_.queued,acquisition_.queue_timeout))finish_write("queue_deadline");
+  if(write_.used && !write_.started && elapsed(now,write_.queued,write_.control?30000:acquisition_.queue_timeout))finish_write("queue_deadline");
   if(busy_ || pending_transport_ || (sent_ && !elapsed(now,last_sent_,acquisition_.min_interval)))return;
   // Prune every queued periodic job before grouping, including fresh group members.
   for(unsigned i=0;i<acquisition_.jobs.size();i++) {
@@ -204,7 +218,7 @@ void Research::dispatch() {
   }
   int selected=acquisition_.select(now);
   if(write_.used && !write_.started && (selected<0 || explicit_streak_<3)) {
-    if(!armed() || (write_.command.requires_write && (!write_session_ms_ || elapsed(now,write_session_start_,write_session_ms_)))) {finish_write("authorization_expired");return;}
+    if(!write_.control && (!armed() || (write_.command.requires_write && (!write_session_ms_ || elapsed(now,write_session_start_,write_session_ms_))))) {finish_write("authorization_expired");return;}
     if(elapsed(now,write_.queued,acquisition_.queue_timeout)){finish_write("queue_deadline");return;}
     explicit_streak_++;write_.started=true;busy_=pending_transport_=true;started_=last_sent_=now;sent_=true;
     const auto &w=write_.command;
@@ -212,7 +226,7 @@ void Research::dispatch() {
       [this](bool success,const ebus::EBUSResponse &response) {
         pending_transport_=false;busy_=false;
         if(!write_.used)return;
-        if(wedged_ || !armed()){finish_write("unconfirmed");return;}
+        if(wedged_ || (!write_.control && !armed())){finish_write("unconfirmed");return;}
         if(!success){finish_write("transport_failed");return;}
         event(write_.command.raw?"transaction_result":"write_result","sent",write_.id);
         if(write_.command.raw) {
@@ -287,12 +301,21 @@ void Research::dispatch() {
 void Research::write_session(int seconds) {
   if(seconds==0){
     write_session_ms_=0;
-    if(write_.used && write_.command.requires_write && pending_transport_ && active_job_<0){wedged_=true;session(0);}
-    else if(write_.used && write_.command.requires_write)finish_write(write_.started?"unconfirmed":"cancelled");
+    if(write_.used && !write_.control && write_.command.requires_write && pending_transport_ && active_job_<0){wedged_=true;session(0);}
+    else if(write_.used && !write_.control && write_.command.requires_write)finish_write(write_.started?"unconfirmed":"cancelled");
     event("write_session","disabled");return;
   }
   if(!armed() || !allow_writes_ || seconds<1 || seconds>300 || write_.used){event("write_session","rejected");return;}
   write_session_start_=millis();write_session_ms_=uint32_t(seconds)*1000;event("write_session","armed");
+}
+// A native entity authorizes one typed operation, never a generic research window.
+bool Research::submit_control(const DeviceProfile *profile,const WriteCommand &w) {
+  if(!profile || profile!=profile_ || w.raw || !w.valid || w.len>32 || !allow_writes_ ||
+     !normal_acquisition() || !acquiring() || !valid_destination(w.dst) || w.dst==hub_->get_address() || write_.used) {
+    event("control_result", "rejected");return false;
+  }
+  write_.command=w;write_.id=control_id_++;write_.used=true;write_.control=true;write_.queued=millis();
+  event("control_result","accepted",write_.id);dispatch();return true;
 }
 void Research::submit_write(int id,const WriteCommand &w) {
   const char *kind=w.raw?"transaction_result":"write_result";

@@ -104,6 +104,12 @@ def main():
         subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-Werror','-Itests/stubs','-Icomponents/bridgenet',
                         'tests/test_generic.cpp','components/bridgenet/bridgenet.cpp','components/bridgenet/publication.cpp','-o',str(generic)],check=True)
         subprocess.run([str(generic)],check=True)
+        controls=ROOT/'.esphome/control-tests'
+        subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-Werror','-DUSE_SENSOR','-DUSE_TIME','-DUSE_DATETIME_DATETIME',
+                        '-Itests/stubs','-Icomponents/bridgenet','tests/test_controls.cpp','components/bridgenet/bridgenet.cpp','components/bridgenet/publication.cpp',
+                        'components/bridgenet_aquanext/bridgenet_aquanext.cpp','components/bridgenet_aquanext/publication.cpp',
+                        'components/bridgenet_aquanext/holiday_end.cpp','-o',str(controls)],check=True)
+        subprocess.run([str(controls)],check=True)
         print('C++ policy, correlation, bounded queue and production component lifecycle: passed');return
     command={'build':'compile','ota':'upload'}.get(args.action,args.action)
     if args.action in ('ota','logs'):

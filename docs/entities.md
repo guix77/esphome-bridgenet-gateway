@@ -1,4 +1,4 @@
-# Read-only Home Assistant entities
+# Home Assistant entities
 
 The main ESPHome device is **BridgeNet gateway** (with its existing per-unit name
 suffix). **Aquanext** is one additional device using `relation: via`, not `child`.
@@ -11,62 +11,76 @@ The original semantic contract remains in [reference](../reference/README.md).
 
 ## Business entities (Aquanext)
 
-Only the original 18 sensor entities and holiday binary sensor are exposed.
-No read-only proxy is created for a future number, select or switch, and the
-holiday-stop button is omitted. Their existing register states remain internal
-until the definitive command entities are authorized and write-validated.
-`Sync clock` remains a TODO, not an exposed switch.
+The profile exposes native switches (Power, Boost, Preheat, Silent), two setpoint
+numbers and Heating mode / Schedule mode selects. States come from the shared bus
+cache, never optimistic command echoes. Limits retain the qualified wire bounds;
+fresh device-reported limits can further restrict a setpoint write. Boost can
+return to OFF automatically, including when the tank already exceeds its setpoint.
+
+Holiday end is a native ESPHome date/time entity in the configured device timezone,
+with minute resolution. Setting a complete date/time programs holidays using the
+validated flag `0`; Stop holidays cancels them. Holidays active and Holiday end
+reflect passive `2071` observations; a confirmed stop clears the date/time state.
+The former timestamp sensor is replaced by this native control: existing HA
+references to that sensor need updating. DST gaps and ambiguous local hours are
+rejected. No default return date is invented.
 
 | Group | Source | Publication / metadata |
 |---|---|---|
 | Dome, upper/lower tank, outdoor and refrigerant temperatures | Existing `2000` cache entries | °C, temperature, measurement, one decimal; latest usable value every 60 s |
 | Current target temperature | Passive `2010/6147` | Same numeric metadata and 60 s publication; no polling introduced |
-| Installer P4/P5/P7/P8/P9 | Existing `2000` cache entries | °C, temperature, one decimal, no measurement statistics; diagnostic, disabled by default |
+| Installer P4/P5/P7/P8/P9 and P3 T ANTB | Qualified cache entries | °C, temperature, one decimal, no measurement statistics; diagnostic, disabled by default |
+| Installer P2 ANTBACT / P10 TANKVOL | `0b20` / `4c2d` | Boolean / litres, read-only diagnostics, disabled by default |
 | Current heating mode | Coherent `2010` composite `d69a`/`c29a` | Text on change; preserve the reference layout, no independent subregister interpretation |
-| Error code | Passive `2004` | Raw decimal code and inherited label when known; diagnostic |
+| Error code | Passive `2004` | Raw decimal code; diagnostic |
 | Device clock | Passive `2070`, VTM + HDA | Timestamp on each valid broadcast; diagnostic; unknown until a valid observation |
-| Holiday end / active | Passive `2071` | Timestamp and binary state on change; end is unknown while inactive |
+| Holiday end / active | Passive `2071` | Native date/time and binary state on change; end is unknown while inactive |
 
 Outdoor temperature is diagnostic. The four refrigerant and five installer
 entities retain their original disabled-by-default status. These remain Aquanext
 entities: category `diagnostic` does not turn equipment data into gateway data.
-Error code currently takes the first byte of passive `77` → `fe` `2004`
-messages. Values `0..254` publish decimal `N: label` when the inherited
-Hybrid/Nimbus table has a label, otherwise `N`. Byte `0xff` is treated as the UCH
-replacement value and retains the last valid state (unknown if never observed).
-No `No error` state is implemented; even `0` currently maps to `101-Overtemp`.
-Raw payloads are retained independently of the display.
-
-The required future format is `No error` for a documented Aquanext no-fault
-indication, otherwise the raw decimal code, with a label only for mappings
-specifically documented for Aquanext. Neither that indication nor such mappings
-are qualified here: silence, `0` and `0xff` must not be assumed to mean no fault.
-Use documentation or naturally observed traffic, without provoking a fault.
-The running firmware is unchanged.
+Error code retains the first byte of passive `77` → `fe` `2004` messages as raw
+decimal. Byte `0xff` remains the UCH replacement value and preserves the last valid
+state. Hybrid/Nimbus labels are no longer applied to Aquanext. No Aquanext-specific
+runtime labels or no-fault byte are qualified: `No error` awaits a documented
+no-fault indication; neither silence nor `0` is assumed to mean no fault. Raw
+payloads remain available independently. Do not provoke faults for qualification.
 
 All names are English, with stable semantic keys. Native ESPHome identity is not
 the old MQTT unique ID: automatic history/entity-ID migration is not assumed.
 
 ## Control exposure policy
 
-Parameters accessible exclusively through the installer menu will be exposed as
-read-only entities, including T ANTB despite its validated experimental write.
-That evidence remains in the [hardware record](../research/hardware-validation.md#antibacterial-temperature-write-validation);
-it does not imply a writable HA control. Functions also accessible in the user
-menu remain controllable in the HA design, once their bus mapping and writes are
-qualified.
-SILENT is intended as a future standard HA switch, pending that qualification.
+Installer-only parameters are read-only diagnostics, disabled by default in the
+standard Aquanext package: P2, P3, P4, P5, P7, P8, P9 and P10. The experimental
+bounded write API retains the qualified P2/P3 writing capabilities. Functions
+also accessible in the user interface remain controllable. Silent uses `0b21`:
+generic OFF → ON → OFF write adoption and independent reads are qualified;
+physical IHM correlation remains pending alongside the HA entity check.
+See the [hardware record](../research/hardware-validation.md#owner-ihm-inventory).
 
-Consider placing installer read-only entities in the standard package as
-`diagnostic`, disabled by default, rather than restricting them to the developer
-package. This placement remains under consideration; no new entities or packages
-are implemented by this decision. The existing five installer sensors already
-use diagnostic, disabled-by-default metadata. Menu observations and mapping
-confidence are maintained in the [IHM inventory](../research/hardware-validation.md#owner-ihm-inventory).
+An explicit native entity command authorizes one typed operation through the
+existing scheduler, with a 30-second admission deadline and the existing
+30-second confirmation timeout. It requires enabled write capability and normal
+acquisition. It does not open or extend either research session. Generic API
+transactions and experimental typed writes retain their separate bounded read /
+write authorization. No parameter writes are sent merely by discovering HA
+entities or rebooting the gateway.
+
+`Sync clock` is a local opt-in switch, disabled in HA by default, initially OFF;
+its explicitly selected state is restored after reboot. Every minute, when ON,
+it compares valid HA time with a passive device clock observed within two minutes,
+accounting for observation age. An absolute drift of at least 120 seconds permits
+one correction using Europe/Paris local time, including DST. Attempts are spaced
+by at least five minutes and use the same bounded command slot; a matching
+post-send `77` → `fe` `2070` observation confirms the write. Holidays use the same
+confirmation mechanism for `2071`. A missing confirmation remains `unconfirmed`;
+transport success alone is not device adoption. Automatic synchronization remains
+OFF for the first HA verification.
 
 ## Enumerated state labels
 
-Publish readable English labels for enumerated Home Assistant states and future
+Publish readable English labels for enumerated Home Assistant states and
 select options. Keep protocol values and machine keys in firmware logic; convert
 between them and labels only at the entity boundary. Entity IDs and unique IDs
 are independent of these labels and must remain unchanged.
@@ -78,11 +92,9 @@ are independent of these labels and must remain unchanged.
 | `heat_pump_and_element_1` | Heat pump + element 1 |
 | `heat_pump_and_elements_1_2` | Heat pump + elements 1 & 2 |
 
-Apply the same convention when definitive controls are introduced: heating-mode
-options use `Green`, `Comfort`, `Fast`; schedule-mode options use `Schedule`,
-`Always on`. Their existing protocol values remain unchanged. No provisional
-select entities are exposed. Binary entities retain native boolean states;
-error codes retain their numeric value and original English reference labels.
+Heating-mode options use `Green`, `Comfort`, `Fast`; schedule-mode options use `Schedule`,
+`Always on`. Their existing protocol values remain unchanged. Binary entities retain native boolean states;
+error codes retain their numeric value; only documented Aquanext labels may be added.
 Missing or invalid enum values do not receive a label or replace an earlier valid
 state; an entity with no valid observation remains unknown.
 
@@ -101,12 +113,11 @@ Counters use zero decimal places and `total_increasing`; heap sizes use bytes,
 
 ## Acquisition, freshness and publication
 
-The publisher does not alter acquisition intervals, allowlists or authorization.
+Publication does not itself queue reads or arm research authorization.
 Normal acquisition and bounded research/write sessions follow the
 [configuration policy](configuration.md#acquisition-and-authorization).
-Neither an HA connection nor a publication tick queues an equipment read. Device
-clock observation does not synchronize the heater. The standard Home Assistant
-time component supplies timezone configuration for rendering, not heater writes.
+Neither an HA connection nor a publication tick queues an equipment read. Clock observation alone does not synchronize the heater; the optional Sync clock
+control is described above.
 
 Every valid bus observation still updates the shared cache immediately and raw
 research capture retains its full resolution. Publication selects the latest

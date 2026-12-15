@@ -63,7 +63,7 @@ class Acquisition {
   DeviceProfile *profile{nullptr};
   uint8_t owner_for(uint8_t dst,uint16_t cmd) const {return profile?profile->owner_for(dst,cmd):dst;}
   RegisterCache cache;
-  std::array<Poll,22> polls{};
+  std::array<Poll,24> polls{};
   std::array<ReadJob,16> jobs{};
   uint32_t min_interval{5000},queue_timeout{30000};
   bool grouping{false};

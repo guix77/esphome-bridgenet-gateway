@@ -18,9 +18,11 @@ Boost activation has IHM evidence of transient ON followed by automatic OFF,
 including after manual activation. Firmware confirmation of Boost ON and
 clock/holiday commands remains unqualified. Write authorization windows start
 closed; real writes still require explicit owner approval.
-The original 19 read-only business entities are exposed on an Aquanext sub-device
-via the gateway; future controls remain internal. Real writes require explicit
-owner authorization.
+Native Aquanext controls and read-only installer diagnostics are exposed on a
+sub-device via the gateway, including Silent, tank volume, holiday date/time and
+optional clock synchronization. See the [entity reference](docs/entities.md) for
+installer restrictions, pending HA/IHM checks and the unresolved no-fault code.
+Research write windows remain closed until explicitly authorized.
 No ebusd, MQTT, cloud or Nestor service is required at runtime.
 
 ## Verified compatibility and hardware
@@ -33,8 +35,8 @@ evidence, not a claim of hardware support. See [hardware evidence](research/hard
 
 You need the Stick, access to the equipment's eBUS connection, a USB data cable
 for initial installation/recovery, Wi-Fi/LAN access, and a Mac with Colima,
-Docker Compose, uv and native esptool. This is a development gateway; the existing
-ebusd integration's functional coverage has not yet been ported.
+Docker Compose, uv and native esptool. The qualified ebusd functions are exposed with the installer read-only policy;
+HA validation of the new controls remains to be completed.
 
 ## Installation and use
 

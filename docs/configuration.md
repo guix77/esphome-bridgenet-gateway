@@ -185,13 +185,14 @@ Cache `max_age` expresses whether an observation is usable internally, independe
 of poll frequency. HA retains the last valid published value regardless of age. UART
 and research records are never downsampled to match a future HA update interval.
 
-## Read-only entities
+## Entities
 
-`bridgenet.entities` declares only the original read-only sensor/binary entities
-and gateway diagnostics. Entity values have no age-based expiration; `max_age`
-belongs to acquisition, not entity declarations. ESPHome metadata (`device_id`,
-category, disabled-by-default, etc.) is
-configured directly on the entity. No setpoint, selector, switch or synchronization
-control is exposed. Device ownership and publication cadence are documented in
-[entities](entities.md). The standard HA time component's timezone does not send
-clock-setting commands to the equipment.
+`bridgenet.entities` declares gateway diagnostics; `bridgenet_aquanext.entities`
+declares equipment observations and the native Holiday end control. Standard
+ESPHome template switches, numbers and selects in `packages/aquanext.yaml` reuse
+the profile cache and typed commands. They do not poll the bus independently.
+Entity metadata and control policy are described in [entities](entities.md).
+The qualified Silent register adds a five-minute poll and TANKVOL an hourly poll;
+all existing poll intervals, passive preference and transaction spacing remain
+unchanged. The profile enables normal read/write capability independently of the
+optional developer package; capability alone never opens research authorization.

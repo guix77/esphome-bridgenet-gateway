@@ -9,7 +9,7 @@ namespace esphome::bridgenet {
 inline bool allowed_read(int destination, int command, int reg) {
   if (command == 0x2000 && destination == 0x7c) {
     constexpr int ids[] = {0x6713,0x6313,0x6413,0x6513,0x6613,0x6c13,0x7bfa,0x7cfa,
-                          0xde89,0x1a21,0x0c88,0x6b2d,0x662d,0x692d,0x672d,0x6a2d};
+                          0xde89,0x1a21,0x0c88,0x6b2d,0x662d,0x692d,0x672d,0x6a2d,0x0b21,0x4c2d};
     for (int id : ids) if (reg == id) return true;
   }
   if (command == 0x2001 && destination == 0xfe) {
@@ -31,7 +31,7 @@ inline uint8_t broadcast_owner(uint16_t id) {
 }
 inline bool valid_profile_value(uint16_t id,const uint8_t *raw,unsigned width) {
   if(width==2)return !(raw[0]==0 && raw[1]==0x80); // ebusd SIN replacement, not Nimbus 7fff.
-  if(id==0x0220 || id==0x0b20 || id==0x1a21 || id==0x0c88)return raw[0]<=1;
+  if(id==0x0220 || id==0x0b20 || id==0x1a21 || id==0x0c88 || id==0x0b21)return raw[0]<=1;
   if(id==0xde89)return raw[0]<=2;
   if(id==0xc028)return raw[0]==1 || raw[0]==2;
   return true; // Untyped composite pieces remain raw, with no inferred semantics.
@@ -47,7 +47,7 @@ inline WriteCommand encode_setting(uint16_t reg, int value) {
     case 0x6226:w.width=2;low=160;high=540;break;
     case 0x7d26:w.command=0x200e;w.width=2;low=600;high=700;break;
     case 0xde89:w.dst=0x7c;high=2;break;
-    case 0x1a21:case 0x0c88:w.dst=0x7c;break;
+    case 0x0b21:case 0x1a21:case 0x0c88:w.dst=0x7c;break;
     case 0x0b20:break;
     case 0xc028:low=1;high=2;break;
     default:return w;

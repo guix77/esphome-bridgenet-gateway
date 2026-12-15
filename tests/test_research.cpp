@@ -153,7 +153,48 @@ void continuous_sessions() {
   stuck.done(true,answer({1,0xca,0}));fault.resume_acquisition();fault.loop();
   assert(stuck.sends==1 && !fault.normal());
 }
+void native_controls() {
+  test_now=100;ebus::EBUSHub h;Probe r;r.set_hub(&h);r.set_allow_writes(true);
+  r.set_continuous_acquisition(true);r.setup();
+  assert(!r.research());
+  assert(!r.device.control_setting(0x7d26,640));
+  assert(!r.device.control_setting(0x0b20,1));
+  assert(!r.device.control_setting(0x6126,751));
+  assert(r.device.control_setting(0x0b21,1));assert(h.sends==1);
+  assert(h.last_data==std::vector<uint8_t>({0x0b,0x21,1}));
+  assert(!r.device.control_setting(0x0220,0)); // one bounded command at a time
+  r.write_session(0);assert(r.writing()); // research window cannot revoke a native control
+  h.done(true,answer({}));test_now+=5000;r.loop();
+  assert(h.last_data==std::vector<uint8_t>({0x0b,0x21}));
+  h.done(true,answer({1,1}));assert(!r.writing() && !r.research());
+  r.write_setting(101,0x0220,0);assert(!r.writing()); // native authorization did not open research
+  assert(r.device.control_holidays(true,2026,12,18,14,37));
+  test_now+=5000;r.loop();h.done(true,{});
+  auto wrong=broadcast(0x71,{3,37,14,18,12,26,0});wrong.src=0x70;
+  h.on_frame(wrong);assert(r.writing());
+  h.on_frame(broadcast(0x71,{3,37,14,18,12,26,0}));assert(!r.writing());
+  assert(r.device.control_holidays(false));
+  test_now+=5000;r.loop();h.done(true,{});
+  h.on_frame(broadcast(0x71,{0,255,255,255,255,255,255}));assert(!r.writing());
+  // Queue authorization expires after 30 seconds; it never arms a research session.
+  r.set_min_request_interval(60000);
+  assert(r.device.control_setting(0x0220,0));auto sent=h.sends;
+  test_now+=30000;r.loop();assert(!r.writing() && h.sends==sent);
+  r.session(0);assert(!r.device.control_setting(0x0220,1));
+  r.resume_acquisition();assert(r.normal() && !r.research());
+  // Research expiry leaves an admitted native command and its confirmation running.
+  r.set_min_request_interval(1);r.session(1);
+  assert(r.device.control_holidays(false));h.done(true,{});
+  test_now+=1000;r.loop();assert(r.writing() && !r.research() && !r.wedged());
+  h.on_frame(broadcast(0x71,{0,255,255,255,255,255,255}));assert(!r.writing());
+  // A queued native command cannot keep an unrelated research transport alive.
+  ebus::EBUSHub rh;Probe q;q.set_hub(&rh);q.set_allow_writes(true);q.set_continuous_acquisition(true);q.setup();
+  q.session(1);q.read_register(201,0x7c,0x2000,0x6313);
+  assert(q.device.control_setting(0x0220,0));test_now+=1000;q.loop();assert(q.wedged());
+
+}
 int main() {
+  native_controls();
   continuous_sessions();
   cache_and_scheduler();encoders();bounded_jobs_and_failures();
   test_now=6000;ebus::EBUSHub locked;Research passive;passive.set_hub(&locked);passive.setup();

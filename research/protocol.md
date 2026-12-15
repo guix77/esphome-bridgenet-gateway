@@ -192,7 +192,7 @@ This passive experiment did not identify a register or encoding. A subsequent
 [authorized generic register trial](hardware-validation.md#silent-generic-register-trial)
 established read/write adoption of `0b21` values `0`/`1` and restoration, with
 independent reads. Its correspondence to SILENT still needs IHM correlation;
-no SILENT control has been added.
+the standard switch is now implemented for the pending HA/IHM verification.
 
 Private passive sources under `captures/raw/` (no replay performed):
 

@@ -1,13 +1,13 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import bridgenet, sensor, text_sensor, binary_sensor
+from esphome.components import bridgenet, sensor, text_sensor, binary_sensor, datetime
 from esphome.const import CONF_ID
 
 DEPENDENCIES = ["bridgenet", "time"]
-AUTO_LOAD = ["sensor", "text_sensor", "binary_sensor"]
+AUTO_LOAD = ["sensor", "text_sensor", "binary_sensor", "datetime"]
 AquanextProfile = cg.esphome_ns.namespace("bridgenet").class_("AquanextProfile", cg.Component)
 
-# Only existing read-only entities; no mirrors for future controls.
+HolidayEnd = cg.esphome_ns.namespace("bridgenet").class_("HolidayEnd", datetime.DateTimeEntity)
 TEMPERATURES = ["tank_dome_temp", "tank_high_temp", "tank_low_temp", "current_target_temp",
                 "outdoor_temp", "refrigerant_evaporator_temp", "refrigerant_suction_temp",
                 "refrigerant_hot_gas_temp", "refrigerant_condenser_temp", "installer_p4_set_max",
@@ -22,6 +22,11 @@ for index, key in enumerate(TEXTS):
     schema = text_sensor.text_sensor_schema(device_class="timestamp" if index >= 2 else "")
     ENTITY_SCHEMA[cv.Optional(key)] = schema
 ENTITY_SCHEMA[cv.Optional("holidays_active")] = binary_sensor.binary_sensor_schema()
+
+ENTITY_SCHEMA[cv.Optional("antibacterial")] = binary_sensor.binary_sensor_schema()
+ENTITY_SCHEMA[cv.Optional("antibacterial_temperature")] = sensor.sensor_schema(unit_of_measurement="°C", accuracy_decimals=1, device_class="temperature")
+ENTITY_SCHEMA[cv.Optional("tank_volume")] = sensor.sensor_schema(unit_of_measurement="L", accuracy_decimals=0)
+ENTITY_SCHEMA[cv.Optional("holiday_end_control")] = datetime.datetime_schema(HolidayEnd)
 
 CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(AquanextProfile),
@@ -47,3 +52,15 @@ async def to_code(config):
         entry=config["entities"]["holidays_active"]
         entity=await binary_sensor.new_binary_sensor(entry)
         cg.add(var.set_holidays(entity))
+
+    for index,key in enumerate(("antibacterial_temperature", "tank_volume")):
+        if key in config["entities"]:
+            entity=await sensor.new_sensor(config["entities"][key])
+            cg.add(var.set_installer(index,entity))
+    if "antibacterial" in config["entities"]:
+        entity=await binary_sensor.new_binary_sensor(config["entities"]["antibacterial"])
+        cg.add(var.set_antibacterial(entity))
+    if "holiday_end_control" in config["entities"]:
+        cg.add_define("USE_DATETIME_DATETIME")
+        entity=await datetime.new_datetime(config["entities"]["holiday_end_control"],var)
+        cg.add(var.set_holiday_end(entity))
