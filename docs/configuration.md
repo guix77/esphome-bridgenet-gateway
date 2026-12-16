@@ -154,6 +154,34 @@ Boost activation has [IHM evidence](../research/hardware-validation.md#boost-wri
 including automatic return to OFF with the dome above the setpoint. Firmware
 confirmation of Boost ON and clock/holiday commands remains unqualified. See the [hardware record](../research/hardware-validation.md#schedule-mode-write-validation).
 
+## Timezone and calendar conversions
+
+The Home Assistant time source `ha_time` omits `timezone` by default. Home Assistant
+2026.3 or newer supplies its timezone and DST rules through the native ESPHome API;
+subsequent updates replace these rules at runtime. To use a fixed YAML override,
+add this to your top-level configuration:
+
+```yaml
+time:
+  - id: !extend ha_time
+    timezone: Europe/Paris
+```
+
+An explicit timezone disables the native Home Assistant timezone override. Clock
+and holiday dates use ESPHome's native local-calendar conversions, including the
+rules for the date being converted. Nonexistent or ambiguous DST times are rejected.
+In dynamic mode, timestamp publication, holiday date validation and automatic clock
+correction wait for timezone reception, including when Home Assistant uses UTC.
+An older API client that supplies only the time cannot release this guard; use an
+explicit YAML timezone in that case. No extra entity or authorization session is added.
+
+`Sync clock` retains its existing restored state (default OFF), 60-second check,
+fresh passive clock requirement (under 120 seconds), two-minute drift threshold
+and five-minute interval between admitted correction attempts. Drift compares UTC
+epoch seconds and accounts for time elapsed since the passive observation. The
+guard only prevents corrections while the local timezone is unknown. Explicit
+research clock/holiday commands still accept the device-local fields described above.
+
 ## Instrumentation
 
 UART debug observes both directions without becoming a second UART consumer

@@ -68,3 +68,10 @@ def test_temperature_slots_match_reference_registers():
     header = Path('components/bridgenet_aquanext/publication.h').read_text().split('TEMPERATURE_IDS[]={',1)[1].split('};',1)[0]
     actual = [int(value,16) for value in re.findall(r'0x[0-9a-f]+',header)]
     assert actual == [reference[name] for name in names]
+
+
+def test_homeassistant_timezone_is_dynamic_by_default():
+    root = yaml.compose(Path('packages/aquanext.yaml').read_text())
+    fields = {k.value: v for k, v in root.value}
+    clocks = [{k.value: v.value for k, v in clock.value} for clock in fields['time'].value]
+    assert clocks == [{'platform': 'homeassistant', 'id': 'ha_time'}]

@@ -3,6 +3,7 @@
 // Exercise the pinned ESPHome implementation instead of the host adapter.
 #include_next "esphome/components/time/posix_tz.h"
 #else
+#define USE_TIME_TIMEZONE
 #include <cstdint>
 #include <ctime>
 namespace esphome::time {

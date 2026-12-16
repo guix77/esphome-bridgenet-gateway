@@ -12,6 +12,7 @@
 namespace esphome::bridgenet {
 class AquanextProfile : public Component, public DeviceProfile {
  public:
+  void setup() override {await_homeassistant_timezone();}
   void set_core(Research *core) {core_=core;core_->set_profile(this);}
   float get_setup_priority() const override {return setup_priority::BUS-2;}
   bool allowed_read(int dst,int cmd,int reg) const override {return bridgenet::allowed_read(dst,cmd,reg);}

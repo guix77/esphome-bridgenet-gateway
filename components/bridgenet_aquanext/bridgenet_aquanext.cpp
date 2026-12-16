@@ -47,13 +47,9 @@ void AquanextProfile::sync_clock(const ESPTime &now) {
   const auto &clock=broadcast_state_[1];
   if(!now.is_valid() || !clock.fresh(millis(),120000) || clock.size<6 ||
      (clock_attempted_ && !elapsed(millis(),clock_attempt_,300000)))return;
-  const auto stamp=local_timestamp(2000+clock.data[5],clock.data[3],clock.data[2],clock.data[1],clock.data[0]);
-  if(stamp.empty())return;
-  ESPTime observed{};int y,m,d,h,mi;
-  if(std::sscanf(stamp.c_str(),"%d-%d-%dT%d:%d",&y,&m,&d,&h,&mi)!=5)return;
-  observed.year=y;observed.month=m;observed.day_of_month=d;observed.hour=h;observed.minute=mi;
-  observed.recalc_timestamp_utc(false);
-  const int64_t drift=int64_t(now.timestamp)-observed.timestamp-uint32_t(millis()-clock.received)/1000;
+  time_t observed{};
+  if(!local_epoch(2000+clock.data[5],clock.data[3],clock.data[2],clock.data[1],clock.data[0],observed))return;
+  const int64_t drift=int64_t(now.timestamp)-observed-uint32_t(millis()-clock.received)/1000;
   if(drift>-120 && drift<120)return;
   if(local_timestamp(now.year,now.month,now.day_of_month,now.hour,now.minute).empty())return;
   if(core_->submit_control(this,encode_clock(now.year,now.month,now.day_of_month,now.hour,now.minute))) {

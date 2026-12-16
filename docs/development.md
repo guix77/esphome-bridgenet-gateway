@@ -24,8 +24,10 @@ Aquanext, so running both consecutively is normally redundant. Tests use
 simulated transport and public/synthetic fixtures without contacting equipment.
 Cross-language capture validation is described in [usage](usage.md).
 After a firmware build, `python3 tools/dev.py test-timezone` runs the publication
-tests against that build's pinned ESPHome timezone implementation, with libc left
-in UTC as on the ESP32. This covers the embedded path missed by host-only TZ tests.
+and control tests against that build's pinned ESPHome calendar and timezone
+implementation, with libc left in UTC as on the ESP32. These cover winter/summer,
+DST gaps/folds, runtime replacement (including UTC), timezone readiness and clock
+drift. Host adapters alone cannot validate the embedded conversion path.
 A build or replay cannot replace the specific hardware observation needed for a
 compatibility claim. Do not introduce arbitrary long-running tests.
 

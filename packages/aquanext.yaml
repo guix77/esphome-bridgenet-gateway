@@ -8,7 +8,7 @@ esphome:
 time:
   - platform: homeassistant
     id: ha_time
-    timezone: Europe/Paris
+    # Home Assistant supplies the timezone and DST rules at runtime.
 
 bridgenet:
   allow_active_reads: true

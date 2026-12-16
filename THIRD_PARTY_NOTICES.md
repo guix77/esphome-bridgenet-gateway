@@ -41,6 +41,18 @@ This project is distributed under GPL-3.0 (see LICENSE).
   GPL v3. Source hashes, exact selection and omitted metadata are documented in
   [capture provenance](research/captures/README.md).
 
+- The native calendar round-trip checks in
+  `components/bridgenet_aquanext/publication.h` and the test harness in
+  `tests/test_native_time.py` adapt
+  [Aldes vacation_time.h](https://github.com/guix77/esphome-aldes-usb-gateway/blob/ae72dd5755f45fb78ceb88a974f442e49ed44506/components/aldes_usb/vacation_time.h)
+  and [test_native_time.py](https://github.com/guix77/esphome-aldes-usb-gateway/blob/ae72dd5755f45fb78ceb88a974f442e49ed44506/tests/test_native_time.py)
+  (source blob `01d7d6ebb5f3af7dc8acd05b45603464d5679bc4`).
+  Changes: BridgeNet calendar fields and existing component test suites, native
+  offset-difference fold check instead of a minute scan, timezone readiness and
+  epoch-based clock drift checks. Original work is MIT licensed,
+  Copyright (c) 2026 Guillaume Duveau. The permission notice is retained in
+  [licenses/Aldes-MIT.txt](licenses/Aldes-MIT.txt).
+
 No original adapter firmware, private configuration, credentials or complete
 private capture is distributed. The supplied historical reference files retain
 original wording and source acknowledgements; their preservation is documented
