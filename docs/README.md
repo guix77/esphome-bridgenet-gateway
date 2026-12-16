@@ -7,5 +7,7 @@
 - [Architecture](architecture.md): transport, decoder and capture contract.
 - [Development](development.md): proportionate checks and contribution workflow.
 
-[Research](../research/README.md) holds evidence and open protocol questions;
+[Research status](../research/README.md#validated-functions-and-experimental-findings)
+distinguishes hardware-qualified functions from experimental findings and links
+the canonical raw observations, external sources and remaining validations;
 [reference](../reference/README.md) holds the original functional contract.

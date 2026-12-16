@@ -55,7 +55,9 @@ can be paused and resumed without OTA. Component defaults remain passive.
 
 - [Read-only entities](docs/entities.md): Aquanext data and gateway diagnostics.
 - [Documentation](docs/README.md): current operation, architecture and development.
-- [Research](research/README.md): protocol findings, experiments and minimal excerpts.
+- [Research](research/README.md#validated-functions-and-experimental-findings):
+  validated functions, experimental findings, raw observations and external leads.
+  Native energy, schedule readout and history are research candidates, not shipped features.
 - [Original reference](reference/README.md): ebusd and Home Assistant contract.
 - [Remaining work](TODO.md) and [version history](CHANGELOG.md).
 - [GPL v3](LICENSE) and [third-party provenance](THIRD_PARTY_NOTICES.md).

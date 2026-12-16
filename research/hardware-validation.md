@@ -49,20 +49,20 @@ numbered IHM entry against bus traffic; P3 has the linked IHM/bus trial.
 | P3 T ANTB | 65 °C; read/write validated | `7d26`; [IHM/bus validation](#antibacterial-temperature-write-validation) |
 | P4 SET MAX | Not recorded | Reference `6b2d`, `installer_p4_set_max` |
 | P5 SET MIN | Not recorded | Reference `662d`, `installer_p5_set_min` |
-| P6 I-M TMIN | 50 °C | Not mapped |
+| P6 I-M TMIN | 50 °C | Strong numerical match `738e`; [read evidence](protocol.md#installer-parameters-and-temperature-candidates), differential semantics pending |
 | P7 TMAX HP | Not recorded | Reference `692d`, `installer_p7_tmax_hp` |
 | P8 TMINAIR | Not recorded | Reference `672d`, `installer_p8_tminair` |
 | P9 HYST HP | Not recorded | Reference `6a2d`, `installer_p9_hyst_hp` |
 | P10 TANKVOL | 270 L | `4c2d`, [individual read](#tank-volume-read) |
 | P11 PV MODE | OFF, HP, HE, HP HE | Not mapped |
-| P12 PV TSET | 62 °C | Not mapped |
+| P12 PV TSET | 62 °C | Strong numerical match `6e8b`; [read evidence](protocol.md#installer-parameters-and-temperature-candidates), differential semantics pending |
 | P13 SG MODE | OFF/ON | Not mapped |
 | P14 SYSMODE | STD, OUT, PRHE, SYS | Not mapped |
 | P15 BUZZER | ON/OFF | Not mapped |
 | P16 SILENT | OFF/ON; currently OFF | Candidate `0b21`; [bus read/write validated](#silent-generic-register-trial), IHM correlation pending |
 | P17 CHARGE | Not recorded | Not mapped |
 | P18 FACT RS | Not recorded | Not mapped |
-| P19 MB SW | 03.01.02 | Not mapped |
+| P19 MB SW | 03.01.02 | Strong match in `2002 / 00 00 00`; [identity response](protocol.md#firmware-identification) |
 | P20 HMI SW | 04.02.08 | Not mapped |
 | P21 T LOW | Not recorded | Candidate `6413`, reference `tank_low_temp` |
 | P22 T HIGH | Displayed as P23 on this IHM; value not recorded | Candidate `6313`, reference `tank_high_temp` |
@@ -72,10 +72,10 @@ numbered IHM entry against bus traffic; P3 has the linked IHM/bus trial.
 | P26 T SUCT | Not recorded | Candidate `6c13`, reference `refrigerant_suction_temp` |
 | P27 T COND | Not recorded | Candidate `7cfa`, reference `refrigerant_condenser_temp` |
 | P28 T DISC | Not recorded | Candidate `7bfa`, reference `refrigerant_hot_gas_temp` |
-| P29 T SH | 5 °C | Not mapped |
-| P30 ERRORS | History below | No history register identified; distinct from passive `2004` Error code |
+| P29 T SH | 5 °C | Later `68a0` candidate is a separate 3.4 °C observation; [semantics pending](protocol.md#installer-parameters-and-temperature-candidates) |
+| P30 ERRORS | History below | [History response correlations](protocol.md#error-history-p30) through `2002 / 04 xx`; distinct from passive `2004` Error code |
 | P31 WI-FI SET | OFF/ON | Not mapped |
-| P32 F ANTB | 30 DAYS | Not mapped |
+| P32 F ANTB | 30 DAYS | Four [register candidates](protocol.md#installer-parameters-and-temperature-candidates), individual roles/units pending |
 | P33 POWER | ON/OFF | Reference `0220`, `power`; [write evidence](#power-write-validation) |
 | P34 HP TYPE | MASt (probable display reading) | Not mapped |
 
@@ -91,16 +91,20 @@ No register is inferred from a similar numerical value or an option name alone.
 | 8 | `053` | No date displayed |
 | 1–7 | `334` | No date displayed |
 
-No entry 10 was present. These are historical IHM codes, not a current fault
-report or a proven mapping to the first byte of bus command `2004`. They do not
+No entry 10 was present on the inspected IHM; `2002 / 04 09` later returned an
+extra record without a date, as preserved in the [bus history](protocol.md#error-history-p30).
+The later bus date agrees with the proposed 8 December interpretation; time and
+missing-date semantics remain unresolved. These are historical IHM codes, not a
+current fault report or a proven mapping to the first byte of bus command `2004`. They do not
 qualify the inherited Hybrid/Nimbus labels or an Aquanext no-fault indication;
 see the [Error code display requirement](../docs/entities.md#business-entities-aquanext).
 
 ### User menu
 
 - U7 REPORTS → U7.1 TOTAL displayed **4232 kWh**. No other option was observed.
-  This is an IHM reading; no native bus counter, scale or reset behavior is
-  qualified. Tested candidates and negative results are maintained in
+  This is an IHM reading; the later [DA-family candidate](protocol.md#native-lifetime-energy-candidates)
+  matches numerically, with scale and reset behavior still unqualified. Tested
+  candidates and negative results are maintained in
   [native energy research](protocol.md#native-energy-total-research).
 - U8 SILENT also accesses P16. See [passive SILENT research](protocol.md#silent-candidate)
   and the [generic register trial](#silent-generic-register-trial) for distinct evidence levels.
@@ -936,3 +940,20 @@ not independently identify element 1 versus element 2, prove simultaneous heat
 pump operation or resolve the composite subregister semantics. No independent
 electrical measurement was consulted, and no new read or write was performed for
 this observation. Other mode labels and transitions remain unqualified.
+
+## Additional research observations, 16 December 2026
+
+The owner-supplied snapshot extends the local temperature and counter notes with
+schedule captures, history/identity responses and further positive/negative reads.
+Canonical raw responses and their interpretations are consolidated in the
+[protocol record](protocol.md#native-lifetime-energy-candidates), with
+[provenance limits](README.md#december-2026-consolidation). No hardware validation
+was repeated during this documentation work. Candidate read values do not qualify
+standard-profile entities or write support.
+
+The earlier local notes called the `63a0` dome comparison unverified; the snapshot
+reports a matching local dome reading at that instant. This strengthens a
+single-sample correlation, not physical sensor identification or validation
+against an AquaNext cloud account. The existing counter observation agrees with
+the snapshot's raw DA words and exact additive identity; its 10 kJ/count scale
+remains a hypothesis pending differential calibration.
