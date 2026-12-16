@@ -176,6 +176,13 @@ bridgenet:
 bridgenet_aquanext:
   id: aquanext_profile
   bridgenet_id: research
+  controls:
+    power: power
+    preheat: preheat
+    antibacterial: antibacterial
+    silent: silent
+    heating_mode: heating_mode
+    schedule_mode: schedule_mode
   entities:
     main_board_firmware_version:
       name: "Main board firmware version"
@@ -311,7 +318,7 @@ switch:
     entity_category: config
     restore_mode: DISABLED
     lambda: |-
-      const float value = id(aquanext_profile).value(0x0220);
+      const float value = id(aquanext_profile).control_value(0x0220);
       if (std::isnan(value)) return {};
       return value == 1;
     turn_on_action:
@@ -338,7 +345,7 @@ switch:
     entity_category: config
     restore_mode: DISABLED
     lambda: |-
-      const float value = id(aquanext_profile).value(0x0c88);
+      const float value = id(aquanext_profile).control_value(0x0c88);
       if (std::isnan(value)) return {};
       return value == 1;
     turn_on_action:
@@ -352,7 +359,7 @@ switch:
     entity_category: config
     restore_mode: DISABLED
     lambda: |-
-      const float value = id(aquanext_profile).value(0x0b21);
+      const float value = id(aquanext_profile).control_value(0x0b21);
       if (std::isnan(value)) return {};
       return value == 1;
     turn_on_action:
@@ -366,7 +373,7 @@ switch:
     entity_category: config
     restore_mode: DISABLED
     lambda: |-
-      const float value = id(aquanext_profile).value(0x0b20);
+      const float value = id(aquanext_profile).control_value(0x0b20);
       if (std::isnan(value)) return {};
       return value == 1;
     turn_on_action:
@@ -430,7 +437,7 @@ select:
       - "Fast"
     update_interval: 1s
     lambda: |-
-      const float value = id(aquanext_profile).value(0xde89);
+      const float value = id(aquanext_profile).control_value(0xde89);
       if (std::isnan(value) || value < 0 || value >= 3) return {};
       const auto &label = id(heating_mode).traits.get_options()[int(value) - 0];
       if (id(heating_mode).has_state() && id(heating_mode).active_index().value_or(99) == unsigned(value) - 0) return {};
@@ -449,7 +456,7 @@ select:
       - "Always on"
     update_interval: 1s
     lambda: |-
-      const float value = id(aquanext_profile).value(0xc028);
+      const float value = id(aquanext_profile).control_value(0xc028);
       if (std::isnan(value) || value < 1 || value >= 3) return {};
       const auto &label = id(schedule_mode).traits.get_options()[int(value) - 1];
       if (id(schedule_mode).has_state() && id(schedule_mode).active_index().value_or(99) == unsigned(value) - 1) return {};

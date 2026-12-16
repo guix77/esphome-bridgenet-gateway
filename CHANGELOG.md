@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Keep Power, Heating mode, Schedule mode, Preheat, Antibacterial and Silent at
+  their requested HA state after successful transmission until fresh confirmation
+  or the existing timeout. Restore the latest real state, or unknown, on failure
+  or cancellation. Preserve protocol caches, write validation, the single write
+  slot and verification reads; add no command resend and leave holidays unchanged.
+
 - Add 29 enabled experimental Aquanext Developer sensors for the 16 December
   temperature/state and AF/D8 candidates, using periodic shared-cache acquisition
   and coherent D8 word pairs. Extend the existing read allowlist declaratively

@@ -1,10 +1,10 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import bridgenet, sensor, text_sensor, binary_sensor, datetime
+from esphome.components import bridgenet, sensor, text_sensor, binary_sensor, datetime, switch, select
 from esphome.const import CONF_ID
 
 DEPENDENCIES = ["bridgenet", "time"]
-AUTO_LOAD = ["sensor", "text_sensor", "binary_sensor", "datetime"]
+AUTO_LOAD = ["sensor", "text_sensor", "binary_sensor", "datetime", "switch", "select"]
 AquanextProfile = cg.esphome_ns.namespace("bridgenet").class_("AquanextProfile", cg.Component)
 
 HolidayEnd = cg.esphome_ns.namespace("bridgenet").class_("HolidayEnd", datetime.DateTimeEntity)
@@ -40,9 +40,15 @@ for index, key in enumerate(ENERGY):
         unit_of_measurement="kWh", accuracy_decimals=3, device_class="energy",
         **({"state_class": "total"} if index == 0 else {"entity_category": "diagnostic"}))
 
+CONTROL_SWITCHES = ["power", "preheat", "antibacterial", "silent"]
+CONTROL_SELECTS = ["heating_mode", "schedule_mode"]
+CONTROL_SCHEMA = {cv.Optional(key): cv.use_id(switch.Switch) for key in CONTROL_SWITCHES}
+CONTROL_SCHEMA.update({cv.Optional(key): cv.use_id(select.Select) for key in CONTROL_SELECTS})
+
 CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(AquanextProfile),
     cv.Required("bridgenet_id"): cv.use_id(bridgenet.Research),
+    cv.Optional("controls", default={}): cv.Schema(CONTROL_SCHEMA),
     cv.Optional("extra_read_registers", default=[]): cv.All(
         cv.ensure_list(cv.hex_uint16_t), cv.Length(max=96)),
     cv.Optional("entities", default={}): cv.Schema(ENTITY_SCHEMA),
@@ -52,6 +58,11 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     cg.add(var.set_core(await cg.get_variable(config["bridgenet_id"])))
+    for keys, setter in ((CONTROL_SWITCHES, var.set_control_switch),
+                         (CONTROL_SELECTS, var.set_control_select)):
+        for index, key in enumerate(keys):
+            if key in config["controls"]:
+                cg.add(setter(index, await cg.get_variable(config["controls"][key])))
     for reg in config["extra_read_registers"]:
         cg.add(var.add_read_register(reg))
     for index,key in enumerate(TEMPERATURES):

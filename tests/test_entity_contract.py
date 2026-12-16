@@ -157,3 +157,22 @@ def test_main_board_version_is_a_single_startup_read_and_read_only_text():
     assert {k.value:v.value for k,v in entities['main_board_firmware_version'].value}=={
         'name':'Main board firmware version', 'device_id':'aquanext_device',
         'entity_category':'diagnostic','disabled_by_default':'false'}
+
+
+def test_optimistic_controls_share_profile_presentation_without_template_optimism():
+    root = yaml.compose(Path('packages/aquanext/base.yaml').read_text())
+    fields = {k.value: v for k, v in root.value}
+    component = {k.value: v for k, v in fields['bridgenet_aquanext'].value}
+    controls = {k.value: v.value for k, v in component['controls'].value}
+    expected = {'power':'0220', 'heating_mode':'de89', 'schedule_mode':'c028',
+                'preheat':'0c88', 'antibacterial':'0b20', 'silent':'0b21'}
+    assert controls == {key:key for key in expected}
+    for domain in ('switch', 'select'):
+        for entry in fields[domain].value:
+            options = {k.value: v.value for k, v in entry.value}
+            key = options['id']
+            if key in expected:
+                assert f'.control_value(0x{expected[key]})' in options['lambda']
+                assert options.get('optimistic', 'false') == 'false'
+            elif key == 'boost':
+                assert '.value(0x1a21)' in options['lambda']

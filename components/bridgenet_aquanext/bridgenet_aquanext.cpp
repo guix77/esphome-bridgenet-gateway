@@ -22,10 +22,17 @@ void AquanextProfile::frame(const ebus::EBUSDecodedFrame &f,bool response,uint32
   std::copy_n(f.data,state.size,state.data);publish();
 }
 void AquanextProfile::write_sent(const WriteCommand &w) {
+  if(!w.raw && w.width==1 && w.len==3 && (w.command==0x200e || w.command==0x2020))
+    for(auto reg:OPTIMISTIC_CONTROL_IDS)if(w.reg==reg) {
+      optimistic_register_=reg;optimistic_value_=w.data[2];publish();return;
+    }
   if(w.raw || w.command!=0x2071 || w.len!=7)return;
   std::copy_n(w.data,7,holiday_requested_);holiday_optimistic_=true;publish();
 }
 void AquanextProfile::write_finished(const WriteCommand &w) {
+  if(!w.raw && w.reg && w.reg==optimistic_register_) {
+    optimistic_register_=0;publish();
+  }
   if(w.raw || w.command!=0x2071)return;
   holiday_optimistic_=false;publish();
 }

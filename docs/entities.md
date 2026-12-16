@@ -22,7 +22,7 @@ acquisitions. Personal YAML overrides and existing HA registry choices still app
 
 The profile exposes native switches (Power, Boost, Preheat, Silent, Antibacterial), two setpoint
 numbers and Heating mode / Schedule mode selects. Equipment states come from the
-shared bus cache, except for the temporary holiday presentation described below.
+shared bus cache, with the temporary control presentation described below.
 Holiday end is a local input for preparing a date, separate from equipment state. Limits retain the qualified wire bounds;
 fresh device-reported limits can further restrict a setpoint write. Boost can
 return to OFF automatically, including when the tank already exceeds its setpoint.
@@ -43,6 +43,24 @@ Setpoint ranges shown by HA are fixed at 40–75 °C (normal) and 16–54 °C (r
 Device-reported limits observed within 60 seconds can further restrict accepted
 writes without updating the displayed controls or expanding the profile bounds. P4/P5 remain read-only diagnostics. See the
 [API trait limitation](architecture.md#entity-publication).
+
+Power, Heating mode, Schedule mode, Preheat, Antibacterial and Silent publish
+the requested value only after successful transmission. Admission or queuing
+alone does not change the displayed state. While confirmation is pending, their
+regular template updates use that presentation value rather than the old cache
+value. Only a fresh, accepted observation matching the requested register value
+confirms the command; an ACK or the previous cached value is insufficient.
+
+The existing `write_confirmation_timeout` (30 seconds by default) bounds that
+wait. On timeout, cancellation or failure, the display returns to the latest real
+observation, or unknown if none exists. Contradictory observations update this
+rollback state without replacing the pending display; late observations remain
+usable after timeout. Invalid values and untrusted sources retain the existing
+rejection rules. Protocol caches are never populated with requested values.
+The existing single write slot and verification read are unchanged; there is no
+automatic command resend. Boost, setpoint numbers and holiday behavior are
+unchanged. This behavior has automated coverage; a new hardware trial is still
+needed to qualify the HA presentation on the installation.
 
 Holiday end retains its existing native ESPHome date/time identity. It prepares a
 local date/time with minute resolution and publishes each valid edit immediately,

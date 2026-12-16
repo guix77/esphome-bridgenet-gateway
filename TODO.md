@@ -73,10 +73,11 @@ Real writes and active experiments require explicit authorization.
   authorized compatible gateway trace or an actionable external discovery.
   Any derived stored-heat/shower estimate must be labelled and calibrated against
   real draws separately from a native device value.
-- Improve optimistic state for existing HA controls after successful transmission:
-  retain requested state until fresh confirmation, roll back on failure/timeout,
-  preserve validation and add no automatic retransmission. Existing holiday
-  optimism is already implemented; its hardware reconciliation check remains above.
+- Qualify the implemented [optimistic control presentation](docs/entities.md#business-entities-aquanext)
+  for Power, Heating mode, Schedule mode, Preheat, Antibacterial and Silent in HA:
+  confirm no old-cache flash after sending, real-state reconciliation and rollback
+  after timeout. Automated tests do not establish device/HA behavior. Keep the
+  separate holiday reconciliation qualification above.
 
 ## Localization
 

@@ -4,6 +4,10 @@
 #include "aquanext.h"
 #include "publication.h"
 #include <vector>
+#ifdef USE_SENSOR
+#include "esphome/components/switch/switch.h"
+#include "esphome/components/select/select.h"
+#endif
 #ifdef USE_TIME
 #include "esphome/core/time.h"
 #endif
@@ -11,6 +15,7 @@
 #include "holiday_end.h"
 #endif
 namespace esphome::bridgenet {
+constexpr uint16_t OPTIMISTIC_CONTROL_IDS[]={0x0220,0x0c88,0x0b20,0x0b21,0xde89,0xc028};
 class AquanextProfile : public Component, public DeviceProfile {
  public:
   void setup() override {await_homeassistant_timezone();}
@@ -49,6 +54,9 @@ class AquanextProfile : public Component, public DeviceProfile {
     if(!s || !s->seen)return NAN;
     return s->width==2?int16_t(s->raw[0]|(s->raw[1]<<8)):s->raw[0];
   }
+  float control_value(uint16_t reg) {
+    return optimistic_register_==reg?optimistic_value_:value(reg);
+  }
   bool allowed_startup_read(uint8_t dst,uint16_t cmd,const uint8_t *data,unsigned len) const override {
     return dst==0x7c && cmd==0x2002 && len==3 && data[0]==0 && data[1]==0 && data[2]==0;
   }
@@ -64,6 +72,8 @@ class AquanextProfile : public Component, public DeviceProfile {
   void write_clock(int id,int year,int month,int day,int hour,int minute) {core_->submit_write(id,encode_clock(year,month,day,hour,minute));}
   void write_holidays(int id,bool active,int year,int month,int day,int hour,int minute,int flag) {core_->submit_write(id,encode_holidays(active,year,month,day,hour,minute,flag));}
 #ifdef USE_SENSOR
+  void set_control_switch(unsigned index,switch_::Switch *entity) {control_switches_[index]=entity;}
+  void set_control_select(unsigned index,select::Select *entity) {control_selects_[index]=entity;}
   void set_temperature(unsigned index,sensor::Sensor *entity) {temperatures_[index]=entity;}
   void set_business_text(unsigned index,text_sensor::TextSensor *entity) {business_text_[index]=entity;}
   void set_holidays(binary_sensor::BinarySensor *entity) {holidays_=entity;}
@@ -77,6 +87,9 @@ class AquanextProfile : public Component, public DeviceProfile {
 #endif
 #endif
  protected:
+  // Presentation only; the common write slot permits one pending setting.
+  uint16_t optimistic_register_{};
+  uint8_t optimistic_value_{};
   std::vector<uint16_t> extra_read_registers_;
   Research *core_{};
   BroadcastState broadcast_state_[3]{};
@@ -89,6 +102,8 @@ class AquanextProfile : public Component, public DeviceProfile {
   bool clock_drift(const ESPTime &now,int64_t &drift) const;
 #endif
 #ifdef USE_SENSOR
+  switch_::Switch *control_switches_[4]{};
+  select::Select *control_selects_[2]{};
   sensor::Sensor *temperatures_[14]{};
   uint32_t temperature_published_[14]{};
   text_sensor::TextSensor *business_text_[4]{};

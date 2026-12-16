@@ -19,6 +19,93 @@ ebus::EBUSDecodedFrame message(uint8_t command,std::initializer_list<uint8_t> da
 struct ObservedProfile : AquanextProfile {
   const BroadcastState &real_holidays() const {return broadcast_state_[2];}
 };
+void setting_optimism() {
+  for(unsigned index=0;index<6;index++)for(int direction=0;direction<2;direction++)for(int outcome=0;outcome<5;outcome++) {
+    test_now=100;ebus::EBUSHub h;Gateway g;AquanextProfile p;p.set_core(&g);
+    g.set_hub(&h);g.set_allow_active_reads(true);g.set_continuous_acquisition(true);
+    g.set_allow_writes(true);g.setup();g.set_min_request_interval(1);
+    switch_::Switch sw;select::Select sel;
+    if(index<4)p.set_control_switch(index,&sw);else p.set_control_select(index-4,&sel);
+    const auto reg=OPTIMISTIC_CONTROL_IDS[index];
+    const uint8_t low=index==5?1:0,high=index>=4?2:1;
+    const uint8_t old=direction?high:low,requested=direction?low:high;
+    auto sample=[&](uint8_t value) {
+      return message(0x0f,{uint8_t(reg>>8),uint8_t(reg),value,0});
+    };
+    auto shown=[&](int value) {
+      if(index<4)return sw.has_state() && sw.state==bool(value);
+      return sel.has_state() && sel.active_index().value_or(99)==unsigned(value)-(index==5?1:0);
+    };
+    auto unknown=[&]() {return index<4?!sw.has_state():!sel.has_state();};
+    const bool observed=outcome!=3;
+    if(observed){h.on_frame(sample(old));p.publish();assert(shown(old));}
+    else assert(unknown());
+    g.set_allow_writes(false);assert(!p.control_setting(reg,requested));
+    assert(observed?shown(old):unknown());assert(h.sends==0);g.set_allow_writes(true);
+    assert(!p.control_setting(reg,9));assert(h.sends==0); // Keep wire validation.
+    assert(p.control_setting(reg,requested));assert(h.sends==1);
+    assert(observed?shown(old):unknown()); // Admission alone never publishes intent.
+    const auto revision=g.cache().revision;
+    if(outcome==2) {
+      h.done(false,{});assert(shown(old) && !g.pending());
+      test_now+=30000;g.loop();assert(h.sends==1);continue;
+    }
+    h.done(true,{});assert(shown(requested));
+    assert(g.cache().revision==revision);
+    assert(observed?p.value(reg)==old:std::isnan(p.value(reg)));
+    assert(!p.control_setting(reg,old) && h.sends==1); // No replacement/retry queue.
+    if(outcome==3) {
+      // With no real state, expiration must withdraw the optimistic publication.
+      g.set_min_request_interval(60000);test_now+=30000;g.loop();
+      assert(unknown() && !g.pending() && std::isnan(p.control_value(reg)));
+      assert(h.sends==1);continue;
+    }
+    // Run the existing verification once. Its old device value must not flash in HA.
+    test_now+=1;g.loop();assert(h.sends==2);
+    if(h.last_dst==0xfe) {h.done(true,{});h.on_frame(sample(old));}
+    else {
+      ebus::EBUSResponse response;response.src=0x7c;response.dst=0x31;
+      response.data={1,old};h.done(true,response);
+    }
+    for(int n=0;n<3;n++){test_now+=1;g.loop();assert(shown(requested));}
+    assert(p.value(reg)==old && g.pending());
+    // Invalid source/value cannot confirm or replace the real value.
+    auto bad=sample(requested);bad.src=0x70;h.on_frame(bad);p.publish();assert(g.pending());
+    h.on_frame(sample(9));p.publish();assert(shown(requested) && g.pending());
+    h.on_frame(sample(old));p.publish();assert(shown(requested) && g.pending());
+    if(outcome==0) {
+      h.on_frame(sample(requested));assert(!g.pending() && shown(requested));
+      assert(p.value(reg)==requested && g.outcome("confirmed"));
+      h.on_frame(sample(old));p.publish();assert(shown(old)); // Optimism really ended.
+    } else if(outcome==4) {
+      g.session(0);assert(!g.pending() && shown(old));g.resume_acquisition();
+    } else {
+      test_now+=30000;g.loop();assert(!g.pending() && shown(old));
+      assert(g.outcome("unconfirmed"));
+      h.on_frame(sample(requested));p.publish();assert(shown(requested)); // Late truth accepted.
+    }
+    const auto sends=h.sends;
+    test_now+=60000;g.loop();g.loop();assert(h.sends==sends); // No command resend.
+  }
+  // Admission failure and an unexpected slave response never publish intent.
+  for(bool admit:{false,true}) {
+    test_now=100;ebus::EBUSHub h;Gateway g;AquanextProfile p;p.set_core(&g);
+    switch_::Switch sw;p.set_control_switch(1,&sw);
+    g.set_hub(&h);g.set_allow_active_reads(true);g.set_continuous_acquisition(true);
+    g.set_allow_writes(true);g.setup();h.admit=admit;
+    assert(p.control_setting(0x0c88,1));
+    if(admit){ebus::EBUSResponse response;response.data={1};h.done(true,response);}
+    assert(!sw.has_state() && !g.pending());
+  }
+  // A queued request that expires has never been displayed optimistically.
+  test_now=100;ebus::EBUSHub h;Gateway g;AquanextProfile p;p.set_core(&g);
+  switch_::Switch sw;p.set_control_switch(0,&sw);
+  g.set_hub(&h);g.set_allow_active_reads(true);g.set_continuous_acquisition(true);
+  g.set_allow_writes(true);g.setup();g.set_min_request_interval(60000);
+  assert(p.control_setting(0x0220,1));h.done(true,{});g.session(0);g.resume_acquisition();
+  assert(p.control_setting(0x0220,0));assert(!sw.has_state());
+  test_now+=30000;g.loop();assert(!sw.has_state() && h.sends==1 && !g.pending());
+}
 void holiday_optimism() {
   test_now=100;ebus::EBUSHub h;Gateway g;ObservedProfile p;p.set_core(&g);
   g.set_hub(&h);g.set_allow_active_reads(true);g.set_continuous_acquisition(true);g.set_allow_writes(true);g.setup();
@@ -189,6 +276,7 @@ void clock_diagnostic() {
   profile.publish_clock_status(reference(180));assert(problem.state && problem.publishes==4);
 }
 int main() {
+  setting_optimism();
   setenv("TZ","CET-1CEST,M3.5.0,M10.5.0/3",1);tzset();test_now=100;
   ebus::EBUSHub h;Gateway g;AquanextProfile p;p.set_core(&g);
   g.set_hub(&h);g.set_allow_active_reads(true);g.set_continuous_acquisition(true);g.set_allow_writes(true);g.setup();

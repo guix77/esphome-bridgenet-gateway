@@ -17,6 +17,8 @@ template<typename T> void clear_entity(T *entity) {
   if(api::global_api_server) {
     if constexpr(std::is_same_v<T,sensor::Sensor>)api::global_api_server->on_sensor_update(entity);
     else if constexpr(std::is_same_v<T,text_sensor::TextSensor>)api::global_api_server->on_text_sensor_update(entity);
+    else if constexpr(std::is_same_v<T,switch_::Switch>)api::global_api_server->on_switch_update(entity);
+    else if constexpr(std::is_same_v<T,select::Select>)api::global_api_server->on_select_update(entity);
     else api::global_api_server->on_binary_sensor_update(entity);
   }
 #endif
@@ -33,6 +35,20 @@ void binary_value(binary_sensor::BinarySensor *entity,bool valid,bool value) {
 }
 void AquanextProfile::publish() {
   const uint32_t now=millis();
+  for(unsigned i=0;i<4;i++) {
+    auto *entity=control_switches_[i];if(!entity)continue;
+    const float v=control_value(OPTIMISTIC_CONTROL_IDS[i]);
+    if(std::isnan(v))clear_entity(entity);
+    else if(!entity->has_state() || entity->state!=(v==1))entity->publish_state(v==1);
+  }
+  for(unsigned i=0;i<2;i++) {
+    auto *entity=control_selects_[i];if(!entity)continue;
+    const float v=control_value(OPTIMISTIC_CONTROL_IDS[4+i]);
+    const unsigned offset=i; // Heating: 0..2; schedule: 1..2.
+    if(std::isnan(v) || v<offset || v>=3)clear_entity(entity);
+    else if(!entity->has_state() || entity->active_index().value_or(99)!=unsigned(v)-offset)
+      entity->publish_state(size_t(unsigned(v)-offset));
+  }
   text_value(main_board_version_,main_board_version_value_);
   for(unsigned i=0;i<14;i++) {
     auto *entity=temperatures_[i];if(!entity)continue;

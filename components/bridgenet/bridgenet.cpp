@@ -266,6 +266,7 @@ void Research::dispatch() {
         if(write_.command.dst!=0xfe && !response.data.empty()){finish_write("unexpected_reply");return;}
         write_.awaiting=true;write_sent_=millis();write_.baseline_revision=acquisition_.cache.revision;
         if(write_.command.reg) {
+          if(profile_)profile_->write_sent(write_.command);
           const auto &w=write_.command;
           const int cmd=w.verify_command;
           const int dst=w.verify_destination;
@@ -407,7 +408,9 @@ void Research::finish_confirmation(const char *status) {
   if(profile_)profile_->write_finished(command);
 }
 void Research::finish_write(const char *status) {
-  write_event(write_.command.raw?"transaction_result":"write_result",status,write_.id,write_.command);write_=PendingWrite{};
+  write_event(write_.command.raw?"transaction_result":"write_result",status,write_.id,write_.command);
+  const auto command=write_.command;write_=PendingWrite{};
+  if(profile_ && command.reg)profile_->write_finished(command);
 }
 void Research::check_write_confirmation(uint16_t cmd) {
   if(!write_.used || !write_.awaiting || write_.command.raw ||
