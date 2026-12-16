@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Remove installer menu-number prefixes from HA display names, retaining internal
+  component keys, documented menu references and Standard/Developer defaults.
+
+- Enable all hidden Standard entities by default in the matching Developer package,
+  including P6/P12, using enablement-only overrides without duplicate polls or
+  functional definitions. Personal YAML and HA registry choices remain applicable.
+
 - Add P6 I-M TMIN and P12 PV TSET as read-only, disabled installer diagnostics
   using startup/hourly acquisition and the existing temperature publication path.
   Record owner IHM/HA P25/P26 heating correlation; P29 register mapping remains open.

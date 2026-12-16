@@ -92,8 +92,8 @@ def test_p6_p12_read_only_installer_contract():
     entities = {k.value: v for k,v in component['entities'].value}
     core = {k.value: v for k,v in fields['bridgenet'].value}
     polls = [{k.value:v.value for k,v in node.value} for node in core['polls'].value]
-    for key, label, register in (('installer_p6_im_tmin', 'P6 I-M TMIN', 0x738e),
-                                 ('installer_p12_pv_tset', 'P12 PV TSET', 0x6e8b)):
+    for key, label, register in (('installer_p6_im_tmin', 'I-M TMIN', 0x738e),
+                                 ('installer_p12_pv_tset', 'PV TSET', 0x6e8b)):
         entry = {k.value:v.value for k,v in entities[key].value}
         assert entry == {'name':label, 'device_id':'aquanext_device',
                          'entity_category':'diagnostic', 'disabled_by_default':'true'}
@@ -102,3 +102,46 @@ def test_p6_p12_read_only_installer_contract():
         assert poll['interval']==poll['max_age']=='3600s'
         for domain in ('number', 'switch', 'select'):
             assert all(key not in yaml.serialize(node) for node in fields[domain].value)
+
+
+def test_developer_enablement_overlay_covers_every_hidden_standard_entity():
+    root = yaml.compose(Path('packages/aquanext/base.yaml').read_text())
+    fields = {k.value:v for k,v in root.value}
+    component = {k.value:v for k,v in fields['bridgenet_aquanext'].value}
+    entities = {k.value:v for k,v in component['entities'].value}
+    hidden = {key for key,node in entities.items()
+              if any(k.value=='disabled_by_default' and v.value=='true' for k,v in node.value)}
+    root = yaml.compose(Path('packages/aquanext/developer.yaml').read_text())
+    developer = {k.value:v for k,v in root.value}
+    assert 'bridgenet' not in developer  # No duplicate acquisition configuration.
+    component = {k.value:v for k,v in developer['bridgenet_aquanext'].value}
+    assert set(component)=={'entities'}
+    overrides = {k.value:v for k,v in component['entities'].value}
+    assert set(overrides)==hidden
+    for node in overrides.values():
+        assert {k.value:v.value for k,v in node.value}=={'disabled_by_default':'false'}
+
+
+def test_installer_display_names_keep_internal_keys_without_menu_prefixes():
+    root = yaml.compose(Path('packages/aquanext/base.yaml').read_text())
+    fields = {k.value:v for k,v in root.value}
+    component = {k.value:v for k,v in fields['bridgenet_aquanext'].value}
+    entities = {k.value:v for k,v in component['entities'].value}
+    expected = {
+        'antibacterial_temperature': 'Antibacterial temperature',
+        'installer_p4_set_max': 'Maximum setpoint',
+        'installer_p5_set_min': 'Minimum setpoint',
+        'installer_p6_im_tmin': 'I-M TMIN',
+        'installer_p7_tmax_hp': 'Maximum heat pump temperature',
+        'installer_p8_tminair': 'Minimum air temperature',
+        'installer_p9_hyst_hp': 'Heat pump hysteresis',
+        'tank_volume': 'Tank volume',
+        'installer_p12_pv_tset': 'PV TSET',
+    }
+    for key, name in expected.items():
+        options = {k.value:v.value for k,v in entities[key].value}
+        assert options['name']==name
+        assert options['device_id']=='aquanext_device'
+        assert options['entity_category']=='diagnostic' and options['disabled_by_default']=='true'
+    assert all(not re.match(r'^P[0-9]+\b', v.value)
+               for node in entities.values() for k,v in node.value if k.value=='name')

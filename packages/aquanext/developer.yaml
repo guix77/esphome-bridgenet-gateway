@@ -3,6 +3,42 @@
 packages:
   developer: !include ../developer.yaml
 
+# Metadata-only overrides; definitions and polls stay in the Standard base.
+bridgenet_aquanext:
+  entities:
+    energy_counter_1:
+      disabled_by_default: false
+    energy_counter_2:
+      disabled_by_default: false
+    refrigerant_evaporator_temp:
+      disabled_by_default: false
+    refrigerant_suction_temp:
+      disabled_by_default: false
+    refrigerant_hot_gas_temp:
+      disabled_by_default: false
+    refrigerant_condenser_temp:
+      disabled_by_default: false
+    installer_p4_set_max:
+      disabled_by_default: false
+    installer_p5_set_min:
+      disabled_by_default: false
+    installer_p6_im_tmin:
+      disabled_by_default: false
+    installer_p12_pv_tset:
+      disabled_by_default: false
+    installer_p7_tmax_hp:
+      disabled_by_default: false
+    installer_p8_tminair:
+      disabled_by_default: false
+    installer_p9_hyst_hp:
+      disabled_by_default: false
+    clock:
+      disabled_by_default: false
+    antibacterial_temperature:
+      disabled_by_default: false
+    tank_volume:
+      disabled_by_default: false
+
 api:
   actions:
     - action: research_write_setting

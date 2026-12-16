@@ -9,6 +9,11 @@ Business declarations and metadata are in `packages/aquanext/base.yaml` under
 `packages/base.yaml`. bridgenet-gateway.yaml composes these packages.
 The original semantic contract remains in [reference](../reference/README.md).
 
+Enablement defaults in this catalogue describe **Standard**. The matching
+[Developer package](developer.md#entity-enablement-defaults) enables by default
+all entities that Standard disables, without changing their definitions or
+acquisitions. Personal YAML overrides and existing HA registry choices still apply.
+
 ## Business entities (Aquanext)
 
 The profile exposes native switches (Power, Boost, Preheat, Silent, Antibacterial), two setpoint
@@ -24,8 +29,8 @@ return to OFF automatically, including when the tank already exceeds its setpoin
 | Configuration | Power, Normal temperature setpoint, Reduced temperature setpoint, Holiday end, Program holidays, Stop holidays, Preheat, Silent, Antibacterial, Sync clock |
 
 All commands are enabled by default in HA. Sync clock remains initially OFF;
-enabling an entity does not turn its switch on. Names, device association and
-existing native identities are retained. Antibacterial is a writable switch
+enabling an entity does not turn its switch on. Device association and internal
+component keys are retained. Antibacterial is a writable switch
 (`0b20`) without a redundant observation entity. HA may retain prior registry
 choices. When migrating from the former P2 binary sensor, remove that obsolete
 entry from the HA entity registry if it remains visible.
@@ -78,6 +83,26 @@ payloads remain available independently. Do not provoke faults for qualification
 
 All names are English, with stable semantic keys. Native ESPHome identity is not
 the old MQTT unique ID: automatic history/entity-ID migration is not assumed.
+
+Installer display names omit the heater's menu-number prefix. Component keys
+remain unchanged, and the menu references are retained here for identification:
+
+| Heater menu | HA display name | Internal key |
+|---|---|---|
+| P3 | Antibacterial temperature | `antibacterial_temperature` |
+| P4 | Maximum setpoint | `installer_p4_set_max` |
+| P5 | Minimum setpoint | `installer_p5_set_min` |
+| P6 | I-M TMIN | `installer_p6_im_tmin` |
+| P7 | Maximum heat pump temperature | `installer_p7_tmax_hp` |
+| P8 | Minimum air temperature | `installer_p8_tminair` |
+| P9 | Heat pump hysteresis | `installer_p9_hyst_hp` |
+| P10 | Tank volume | `tank_volume` |
+| P12 | PV TSET | `installer_p12_pv_tset` |
+
+These labels apply to both packages; Standard/Developer enablement policies and
+acquisitions are unchanged. ESPHome derives API object IDs from entity names;
+removing the prefixes can create new HA registry entries. Internal component keys
+are preserved, but automatic HA history/entity-ID migration is not assumed.
 
 P6 I-M TMIN (`738e`) and P12 PV TSET (`6e8b`) reuse the installer publisher:
 read-only °C values with one decimal, no measurement state class, diagnostic and

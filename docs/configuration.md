@@ -20,7 +20,9 @@ The upstream transport SHA and framework/platform pins remain in `packages/base.
 Local development, remote packages and Web firmware share the same functional
 base packages. Standard exposes normal HA controls but no `research_*` actions.
 Developer is an explicit package addition, independently of local or remote source
-selection. Both research authorization windows still start closed.
+selection. Developer enables by default every hidden Standard entity through
+metadata-only overrides, sharing its existing definitions and polls. Both research
+authorization windows still start closed.
 
 For installation, use the [complete package configuration](installation.md#esphome-packages-installation).
 The [Developer guide](developer.md) covers optional research tools, profile-free

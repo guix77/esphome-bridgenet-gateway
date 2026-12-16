@@ -5,6 +5,7 @@ resolution, Device Builder adoption and hardware provisioning remain separate ch
 """
 from pathlib import Path
 import shutil
+import re
 import subprocess
 import sys
 
@@ -77,6 +78,7 @@ def standard(data):
         assert energy[key]['accuracy_decimals'] == 3
     assert data['ebus']['listen_only']
     entities = data['bridgenet_aquanext']['entities']
+    assert all(not re.match(r'^P[0-9]+\b', entity['name']) for entity in entities.values())
     assert entities['clock']['disabled_by_default']
     status = entities['clock_out_of_sync']
     assert not status['disabled_by_default']
@@ -92,6 +94,28 @@ def developer(data, *, model=True):
         expected |= {'research_write_setting', 'research_write_clock', 'research_write_holidays'}
     assert actions(data) == expected
     assert data['uart'][0]['debug']['dummy_receiver'] is False
+
+
+def compare_entity_defaults(standard_data, developer_data):
+    # Walk all domains/components so new hidden Standard entities cannot be missed.
+    def options(node, path=()):
+        if isinstance(node, dict):
+            if 'disabled_by_default' in node:
+                yield path, node
+            for key, child in node.items():
+                yield from options(child, (*path, key))
+        elif isinstance(node, list):
+            for index, child in enumerate(node):
+                yield from options(child, (*path, index))
+    standard_entities = dict(options(standard_data))
+    developer_entities = dict(options(developer_data))
+    assert set(standard_entities)==set(developer_entities), 'Developer must reuse existing entities'
+    assert any(entity['disabled_by_default'] for entity in standard_entities.values())
+    for path, entity in standard_entities.items():
+        actual = developer_entities[path]
+        expected = dict(entity, disabled_by_default=False)
+        assert actual==expected, f'Unexpected Developer entity change: {path}'
+    assert developer_data['bridgenet']['polls']==standard_data['bridgenet']['polls']
 
 
 def main():
@@ -111,6 +135,7 @@ def main():
     local_dev = resolve('developer', {'device': 'bridgenet-gateway.yaml',
                                     'developer': 'packages/aquanext/developer.yaml'}, credentials=False)
     developer(local_dev)
+    compare_entity_defaults(local, local_dev)
     assert local_dev['bridgenet']['polls'] == local['bridgenet']['polls']
     assert len(local['bridgenet']['polls']) == 29
     generic = resolve('generic', {'gateway': 'packages/base.yaml', 'developer': 'packages/developer.yaml'})
@@ -145,9 +170,23 @@ bridgenet:
     adopted = resolve('customized', {'firmware': 'firmware/aquanext.yaml',
                                     'developer': 'packages/aquanext/developer.yaml'}, adopted=True)
     developer(adopted)
+    assert all(not entity['disabled_by_default']
+               for entity in adopted['bridgenet_aquanext']['entities'].values())
     assert not adopted.get('update'), 'Customized builds must leave the stock channel'
     assert KEY in adopted['api']['encryption']['key']  # CLI may wrap secrets in conceal codes.
     assert not adopted['esphome']['name_add_mac_suffix']
+    personal = resolve('developer-personal-override',
+                       {'device': 'bridgenet-gateway.yaml',
+                        'developer': 'packages/aquanext/developer.yaml'},
+                       credentials=False, extra="""
+bridgenet_aquanext:
+  entities:
+    installer_p6_im_tmin:
+      disabled_by_default: true
+""")
+    assert personal['bridgenet_aquanext']['entities']['installer_p6_im_tmin']['disabled_by_default']
+    assert not personal['bridgenet_aquanext']['entities']['installer_p12_pv_tset']['disabled_by_default']
+    assert personal['bridgenet']['polls']==local['bridgenet']['polls']
     print('PASS Standard/Developer isolation, profile-free research, periodic extension and Web policy')
 
 

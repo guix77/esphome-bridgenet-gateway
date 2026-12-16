@@ -221,37 +221,37 @@ bridgenet_aquanext:
       entity_category: diagnostic
       disabled_by_default: true
     installer_p4_set_max:
-      name: "P4 maximum setpoint"
+      name: "Maximum setpoint"
       device_id: aquanext_device
       entity_category: diagnostic
       disabled_by_default: true
     installer_p5_set_min:
-      name: "P5 minimum setpoint"
+      name: "Minimum setpoint"
       device_id: aquanext_device
       entity_category: diagnostic
       disabled_by_default: true
     installer_p6_im_tmin:
-      name: "P6 I-M TMIN"
+      name: "I-M TMIN"
       device_id: aquanext_device
       entity_category: diagnostic
       disabled_by_default: true
     installer_p12_pv_tset:
-      name: "P12 PV TSET"
+      name: "PV TSET"
       device_id: aquanext_device
       entity_category: diagnostic
       disabled_by_default: true
     installer_p7_tmax_hp:
-      name: "P7 maximum heat pump temperature"
+      name: "Maximum heat pump temperature"
       device_id: aquanext_device
       entity_category: diagnostic
       disabled_by_default: true
     installer_p8_tminair:
-      name: "P8 minimum air temperature"
+      name: "Minimum air temperature"
       device_id: aquanext_device
       entity_category: diagnostic
       disabled_by_default: true
     installer_p9_hyst_hp:
-      name: "P9 heat pump hysteresis"
+      name: "Heat pump hysteresis"
       device_id: aquanext_device
       entity_category: diagnostic
       disabled_by_default: true
@@ -281,12 +281,12 @@ bridgenet_aquanext:
       time_id: ha_time
       entity_category: config
     antibacterial_temperature:
-      name: "P3 antibacterial temperature"
+      name: "Antibacterial temperature"
       device_id: aquanext_device
       entity_category: diagnostic
       disabled_by_default: true
     tank_volume:
-      name: "P10 tank volume"
+      name: "Tank volume"
       device_id: aquanext_device
       entity_category: diagnostic
       disabled_by_default: true

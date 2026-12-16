@@ -12,6 +12,9 @@
 - Follow [development](docs/development.md) for builds, evidence and contributions.
   Record successful bounded trials in the existing hardware record and update TODO;
   do not automatically create reports or publish capture excerpts.
+- When asked to commit, create one commit for the requested work. Complete
+  validation and related documentation first, including post-OTA evidence when
+  deployment is requested. Do not create a second validation/documentation commit.
 - Corrective issue commits use `Fixes #<number>`; partial work uses `Refs #<number>`.
 
 ## BridgeNet invariants
@@ -34,6 +37,9 @@
 - Standard and Web distributions expose no research API. Developer is explicit,
   works without a profile and may add periodic HA measurements through the common
   scheduler. Local and distributed packages share their functional definitions.
+- Every entity disabled by default in Standard must be enabled by default in its
+  matching Developer package, including future additions. Use metadata-only
+  overrides; never duplicate entity definitions or acquisitions.
 - Keep the upstream transport pinned unless reproducible necessity requires a
   change. The supplied Aquanext reference, not the Nimbus catalogue, is the contract.
 - Use `tools/dev.py` for config/build/verify/ota/logs. Separate build and deployment;

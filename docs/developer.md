@@ -31,6 +31,20 @@ The tracked root already selects local components. Use the same `--config-file`
 selection for config, build, verification, logs and authorized OTA, as described in
 [development](development.md#local-checkout).
 
+## Entity enablement defaults
+
+Every entity disabled by default in Standard is enabled by default when the
+matching Developer package is added. This includes the refrigerant temperatures,
+installer diagnostics (including P6/P12), Device clock and the two energy
+subcounters. Names, device assignment, units, state classes, read-only status and
+acquisition settings are inherited unchanged from Standard.
+
+The Developer overlay changes only `disabled_by_default` for these entities; it
+neither redeclares them nor duplicates their polls. A personal YAML can override
+that default again. Existing HA registry choices may still require manual entity
+enablement. Enabling an entity does not turn on its control or arm a research/write
+session; in particular Sync clock retains its existing switch state and policy.
+
 ## Profile-free research and periodic measurements
 
 For research without an equipment profile, compose `packages/base.yaml` and
