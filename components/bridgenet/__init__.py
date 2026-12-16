@@ -39,6 +39,22 @@ POLL_SCHEMA = cv.Schema({
     cv.Optional("retries", default=0): cv.int_range(min=0, max=3),
     cv.Optional("prefer_broadcast", default=True): cv.boolean,
 })
+def startup_payload(value):
+    value = cv.string_strict(value)
+    try:
+        raw = bytes.fromhex(value)
+    except ValueError as exc:
+        raise cv.Invalid("startup payload must be hexadecimal bytes") from exc
+    if not 1 <= len(raw) <= 32:
+        raise cv.Invalid("startup payload must contain 1..32 bytes")
+    return raw.hex()
+
+
+STARTUP_READ_SCHEMA = cv.Schema({
+    cv.Required("destination"): cv.hex_uint8_t,
+    cv.Required("command"): cv.hex_uint16_t,
+    cv.Required("payload"): startup_payload,
+})
 BASE_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(Research),
     cv.Required("ebus_id"): cv.use_id(ebus.EBUSHub),
@@ -51,6 +67,7 @@ BASE_SCHEMA = cv.Schema({
     cv.Optional("write_confirmation_timeout", default="30s"): duration,
     cv.Optional("group_reads", default=False): cv.boolean,
     cv.Optional("entities", default={}): cv.Schema(ENTITY_SCHEMA),
+    cv.Optional("startup_reads", default=[]): cv.All(cv.ensure_list(STARTUP_READ_SCHEMA), cv.Length(max=16)),
     cv.Optional("polls", default=[]): cv.All(cv.ensure_list(POLL_SCHEMA), cv.Length(max=96)),
 }).extend(cv.COMPONENT_SCHEMA)
 
@@ -92,6 +109,8 @@ async def to_code(config):
         cg.add(var.add_pair_poll(poll["destination"], poll["command"], regs[0], regs[-1], interval,
                             poll["max_age"].total_milliseconds, poll["response_timeout"].total_milliseconds,
                             poll["retries"], poll["prefer_broadcast"]))
+    for read in config["startup_reads"]:
+        cg.add(var.add_startup_read(read["destination"], read["command"], read["payload"]))
     cg.add(var.set_hub(await cg.get_variable(config["ebus_id"])))
 
     for index,key in enumerate(GATEWAY_SENSORS):

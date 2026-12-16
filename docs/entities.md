@@ -117,6 +117,26 @@ The existing P25/P26 mapping has
 P29's displayed superheat is consistent with their difference in that observation;
 its candidate register remains unconfirmed.
 
+## Main board firmware version
+
+`Main board firmware version` is the Aquanext main-board version (installer menu
+P19), not the gateway's ESPHome version or the HMI version. It is a read-only text
+sensor, diagnostic and disabled by default in Standard; Developer enables it with
+an enablement-only override.
+
+The shared startup-read list sends `2002 / 00 00 00` to `7c` once when normal
+acquisition first runs after gateway boot. The profile accepts the known 16-byte
+reply layout beginning `00 22 00` and formats bytes 4–6 (indices 3–5) as decimal
+version components with leading zeros, e.g. `03.01.02`.
+
+The sensor retains its last valid text in RAM and publishes only valid changes.
+HA receives that retained state on reconnection without another bus request.
+A gateway reboot clears it and permits a new initial read. Before a valid reply,
+or if the single attempt fails, the state stays unknown; there is no periodic
+retry or invented version. Raw reply interpretation is supported by the existing
+[identity observation](../research/protocol.md#firmware-identification), not new
+hardware evidence from this implementation.
+
 ## Energy counters
 
 All three DA counters belong to Aquanext and use kWh with three decimal places.

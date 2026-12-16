@@ -33,6 +33,7 @@ void binary_value(binary_sensor::BinarySensor *entity,bool valid,bool value) {
 }
 void AquanextProfile::publish() {
   const uint32_t now=millis();
+  text_value(main_board_version_,main_board_version_value_);
   for(unsigned i=0;i<14;i++) {
     auto *entity=temperatures_[i];if(!entity)continue;
     const uint16_t id=TEMPERATURE_IDS[i];

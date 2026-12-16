@@ -41,6 +41,11 @@ class AquanextProfile : public Component, public DeviceProfile {
     if(!s || !s->seen)return NAN;
     return s->width==2?int16_t(s->raw[0]|(s->raw[1]<<8)):s->raw[0];
   }
+  bool allowed_startup_read(uint8_t dst,uint16_t cmd,const uint8_t *data,unsigned len) const override {
+    return dst==0x7c && cmd==0x2002 && len==3 && data[0]==0 && data[1]==0 && data[2]==0;
+  }
+  bool startup_response(uint8_t dst,uint16_t cmd,const uint8_t *query,unsigned query_len,
+                        const uint8_t *data,unsigned len) override;
   bool confirms(const WriteCommand &w,const ebus::EBUSDecodedFrame &f) const override;
 #ifdef USE_TIME
   void sync_clock(const ESPTime &now);
@@ -56,6 +61,7 @@ class AquanextProfile : public Component, public DeviceProfile {
   void set_holidays(binary_sensor::BinarySensor *entity) {holidays_=entity;}
   void set_clock_out_of_sync(binary_sensor::BinarySensor *entity) {clock_out_of_sync_=entity;}
   void set_energy(unsigned index,sensor::Sensor *entity) {energy_[index]=entity;}
+  void set_main_board_version(text_sensor::TextSensor *entity) {main_board_version_=entity;}
   void set_installer(unsigned index,sensor::Sensor *entity) {installer_[index]=entity;}
 #ifdef USE_DATETIME_DATETIME
   void set_holiday_end(HolidayEnd *entity) {holiday_end_=entity;}
@@ -65,6 +71,7 @@ class AquanextProfile : public Component, public DeviceProfile {
  protected:
   Research *core_{};
   BroadcastState broadcast_state_[3]{};
+  char main_board_version_value_[12]{};
   // HA presentation only. Never insert requested values into observed protocol state.
   bool holiday_optimistic_{};
   uint8_t holiday_requested_[7]{};
@@ -79,6 +86,7 @@ class AquanextProfile : public Component, public DeviceProfile {
   uint32_t clock_published_observation_{};
   binary_sensor::BinarySensor *holidays_{};
   binary_sensor::BinarySensor *clock_out_of_sync_{};
+  text_sensor::TextSensor *main_board_version_{};
   sensor::Sensor *installer_[4]{};
   sensor::Sensor *energy_[3]{};
   uint32_t energy_raw_[3]{};

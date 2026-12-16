@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add Main board firmware version as a diagnostic text sensor, hidden in Standard
+  and enabled in Developer. Use a bounded startup-read list sharing the existing
+  scheduler; read the exact Aquanext identity request once per boot and retain the
+  version for HA reconnection without another bus transaction.
+
 - Remove installer menu-number prefixes from HA display names, retaining internal
   component keys, documented menu references and Standard/Developer defaults.
 

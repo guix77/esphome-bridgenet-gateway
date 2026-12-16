@@ -21,6 +21,10 @@ bridgenet:
   allow_active_reads: true
   allow_writes: true
   continuous_acquisition: true
+  startup_reads:
+    - destination: 0x7c
+      command: 0x2002
+      payload: "000000"
   polls:
     - destination: 0x7c
       command: 0x2000
@@ -173,6 +177,11 @@ bridgenet_aquanext:
   id: aquanext_profile
   bridgenet_id: research
   entities:
+    main_board_firmware_version:
+      name: "Main board firmware version"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: true
     total_energy:
       name: "Total energy"
       device_id: aquanext_device

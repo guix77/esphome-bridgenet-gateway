@@ -7,7 +7,7 @@
 #include <algorithm>
 
 namespace esphome::bridgenet {
-constexpr unsigned MAX_POLLS=96, MAX_CACHE_ENTRIES=128;
+constexpr unsigned MAX_POLLS=96, MAX_CACHE_ENTRIES=128, MAX_STARTUP_READS=16;
 inline bool due(uint32_t now,uint32_t deadline) {return int32_t(now-deadline)>=0;}
 struct RegisterState {
   bool used{},seen{},available{},has_limits{};
@@ -53,13 +53,17 @@ struct Poll {
   uint32_t interval{},max_age{},timeout{10000},next{};
   uint8_t retries{};bool prefer_broadcast{true},used{},scheduled{};
 };
+struct StartupRead {
+  uint8_t dst{},len{},data[32]{};uint16_t command{};
+  bool used{},scheduled{},done{};
+};
 struct ReadJob {
   bool used{},periodic{},started{},candidate{},paired{};
   uint8_t dst{},count{1},waiter_count{},attempt{},retries{};
   uint16_t command{},ids[8]{};
   int32_t waiters[4]{};
   uint32_t created{},ready{},deadline{},timeout{10000};
-  int poll_index{-1};
+  int poll_index{-1},startup_index{-1};
 };
 class Acquisition {
  public:
@@ -68,6 +72,7 @@ class Acquisition {
   RegisterCache cache;
   std::array<Poll,MAX_POLLS> polls{};
   std::array<ReadJob,16> jobs{};
+  std::array<StartupRead,MAX_STARTUP_READS> startup_reads{};
   uint32_t min_interval{5000},queue_timeout{30000};
   bool grouping{false};
   bool add_poll(uint8_t dst,uint16_t command,uint16_t reg,uint32_t interval,uint32_t age,
@@ -83,6 +88,15 @@ class Acquisition {
     for(auto &p:polls)if(!p.used){p.used=true;p.dst=dst;p.command=command;p.reg=reg;
       p.second=second;p.count=reg==second?1:2;
       p.interval=interval;p.max_age=age;p.timeout=timeout;p.retries=retries;p.prefer_broadcast=prefer;return true;}
+    return false;
+  }
+  bool add_startup_read(uint8_t dst,uint16_t command,const uint8_t *data,unsigned len) {
+    if(!valid_destination(dst) || dst==0xfe || !len || len>32)return false;
+    for(const auto &s:startup_reads)if(s.used && s.dst==dst && s.command==command &&
+      s.len==len && std::equal(data,data+len,s.data))return false;
+    for(auto &s:startup_reads)if(!s.used) {
+      s.used=true;s.dst=dst;s.command=command;s.len=len;std::copy_n(data,len,s.data);return true;
+    }
     return false;
   }
   bool fresh_poll(const Poll &p,uint32_t now,uint32_t &next) {
@@ -114,7 +128,15 @@ class Acquisition {
       return "accepted";}
     return "queue_full";
   }
-  void schedule(uint32_t now) {
+  void schedule(uint32_t now,bool include_startup=false) {
+    if(include_startup)for(unsigned i=0;i<startup_reads.size();i++) {
+      auto &s=startup_reads[i];if(!s.used || s.scheduled || s.done)continue;
+      for(auto &j:jobs)if(!j.used) {
+        j=ReadJob{};j.used=j.periodic=true;j.count=0;j.dst=s.dst;j.command=s.command;
+        j.created=j.ready=now;j.deadline=now+queue_timeout;j.startup_index=i;
+        s.scheduled=true;break;
+      }
+    }
     for(unsigned i=0;i<polls.size();i++) {
       auto &p=polls[i];if(!p.used || !p.interval || p.scheduled || !due(now,p.next))continue;
       uint32_t next{};
@@ -144,6 +166,9 @@ class Acquisition {
   }
   void release(unsigned index,uint32_t now,bool failed) {
     auto &j=jobs[index];
+    if(j.startup_index>=0) {
+      auto &s=startup_reads[j.startup_index];s.scheduled=false;s.done=j.started || failed;
+    }
     if(j.poll_index>=0){auto &p=polls[j.poll_index];p.scheduled=false;p.next=now+p.interval;}
     for(unsigned i=0;i<j.count;i++)if(failed) {
       auto *s=cache.get(owner_for(j.dst,j.command),j.ids[i],true);

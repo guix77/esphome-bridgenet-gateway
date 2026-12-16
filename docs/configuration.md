@@ -193,6 +193,31 @@ UART capture is an explicit Developer addition; see
 [instrumentation](developer.md#uart-instrumentation) and the
 [capture contract](architecture.md#capture-contract).
 
+## Startup reads
+
+`bridgenet.startup_reads` is a list of up to 16 synchronous, initial read requests.
+Entries specify `destination`, `command` and a quoted hexadecimal `payload` of
+1–32 bytes. The device profile must explicitly approve the exact request syntax;
+without a profile, or for an unapproved request, setup fails passively. This does
+not widen generic research permissions for command `2002`.
+
+The Aquanext base includes the main-board identity request:
+
+```yaml
+startup_reads:
+  - destination: 0x7c
+    command: 0x2002
+    payload: "000000"
+```
+
+This is already included; do not append it again. Startup requests use the same
+bounded scheduler, transaction spacing and transport as normal polls, with no
+second queue. They are admitted only with normal acquisition enabled, once per
+boot, not on HA connection. Unsent work paused by `session 0` can resume; attempted
+or expired requests are not automatically repeated. Related future initial reads
+can share this list, while distinct commands remain separate bus transactions.
+Standard and Developer inherit the same list.
+
 ## Standard acquisition intervals
 
 The Standard energy counters add three explicit uint32 pair reads every five

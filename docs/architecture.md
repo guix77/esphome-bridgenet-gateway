@@ -100,8 +100,8 @@ capacity. Both Standard and Developer use identical fixed capacities; no dynamic
 map, allocation per observation or separate cache policy is introduced.
 
 On the pinned ESP32-C6 ABI, RegisterState is 52 bytes, Poll 28 bytes (including a
-pair), and ReadJob 64 bytes. The fixed Acquisition object is 10,400 bytes including
-its cache-saturation flag. This capacity covers the currently identified Standard
+pair), and ReadJob 68 bytes. The fixed Acquisition object is 11,104 bytes including
+its cache-saturation flag and startup-read list. This capacity covers the currently identified Standard
 and Developer register set with discovery margin. Protocol history/schedule blocks
 remain profile-specific state rather than artificial register-cache entries.
 
@@ -109,6 +109,15 @@ Developer cache export emits one entry per loop when queue space is available,
 then a `cache_result: completed` record. The CLI waits for completion rather than
 assuming a two-second export. It does not allocate a second cache-sized snapshot
 or enlarge the existing 64-event queue; entries reflect their state when exported.
+
+A bounded list of 16 startup requests feeds those same read jobs during normal
+acquisition. Each entry holds at most 32 query bytes, a destination/command and
+scheduled/completed flags. The profile approves exact non-modifying syntax and
+parses correlated replies; structured-register decoding remains unchanged.
+There is no startup-specific transport queue or unbounded allocation. Pausing an
+unsent request does not complete it; an attempted/expired request is done for this
+boot. The retained text sensor state is replayed by the native API on reconnection,
+independently of acquisition.
 
 Normal acquisition is independent of API clients and research leases. The core
 keeps periodic jobs separate from explicit session-bound requests, including when

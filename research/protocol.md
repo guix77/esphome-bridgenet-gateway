@@ -353,7 +353,9 @@ spontaneous events are not yet established. No need to provoke faults.
 Bytes 4–6 (one-based positions) match P19 MB SW **3.1.2** on the local UI. Strong match
 for main board firmware version; other bytes unqualified. The owner inventory records
 P20 HMI SW **4.2.8**; that complete version is not present as a direct sequence in this
-response. Reading the HMI independently remains a candidate; destination must be
+response. Standard implements the [main-board text diagnostic](../docs/entities.md#main-board-firmware-version)
+using one initial request; implementation does not add a new hardware validation.
+Reading the HMI independently remains a candidate; destination must be
 established from actual topology/captures. `2031` serial/identity and `2050` schedule
 metadata also remain possible low-priority leads.
 

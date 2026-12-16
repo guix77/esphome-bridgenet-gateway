@@ -21,6 +21,7 @@ for index, key in enumerate(TEMPERATURES):
 for index, key in enumerate(TEXTS):
     schema = text_sensor.text_sensor_schema(device_class="timestamp" if index >= 2 else "")
     ENTITY_SCHEMA[cv.Optional(key)] = schema
+ENTITY_SCHEMA[cv.Optional("main_board_firmware_version")] = text_sensor.text_sensor_schema(entity_category="diagnostic")
 ENTITY_SCHEMA[cv.Optional("holidays_active")] = binary_sensor.binary_sensor_schema()
 ENTITY_SCHEMA[cv.Optional("clock_out_of_sync")] = binary_sensor.binary_sensor_schema(
     device_class="problem", entity_category="diagnostic")
@@ -59,6 +60,9 @@ async def to_code(config):
             entry=config["entities"][key]
             entity=await text_sensor.new_text_sensor(entry)
             cg.add(var.set_business_text(index,entity))
+    if "main_board_firmware_version" in config["entities"]:
+        entity=await text_sensor.new_text_sensor(config["entities"]["main_board_firmware_version"])
+        cg.add(var.set_main_board_version(entity))
     if "holidays_active" in config["entities"]:
         entry=config["entities"]["holidays_active"]
         entity=await binary_sensor.new_binary_sensor(entry)

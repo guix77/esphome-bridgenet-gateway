@@ -6,6 +6,8 @@ packages:
 # Metadata-only overrides; definitions and polls stay in the Standard base.
 bridgenet_aquanext:
   entities:
+    main_board_firmware_version:
+      disabled_by_default: false
     energy_counter_1:
       disabled_by_default: false
     energy_counter_2:

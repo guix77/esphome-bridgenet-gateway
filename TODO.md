@@ -51,8 +51,8 @@ Real writes and active experiments require explicit authorization.
   [P25/P26 heating correlation](research/hardware-validation.md#p25p26-owner-ihm-and-ha-correlation-16-december-2026).
   Distinguish the four P32 candidates and `d140` using the
   [grouped qualification criteria](research/protocol.md#qualification-boundaries).
-- Add the [main-board version diagnostic](research/protocol.md#firmware-identification)
-  once extraction is qualified; keep HMI identification dependent on observed topology.
+- Establish the HMI identification path from observed topology; the Standard
+  [main-board diagnostic](docs/entities.md#main-board-firmware-version) is implemented.
 - Implement [stored error history](research/protocol.md#error-history-p30) with raw
   identifier fallback; qualify ordering, extra-slot semantics, dates/times and
   flags before model-specific labels. Keep passive active-error handling separate.

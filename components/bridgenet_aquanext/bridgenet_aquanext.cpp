@@ -3,6 +3,13 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 namespace esphome::bridgenet {
+bool AquanextProfile::startup_response(uint8_t dst,uint16_t cmd,const uint8_t *query,unsigned query_len,
+                                       const uint8_t *data,unsigned len) {
+  if(!allowed_startup_read(dst,cmd,query,query_len) || len!=16 || data[0]!=0 || data[1]!=0x22 || data[2]!=0)return false;
+  std::snprintf(main_board_version_value_,sizeof(main_board_version_value_),"%02u.%02u.%02u",
+                unsigned(data[3]),unsigned(data[4]),unsigned(data[5]));
+  publish();return true;
+}
 void AquanextProfile::frame(const ebus::EBUSDecodedFrame &f,bool response,uint32_t observation) {
   const uint16_t cmd=(f.pb<<8)|f.sb;
   if(response || f.src!=0x77 || f.dst!=0xfe || (cmd!=0x2004 && cmd!=0x2070 && cmd!=0x2071))return;

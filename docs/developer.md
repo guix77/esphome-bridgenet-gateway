@@ -35,7 +35,7 @@ selection for config, build, verification, logs and authorized OTA, as described
 
 Every entity disabled by default in Standard is enabled by default when the
 matching Developer package is added. This includes the refrigerant temperatures,
-installer diagnostics (including P6/P12), Device clock and the two energy
+installer diagnostics (including P6/P12), Device clock, Main board firmware version and the two energy
 subcounters. Names, device assignment, units, state classes, read-only status and
 acquisition settings are inherited unchanged from Standard.
 

@@ -245,10 +245,30 @@ void paired_energy_and_capacity() {
   for(unsigned n=0;n<MAX_POLLS;n++)assert(capacity.add_poll(0x52,0x2000,n,100,100,10,0,true));
   assert(!capacity.add_poll(0x52,0x2000,200,100,100,10,0,true));
 }
+void startup_list_lifecycle() {
+ Acquisition a;uint8_t one[]={1},two[]={2};
+ assert(a.add_startup_read(0x52,0x1234,one,1));assert(a.add_startup_read(0x52,0x1234,two,1));
+ assert(!a.add_startup_read(0x52,0x1234,one,1));
+ a.schedule(100);assert(a.select(100)<0);
+ a.schedule(100,true);auto first=a.select(100);assert(first>=0);
+ const int cancelled=a.jobs[first].startup_index;
+ assert(cancelled>=0 && a.jobs[first].count==0);
+ a.release(first,101,false); // Unsent pause/cancellation preserves the pending initial read.
+ a.schedule(102,true);first=a.select(102);
+ assert(a.jobs[first].startup_index!=cancelled);
+ a.jobs[first].started=true;a.release(first,103,false);
+ a.schedule(104,true);auto second=a.select(104);assert(a.jobs[second].startup_index==cancelled);
+ a.jobs[second].started=true;a.release(second,105,true);
+ a.schedule(100000,true);assert(a.select(100000)<0);
+ // Profile-free startup transactions are rejected; research remains separately gated.
+ test_now=100;ebus::EBUSHub hub;Research generic;generic.set_hub(&hub);
+ generic.set_allow_active_reads(true);generic.set_continuous_acquisition(true);
+ generic.add_startup_read(0x7c,0x2002,"000000");generic.setup();generic.loop();assert(hub.sends==0);
+}
 int main() {
   native_controls();
   continuous_sessions();
-  paired_energy_and_capacity();cache_and_scheduler();encoders();bounded_jobs_and_failures();
+  startup_list_lifecycle();paired_energy_and_capacity();cache_and_scheduler();encoders();bounded_jobs_and_failures();
   test_now=6000;ebus::EBUSHub locked;Research passive;passive.set_hub(&locked);passive.setup();
   passive.session(60);passive.read_register(1,0x7c,0x2000,0x6313);passive.write_session(60);
   passive.submit_write(2,encode_setting(0x0220,1));assert(locked.passive && locked.sends==0);

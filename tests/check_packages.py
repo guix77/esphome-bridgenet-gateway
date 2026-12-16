@@ -67,6 +67,10 @@ def standard(data):
         assert parameter['disabled_by_default'] and parameter['entity_category'] == 'diagnostic'
         assert parameter['unit_of_measurement'] == '°C' and parameter['accuracy_decimals'] == 1
         assert parameter['device_class'] == 'temperature' and parameter.get('state_class', '') == ''
+    board = data['bridgenet_aquanext']['entities']['main_board_firmware_version']
+    assert board['name']=='Main board firmware version'
+    assert board['disabled_by_default'] and board['entity_category']=='diagnostic'
+    assert data['bridgenet']['startup_reads']==[{'destination':0x7c,'command':0x2002,'payload':'000000'}]
     energy = data['bridgenet_aquanext']['entities']
     assert energy['total_energy']['state_class'] == 'total'
     for key in ('energy_counter_1', 'energy_counter_2'):
@@ -116,6 +120,7 @@ def compare_entity_defaults(standard_data, developer_data):
         expected = dict(entity, disabled_by_default=False)
         assert actual==expected, f'Unexpected Developer entity change: {path}'
     assert developer_data['bridgenet']['polls']==standard_data['bridgenet']['polls']
+    assert developer_data['bridgenet']['startup_reads']==standard_data['bridgenet']['startup_reads']
 
 
 def main():
@@ -141,6 +146,7 @@ def main():
     generic = resolve('generic', {'gateway': 'packages/base.yaml', 'developer': 'packages/developer.yaml'})
     developer(generic, model=False)
     assert 'bridgenet_aquanext' not in generic and not generic['bridgenet']['polls']
+    assert not generic['bridgenet']['startup_reads']
     assert not generic['bridgenet']['continuous_acquisition']
     # Developer can explicitly add periodic acquisition through the shared engine.
     periodic = resolve('developer-periodic', {'gateway': 'packages/base.yaml',

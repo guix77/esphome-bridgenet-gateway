@@ -18,7 +18,7 @@ def test_entity_contract():
     entities = {k.value: v for k,v in component['entities'].value}
     business = [name for name,node in entities.items()
                 if any(k.value=='device_id' and v.value=='aquanext_device' for k,v in node.value)]
-    assert len(business) == 28
+    assert len(business) == 29
     assert {k.value:v.value for k,v in entities['clock'].value}['disabled_by_default'] == 'true'
     diagnostic = {k.value:v.value for k,v in entities['clock_out_of_sync'].value}
     assert diagnostic == {'name':'Clock out of sync', 'device_id':'aquanext_device',
@@ -145,3 +145,16 @@ def test_installer_display_names_keep_internal_keys_without_menu_prefixes():
         assert options['entity_category']=='diagnostic' and options['disabled_by_default']=='true'
     assert all(not re.match(r'^P[0-9]+\b', v.value)
                for node in entities.values() for k,v in node.value if k.value=='name')
+
+
+def test_main_board_version_is_a_single_startup_read_and_read_only_text():
+    root = yaml.compose(Path('packages/aquanext/base.yaml').read_text())
+    fields = {k.value:v for k,v in root.value}
+    core = {k.value:v for k,v in fields['bridgenet'].value}
+    reads = [{k.value:v.value for k,v in node.value} for node in core['startup_reads'].value]
+    assert reads==[{'destination':'0x7c','command':'0x2002','payload':'000000'}]
+    component = {k.value:v for k,v in fields['bridgenet_aquanext'].value}
+    entities = {k.value:v for k,v in component['entities'].value}
+    assert {k.value:v.value for k,v in entities['main_board_firmware_version'].value}=={
+        'name':'Main board firmware version', 'device_id':'aquanext_device',
+        'entity_category':'diagnostic','disabled_by_default':'true'}

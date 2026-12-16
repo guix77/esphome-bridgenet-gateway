@@ -59,7 +59,42 @@ void installer_p6_p12_publication() {
  test_now+=7200000;view.publish();assert(p6.state==50.5f && p12.state==62);
  assert(p6.publishes==2 && p12.publishes==1 && hub.sends==0);
 }
+void main_board_version_startup() {
+ test_now=100;ebus::EBUSHub hub;View view;view.set_hub(&hub);
+ text_sensor::TextSensor version;view.device.set_main_board_version(&version);
+ view.set_allow_active_reads(true);view.set_continuous_acquisition(true);
+ view.add_startup_read(0x7c,0x2002,"000000");view.setup();view.session(0);view.loop();
+ assert(hub.sends==0 && !version.has_state());
+ view.resume_acquisition();view.loop();
+ assert(hub.sends==1 && hub.last_command==0x2002 && hub.last_data==std::vector<uint8_t>({0,0,0}));
+ ebus::EBUSResponse response;response.src=0x7c;response.dst=0x31;
+ response.data={0,0x22,0,3,1,2,7,0,1,0,0,0x20,0x20,0,8,0};hub.done(true,response);
+ assert(version.state=="03.01.02" && version.publishes==1);
+ for(int n=0;n<10;n++){test_now+=3600000;view.loop();view.publish();}
+ view.session(0);view.resume_acquisition();view.loop();
+ assert(version.state=="03.01.02" && version.publishes==1 && hub.sends==1);
+ const uint8_t query[]={0,0,0};
+ assert(!view.device.startup_response(0x7c,0x2002,query,3,response.data.data(),5));
+ response.data[0]=1;
+ assert(!view.device.startup_response(0x7c,0x2002,query,3,response.data.data(),16));
+ assert(version.state=="03.01.02" && version.publishes==1);
+ // No sensor state or repeat is synthesized after a malformed/failed startup reply.
+ for(int failure:{0,1,2}) {
+  ebus::EBUSHub h;View v;v.set_hub(&h);text_sensor::TextSensor unknown;v.device.set_main_board_version(&unknown);
+  v.set_allow_active_reads(true);v.set_continuous_acquisition(true);v.add_startup_read(0x7c,0x2002,"000000");v.setup();v.loop();
+  auto bad_response=response;
+  if(failure==2){bad_response.src=0x70;bad_response.data[0]=0;}
+  h.done(failure!=1,bad_response);test_now+=3600000;v.loop();
+  assert(!unknown.has_state() && h.sends==1);
+ }
+ // A different source and an unapproved payload cannot publish or broaden 2002 access.
+ ebus::EBUSHub bad;View rejected;rejected.set_hub(&bad);rejected.set_allow_active_reads(true);
+ rejected.set_continuous_acquisition(true);rejected.add_startup_read(0x7c,0x2002,"000001");rejected.setup();rejected.loop();
+ assert(bad.sends==0);
+ view.session(60);view.transaction(5,0x7c,0x2002,"000000",-1,-1,"",0);assert(hub.sends==1);
+}
 int main() {
+ main_board_version_startup();
  installer_p6_p12_publication();
  energy_publication();
 #ifdef BRIDGENET_REAL_TIMEZONE

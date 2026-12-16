@@ -12,6 +12,8 @@ struct DeviceProfile {
   virtual uint8_t observation_owner(uint8_t src,uint16_t,uint16_t) const {return src;}
   virtual bool accepts(uint8_t,uint8_t,uint16_t,uint16_t) const {return true;}
   virtual bool valid_value(uint8_t,uint16_t,const uint8_t *,unsigned) const {return true;}
+  virtual bool allowed_startup_read(uint8_t,uint16_t,const uint8_t *,unsigned) const {return false;}
+  virtual bool startup_response(uint8_t,uint16_t,const uint8_t *,unsigned,const uint8_t *,unsigned) {return false;}
   virtual void frame(const ebus::EBUSDecodedFrame &,bool,uint32_t) {}
   virtual void publish() {}
   virtual void write_sent(const WriteCommand &) {}

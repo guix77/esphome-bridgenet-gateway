@@ -30,6 +30,10 @@ void Research::setup() {
       }
     }
   }
+  for(const auto &s:acquisition_.startup_reads)if(s.used &&
+    (!profile_ || s.dst==hub_->get_address() || !profile_->allowed_startup_read(s.dst,s.command,s.data,s.len))) {
+    config_valid_=false;ESP_LOGE("bn","%s","Unapproved startup read");mark_failed();return;
+  }
   const float rate=1000.0f/acquisition_.min_interval;
   hub_->set_rate_limit(rate,rate,60000);
   float requested_rate=0;
@@ -217,7 +221,7 @@ void Research::dispatch() {
   // Prune every queued periodic job before grouping, including fresh group members.
   for(unsigned i=0;i<acquisition_.jobs.size();i++) {
     const auto &j=acquisition_.jobs[i];
-    if(!j.used || j.started || !j.periodic || j.waiter_count || (j.count!=1 && !j.paired))continue;
+    if(!j.used || j.started || !j.periodic || j.poll_index<0 || j.waiter_count || (j.count!=1 && !j.paired))continue;
     auto &poll=acquisition_.polls[j.poll_index];
     uint32_t next{};
     if(poll.prefer_broadcast && acquisition_.fresh_poll(poll,now,next)) {
@@ -277,6 +281,10 @@ void Research::dispatch() {
   auto &job=acquisition_.jobs[selected];
   job.started=true;busy_=pending_transport_=true;started_=last_sent_=now;sent_=true;
   std::vector<uint8_t> data;
+  if(job.startup_index>=0) {
+    const auto &s=acquisition_.startup_reads[job.startup_index];
+    data.assign(s.data,s.data+s.len);
+  }
   for(unsigned i=0;i<job.count;i++) {
     data.push_back(job.ids[i]>>8);data.push_back(job.ids[i]);
     auto *state=acquisition_.cache.get(acquisition_.owner_for(job.dst,job.command),job.ids[i],true);
@@ -299,15 +307,23 @@ void Research::dispatch() {
         for(unsigned i=0;i<std::max<unsigned>(1,j.waiter_count);i++)event("result","broadcast_sent",j.waiter_count?j.waiters[i]:-1);
         return;
       }
-      uint8_t query[16];for(unsigned i=0;i<j.count;i++){query[2*i]=j.ids[i]>>8;query[2*i+1]=j.ids[i];}
-      const auto d=decode(j.command,query,2*j.count,r.data.data(),r.data.size(),true);
+      uint8_t query[32];unsigned query_len=2*j.count;
+      if(j.startup_index>=0) {
+        const auto &s=acquisition_.startup_reads[j.startup_index];
+        query_len=s.len;std::copy_n(s.data,s.len,query);
+      } else for(unsigned i=0;i<j.count;i++){query[2*i]=j.ids[i]>>8;query[2*i+1]=j.ids[i];}
       if(r.src!=j.dst || r.dst!=hub_->get_address()){finish_read("unexpected_source",true);return;}
       for(unsigned i=0;i<std::max<unsigned>(1,j.waiter_count);i++) {
         Event e;e.kind="result";e.status="data";
         e.request_id=j.waiter_count?j.waiters[i]:-1;e.src=r.src;e.dst=r.dst;e.pb=j.command>>8;e.sb=j.command;
         e.len=std::min<size_t>(32,r.data.size());std::copy_n(r.data.data(),e.len,e.data);
-        e.reply=true;e.query_len=2*j.count;std::copy_n(query,e.query_len,e.query);enqueue(e);
+        e.reply=true;e.query_len=query_len;std::copy_n(query,e.query_len,e.query);enqueue(e);
       }
+      if(j.startup_index>=0) {
+        const bool valid=profile_ && profile_->startup_response(j.dst,j.command,query,query_len,r.data.data(),r.data.size());
+        finish_read(valid?"ok":"malformed_reply",!valid);return;
+      }
+      const auto d=decode(j.command,query,query_len,r.data.data(),r.data.size(),true);
       observe(j.dst,r.src,j.command,d,r.data.data());
       // Decoding is advisory for research: unknown formats must remain readable.
       const bool decoded_ok=std::strcmp(d.status,"ok")==0;
@@ -362,6 +378,11 @@ bool unhex(const std::string &text,uint8_t *out,uint8_t &size) {
   }
   return true;
 }
+}
+void Research::add_startup_read(int dst,int command,const std::string &payload) {
+  uint8_t data[32],len{};
+  if(dst<0 || dst>255 || command<0 || command>65535 || !unhex(payload,data,len) ||
+     !acquisition_.add_startup_read(dst,command,data,len))config_valid_=false;
 }
 void Research::transaction(int id,int dst,int cmd,const std::string &payload,
                            int source,int reply_command,const std::string &prefix,int timeout) {
@@ -454,7 +475,7 @@ void Research::loop() {
   }
   if(!acquiring() && !pending_transport_)hub_->set_listen_only(true);
   if(acquiring()) {
-    if(normal_acquisition() || !continuous_acquisition_)acquisition_.schedule(now);
+    if(normal_acquisition() || !continuous_acquisition_)acquisition_.schedule(now,normal_acquisition());
     dispatch();
   }
   emit_cache_entry();

@@ -31,6 +31,7 @@ class Research : public Component {
                    int response_source,int response_command,const std::string &prefix,int response_timeout_ms);
   void set_profile(DeviceProfile *profile) {profile_=profile;acquisition_.profile=profile;acquisition_.cache.profile=profile;}
   RegisterCache &cache() {return acquisition_.cache;}
+  void add_startup_read(int dst,int command,const std::string &payload);
   void cache_snapshot(int max_age_ms=60000);
   void set_min_request_interval(uint32_t value) {
     if(value<1 || value>3600000){config_valid_=false;return;}
