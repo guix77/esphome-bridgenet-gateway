@@ -42,6 +42,9 @@ class AquanextProfile : public Component, public DeviceProfile {
   bool confirms(const WriteCommand &w,const ebus::EBUSDecodedFrame &f) const override;
 #ifdef USE_TIME
   void sync_clock(const ESPTime &now);
+#ifdef USE_SENSOR
+  void publish_clock_status(const ESPTime &now);
+#endif
 #endif
   void write_clock(int id,int year,int month,int day,int hour,int minute) {core_->submit_write(id,encode_clock(year,month,day,hour,minute));}
   void write_holidays(int id,bool active,int year,int month,int day,int hour,int minute,int flag) {core_->submit_write(id,encode_holidays(active,year,month,day,hour,minute,flag));}
@@ -49,6 +52,7 @@ class AquanextProfile : public Component, public DeviceProfile {
   void set_temperature(unsigned index,sensor::Sensor *entity) {temperatures_[index]=entity;}
   void set_business_text(unsigned index,text_sensor::TextSensor *entity) {business_text_[index]=entity;}
   void set_holidays(binary_sensor::BinarySensor *entity) {holidays_=entity;}
+  void set_clock_out_of_sync(binary_sensor::BinarySensor *entity) {clock_out_of_sync_=entity;}
   void set_installer(unsigned index,sensor::Sensor *entity) {installer_[index]=entity;}
 #ifdef USE_DATETIME_DATETIME
   void set_holiday_end(HolidayEnd *entity) {holiday_end_=entity;}
@@ -62,12 +66,16 @@ class AquanextProfile : public Component, public DeviceProfile {
   bool holiday_optimistic_{};
   uint8_t holiday_requested_[7]{};
   uint32_t clock_attempt_{};bool clock_attempted_{};
+#ifdef USE_TIME
+  bool clock_drift(const ESPTime &now,int64_t &drift) const;
+#endif
 #ifdef USE_SENSOR
   sensor::Sensor *temperatures_[14]{};
   uint32_t temperature_published_[14]{};
   text_sensor::TextSensor *business_text_[4]{};
   uint32_t clock_published_observation_{};
   binary_sensor::BinarySensor *holidays_{};
+  binary_sensor::BinarySensor *clock_out_of_sync_{};
   sensor::Sensor *installer_[2]{};
 #ifdef USE_DATETIME_DATETIME
   HolidayEnd *holiday_end_{};

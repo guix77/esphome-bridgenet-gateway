@@ -62,6 +62,12 @@ def standard(data):
     assert device['id'] == 'aquanext_device' and device['relation'] == 'via'
     assert data['esphome']['friendly_name'] == 'BridgeNet gateway'
     assert data['ebus']['listen_only']
+    entities = data['bridgenet_aquanext']['entities']
+    assert entities['clock']['disabled_by_default']
+    status = entities['clock_out_of_sync']
+    assert not status['disabled_by_default']
+    assert status['device_id'] == 'aquanext_device'
+    assert status['entity_category'] == 'diagnostic' and status['device_class'] == 'problem'
 
 
 def developer(data, *, model=True):

@@ -143,6 +143,51 @@ void holiday_controls() {
   h.done(true,{});assert(g.confirming());g.write_session(0);assert(!g.pending());
   g.session(0);g.resume_acquisition();
 }
+void clock_diagnostic() {
+  test_now=100;ebus::EBUSHub hub;Gateway gateway;AquanextProfile profile;
+  profile.set_core(&gateway);gateway.set_hub(&hub);
+  gateway.set_allow_active_reads(true);gateway.set_continuous_acquisition(true);
+  gateway.set_allow_writes(true);gateway.setup();
+  binary_sensor::BinarySensor problem;profile.set_clock_out_of_sync(&problem);
+  profile.publish_clock_status(ESPTime{});assert(!problem.has_state());
+  time_t observed{};assert(local_epoch(2026,12,15,12,30,observed));
+  auto reference=[&](int seconds){return ESPTime::from_epoch_local(observed+seconds);};
+  profile.publish_clock_status(reference(0));assert(!problem.has_state());
+  hub.on_frame(message(0x70,{30,12}));
+  profile.publish_clock_status(reference(0));assert(!problem.has_state());
+  hub.on_frame(message(0x70,{30,12,15,12,2,26}));
+  // The diagnostic works with Sync clock off and never transmits anything.
+  profile.publish_clock_status(reference(119));
+  assert(problem.has_state() && !problem.state && problem.publishes==1);
+  profile.publish_clock_status(reference(-119));assert(problem.publishes==1);
+  profile.publish_clock_status(reference(120));assert(problem.state && problem.publishes==2);
+  profile.publish_clock_status(reference(-120));assert(problem.state && problem.publishes==2);
+  profile.publish_clock_status(reference(121));assert(problem.publishes==2);
+  profile.publish_clock_status(ESPTime{});assert(problem.state && problem.publishes==2);
+  // Stale observations and malformed replacements retain the last valid state.
+  test_now+=120000;profile.publish_clock_status(reference(120));
+  assert(problem.state && problem.publishes==2);
+  hub.on_frame(message(0x70,{30,12,30,2,2,26}));
+  profile.publish_clock_status(reference(0));assert(problem.state && problem.publishes==2);
+  hub.on_frame(message(0x70,{30,12,15,12,0,26}));
+  profile.publish_clock_status(reference(0));assert(problem.state && problem.publishes==2);
+  hub.on_frame(message(0x70,{30,12,15,12,2,26}));
+  test_now+=60000;profile.publish_clock_status(reference(60));
+  assert(!problem.state && problem.publishes==3); // Include observation age.
+  profile.publish_clock_status(reference(60));assert(problem.publishes==3);
+  hub.on_frame(message(0x70,{30,12}));
+  profile.publish_clock_status(reference(600));assert(!problem.state && problem.publishes==3);
+  for(auto invalid:{message(0x70,{30,2,29,3,7,26}),message(0x70,{30,2,25,10,7,26})}) {
+    hub.on_frame(invalid);profile.publish_clock_status(reference(600));
+    assert(!problem.state && problem.publishes==3); // Reject DST gaps and folds.
+  }
+  assert(hub.sends==0 && !gateway.research() && !gateway.pending());
+  // A fresh device sample remains usable across monotonic-millisecond wraparound.
+  test_now=UINT32_MAX-1000;hub.on_frame(message(0x70,{30,12,15,12,2,26}));
+  test_now+=60000;profile.publish_clock_status(reference(179));
+  assert(!problem.state && problem.publishes==3);
+  profile.publish_clock_status(reference(180));assert(problem.state && problem.publishes==4);
+}
 int main() {
   setenv("TZ","CET-1CEST,M3.5.0,M10.5.0/3",1);tzset();test_now=100;
   ebus::EBUSHub h;Gateway g;AquanextProfile p;p.set_core(&g);
@@ -158,7 +203,9 @@ int main() {
     ebus::EBUSHub hub;Gateway gateway;AquanextProfile profile;profile.set_core(&gateway);
     gateway.set_hub(&hub);gateway.set_allow_active_reads(true);gateway.set_continuous_acquisition(true);
     gateway.set_allow_writes(true);gateway.setup();
+    binary_sensor::BinarySensor problem;profile.set_clock_out_of_sync(&problem);
     hub.on_frame(message(0x70,{30,12,15,12,2,26}));profile.sync_clock(premature);
+    profile.publish_clock_status(premature);assert(!problem.has_state());
     assert(hub.sends==0);
   }
   assert(h.sends==0 && local_timestamp(2026,12,18,14,37).empty());
@@ -172,6 +219,7 @@ int main() {
 #endif
   holiday_optimism();
   holiday_controls();
+  clock_diagnostic();
   test_now=100;
   End end(&p);p.set_holiday_end(&end);
   datetime::DateTimeCall call;call.y=2026;call.m=12;call.d=18;call.h=14;call.mi=37;
@@ -206,6 +254,9 @@ int main() {
     ESPTime current{};current.year=2026;current.month=month;current.day_of_month=15;
     current.hour=12;current.minute=minute;current.second=second;current.recalc_timestamp_local();
     current=ESPTime::from_epoch_local(current.timestamp);test_now+=age;
+    binary_sensor::BinarySensor problem;profile.set_clock_out_of_sync(&problem);
+    profile.publish_clock_status(current);
+    assert(problem.has_state() && problem.state==correction && hub.sends==0);
     profile.sync_clock(current);assert(hub.sends==unsigned(correction));
   };
   drift_trial(12,31,59,0,false);

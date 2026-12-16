@@ -219,6 +219,12 @@ bridgenet_aquanext:
       name: "Device clock"
       device_id: aquanext_device
       entity_category: diagnostic
+      disabled_by_default: true
+    clock_out_of_sync:
+      name: "Clock out of sync"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      device_class: problem
     holidays_end:
       name: "Actual holiday end"
       device_id: aquanext_device
@@ -417,6 +423,7 @@ button:
 interval:
   - interval: 60s
     then:
+      - lambda: id(aquanext_profile).publish_clock_status(id(ha_time).now());
       - if:
           condition:
             switch.is_on: sync_clock

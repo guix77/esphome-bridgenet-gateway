@@ -63,14 +63,30 @@ bool AquanextProfile::confirms(const WriteCommand &w,const ebus::EBUSDecodedFram
   return w.command==0x2070 && f.data_len>=w.len && std::equal(w.data,w.data+w.len,f.data);
 }
 #ifdef USE_TIME
-void AquanextProfile::sync_clock(const ESPTime &now) {
+static constexpr int64_t CLOCK_SYNC_TOLERANCE_SECONDS=120;
+bool AquanextProfile::clock_drift(const ESPTime &now,int64_t &drift) const {
   const auto &clock=broadcast_state_[1];
-  if(!now.is_valid() || !clock.fresh(millis(),120000) || clock.size<6 ||
-     (clock_attempted_ && !elapsed(millis(),clock_attempt_,300000)))return;
+  if(!now.is_valid() || !clock.fresh(millis(),120000) || clock.size<6)return false;
   time_t observed{};
-  if(!local_epoch(2000+clock.data[5],clock.data[3],clock.data[2],clock.data[1],clock.data[0],observed))return;
-  const int64_t drift=int64_t(now.timestamp)-observed-uint32_t(millis()-clock.received)/1000;
-  if(drift>-120 && drift<120)return;
+  if(!local_epoch(2000+clock.data[5],clock.data[3],clock.data[2],clock.data[1],clock.data[0],observed))return false;
+  drift=int64_t(now.timestamp)-observed-uint32_t(millis()-clock.received)/1000;
+  return true;
+}
+#ifdef USE_SENSOR
+void AquanextProfile::publish_clock_status(const ESPTime &now) {
+  int64_t drift{};
+  if(!clock_out_of_sync_ || !clock_drift(now,drift) ||
+     broadcast_state_[1].data[4]<1 || broadcast_state_[1].data[4]>7)return;
+  const bool problem=drift<=-CLOCK_SYNC_TOLERANCE_SECONDS || drift>=CLOCK_SYNC_TOLERANCE_SECONDS;
+  if(!clock_out_of_sync_->has_state() || clock_out_of_sync_->state!=problem)
+    clock_out_of_sync_->publish_state(problem);
+}
+#endif
+void AquanextProfile::sync_clock(const ESPTime &now) {
+  if(clock_attempted_ && !elapsed(millis(),clock_attempt_,300000))return;
+  int64_t drift{};
+  if(!clock_drift(now,drift) ||
+     (drift>-CLOCK_SYNC_TOLERANCE_SECONDS && drift<CLOCK_SYNC_TOLERANCE_SECONDS))return;
   if(local_timestamp(now.year,now.month,now.day_of_month,now.hour,now.minute).empty())return;
   if(core_->submit_control(this,encode_clock(now.year,now.month,now.day_of_month,now.hour,now.minute))) {
     clock_attempted_=true;clock_attempt_=millis();

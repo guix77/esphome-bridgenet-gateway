@@ -22,6 +22,8 @@ for index, key in enumerate(TEXTS):
     schema = text_sensor.text_sensor_schema(device_class="timestamp" if index >= 2 else "")
     ENTITY_SCHEMA[cv.Optional(key)] = schema
 ENTITY_SCHEMA[cv.Optional("holidays_active")] = binary_sensor.binary_sensor_schema()
+ENTITY_SCHEMA[cv.Optional("clock_out_of_sync")] = binary_sensor.binary_sensor_schema(
+    device_class="problem", entity_category="diagnostic")
 
 ENTITY_SCHEMA[cv.Optional("antibacterial_temperature")] = sensor.sensor_schema(unit_of_measurement="°C", accuracy_decimals=1, device_class="temperature")
 ENTITY_SCHEMA[cv.Optional("tank_volume")] = sensor.sensor_schema(unit_of_measurement="L", accuracy_decimals=0)
@@ -51,6 +53,9 @@ async def to_code(config):
         entry=config["entities"]["holidays_active"]
         entity=await binary_sensor.new_binary_sensor(entry)
         cg.add(var.set_holidays(entity))
+    if "clock_out_of_sync" in config["entities"]:
+        entity=await binary_sensor.new_binary_sensor(config["entities"]["clock_out_of_sync"])
+        cg.add(var.set_clock_out_of_sync(entity))
 
     for index,key in enumerate(("antibacterial_temperature", "tank_volume")):
         if key in config["entities"]:

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Disable Device clock by default in Standard and add the enabled diagnostic
+  Clock out of sync binary sensor. Reuse the synchronization drift tolerance,
+  publish only state changes and retain the last valid comparison without changing
+  acquisition or automatic clock synchronization.
+
 - Share device packages across local and public configurations; rename the local
   entry point to bridgenet-gateway.yaml and group Aquanext packages by device.
   Keep research actions and UART capture in explicit Developer packages, and

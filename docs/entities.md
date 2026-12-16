@@ -65,7 +65,8 @@ remains available for another explicit Program holidays action.
 | Installer P10 TANKVOL | `4c2d` | Litres, read-only diagnostic, disabled by default |
 | Current heating mode | Coherent `2010` composite `d69a`/`c29a` | Text on change; preserve the reference layout, no independent subregister interpretation |
 | Error code | Passive `2004` | Raw decimal code; diagnostic |
-| Device clock | Passive `2070`, VTM + HDA | Timestamp on each valid broadcast; diagnostic; unknown until a valid observation |
+| Device clock | Passive `2070`, VTM + HDA | Timestamp on each valid broadcast; diagnostic, disabled by default; unknown until a valid observation |
+| Clock out of sync | Passive `2070` compared with HA time | Diagnostic binary sensor, `problem`, enabled by default; ON at an absolute drift of at least two minutes |
 | Actual holiday end / Holidays active | Passive `2071`, with temporary post-send optimism | Read-only timestamp and binary state on change; end is cleared while inactive |
 
 Outdoor temperature is diagnostic. The four refrigerant and five installer
@@ -102,6 +103,14 @@ acquisition. It does not open or extend either research session. Generic API
 transactions and experimental typed writes retain their separate bounded read /
 write authorization. No parameter writes are sent merely by discovering HA
 entities or rebooting the gateway.
+
+`Clock out of sync` is checked every 60 seconds independently of Sync clock. It
+compares valid HA time with a valid passive device clock less than 120 seconds old,
+using the same two-minute tolerance as automatic synchronization. The comparison
+uses UTC epoch seconds, the device timezone and elapsed time since observation.
+It publishes only the first valid result and subsequent state changes. Missing,
+invalid or stale data retain the last valid state; it is unknown only before the
+first valid comparison. The check never requests a bus read or writes the clock.
 
 `Sync clock` is a local opt-in configuration switch, enabled in HA by default but initially OFF;
 its explicitly selected state is restored after reboot. Every minute, when ON,

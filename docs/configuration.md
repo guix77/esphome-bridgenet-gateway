@@ -240,6 +240,13 @@ correction wait for timezone reception, including when Home Assistant uses UTC.
 An older API client that supplies only the time cannot release this guard; use an
 explicit YAML timezone in that case. No extra entity or authorization session is added.
 
+`Device clock` is a diagnostic timestamp disabled by default in Standard.
+`Clock out of sync` is an enabled diagnostic `problem` binary sensor, checked by
+the existing 60-second interval independently of the Sync clock switch. It reuses
+the synchronization tolerance and valid/fresh clock comparison, publishes only
+state changes and retains the last valid result when comparison is unavailable.
+Neither this diagnostic nor timestamp visibility changes acquisition or writes.
+
 `Sync clock` retains its existing restored state (default OFF), 60-second check,
 fresh passive clock requirement (under 120 seconds), two-minute drift threshold
 and five-minute interval between admitted correction attempts. Drift compares UTC
