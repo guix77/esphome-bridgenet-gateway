@@ -23,7 +23,6 @@ for index, key in enumerate(TEXTS):
     ENTITY_SCHEMA[cv.Optional(key)] = schema
 ENTITY_SCHEMA[cv.Optional("holidays_active")] = binary_sensor.binary_sensor_schema()
 
-ENTITY_SCHEMA[cv.Optional("antibacterial")] = binary_sensor.binary_sensor_schema()
 ENTITY_SCHEMA[cv.Optional("antibacterial_temperature")] = sensor.sensor_schema(unit_of_measurement="°C", accuracy_decimals=1, device_class="temperature")
 ENTITY_SCHEMA[cv.Optional("tank_volume")] = sensor.sensor_schema(unit_of_measurement="L", accuracy_decimals=0)
 ENTITY_SCHEMA[cv.Optional("holiday_end_control")] = datetime.datetime_schema(HolidayEnd)
@@ -57,9 +56,6 @@ async def to_code(config):
         if key in config["entities"]:
             entity=await sensor.new_sensor(config["entities"][key])
             cg.add(var.set_installer(index,entity))
-    if "antibacterial" in config["entities"]:
-        entity=await binary_sensor.new_binary_sensor(config["entities"]["antibacterial"])
-        cg.add(var.set_antibacterial(entity))
     if "holiday_end_control" in config["entities"]:
         cg.add_define("USE_DATETIME_DATETIME")
         entity=await datetime.new_datetime(config["entities"]["holiday_end_control"],var)

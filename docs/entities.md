@@ -11,11 +11,31 @@ The original semantic contract remains in [reference](../reference/README.md).
 
 ## Business entities (Aquanext)
 
-The profile exposes native switches (Power, Boost, Preheat, Silent), two setpoint
+The profile exposes native switches (Power, Boost, Preheat, Silent, Antibacterial), two setpoint
 numbers and Heating mode / Schedule mode selects. States come from the shared bus
 cache, never optimistic command echoes. Limits retain the qualified wire bounds;
 fresh device-reported limits can further restrict a setpoint write. Boost can
 return to OFF automatically, including when the tank already exceeds its setpoint.
+
+| HA section | Entities |
+|---|---|
+| Controls | Boost, Heating mode, Schedule mode |
+| Configuration | Power, Normal temperature setpoint, Reduced temperature setpoint, Holiday end, Stop holidays, Preheat, Silent, Antibacterial, Sync clock |
+
+All commands are enabled by default in HA. Sync clock remains initially OFF;
+enabling an entity does not turn its switch on. Names, device association and
+existing native identities are retained; Antibacterial replaces the P2 binary
+sensor with a writable switch (`0b20`), without a redundant observation entity.
+HA may retain prior registry enablement choices; the removed P2 sensor can be
+removed from its entity registry.
+
+ESPHome 2026.11.0 exposes mutable number traits, but the native API supplies
+minimum/maximum only in `ListEntitiesNumberResponse`, not `NumberStateResponse`.
+It provides no live trait-update notification to HA. Consequently the declared
+HA ranges remain 40–75 °C (normal) and 16–54 °C (reduced); P4/P5 changes do not
+update those controls dynamically. No reconnect workaround or new acquisition
+is introduced. Existing encoder bounds and fresh per-register reported-limit
+checks continue to reject invalid writes; P4/P5 remain read-only diagnostics.
 
 Holiday end is a native ESPHome date/time entity in the configured device timezone,
 with minute resolution. Setting a complete date/time programs holidays using the
@@ -30,7 +50,7 @@ rejected. No default return date is invented.
 | Dome, upper/lower tank, outdoor and refrigerant temperatures | Existing `2000` cache entries | °C, temperature, measurement, one decimal; latest usable value every 60 s |
 | Current target temperature | Passive `2010/6147` | Same numeric metadata and 60 s publication; no polling introduced |
 | Installer P4/P5/P7/P8/P9 and P3 T ANTB | Qualified cache entries | °C, temperature, one decimal, no measurement statistics; diagnostic, disabled by default |
-| Installer P2 ANTBACT / P10 TANKVOL | `0b20` / `4c2d` | Boolean / litres, read-only diagnostics, disabled by default |
+| Installer P10 TANKVOL | `4c2d` | Litres, read-only diagnostic, disabled by default |
 | Current heating mode | Coherent `2010` composite `d69a`/`c29a` | Text on change; preserve the reference layout, no independent subregister interpretation |
 | Error code | Passive `2004` | Raw decimal code; diagnostic |
 | Device clock | Passive `2070`, VTM + HDA | Timestamp on each valid broadcast; diagnostic; unknown until a valid observation |
@@ -52,8 +72,10 @@ the old MQTT unique ID: automatic history/entity-ID migration is not assumed.
 ## Control exposure policy
 
 Installer-only parameters are read-only diagnostics, disabled by default in the
-standard Aquanext package: P2, P3, P4, P5, P7, P8, P9 and P10. The experimental
-bounded write API retains the qualified P2/P3 writing capabilities. Functions
+standard Aquanext package: P3, P4, P5, P7, P8, P9 and P10. Antibacterial
+enablement is a writable configuration switch by owner decision; its temperature
+(P3) remains read-only. The experimental bounded write API retains the qualified
+P3 writing capability. Functions
 also accessible in the user interface remain controllable. Silent uses `0b21`:
 generic OFF → ON → OFF write adoption and independent reads are qualified;
 physical IHM correlation remains pending alongside the HA entity check.
@@ -67,7 +89,7 @@ transactions and experimental typed writes retain their separate bounded read /
 write authorization. No parameter writes are sent merely by discovering HA
 entities or rebooting the gateway.
 
-`Sync clock` is a local opt-in switch, disabled in HA by default, initially OFF;
+`Sync clock` is a local opt-in configuration switch, enabled in HA by default but initially OFF;
 its explicitly selected state is restored after reboot. Every minute, when ON,
 it compares valid HA time with a passive device clock observed within two minutes,
 accounting for observation age. An absolute drift of at least 120 seconds permits

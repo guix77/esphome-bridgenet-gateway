@@ -52,8 +52,6 @@ void AquanextProfile::publish() {
       if(!installer_[i]->has_state() || installer_[i]->state!=v)installer_[i]->publish_state(v);
     }
   }
-  const float antibacterial=value(0x0b20);
-  binary_value(antibacterial_,!std::isnan(antibacterial),antibacterial==1);
   auto *on=core_->cache().get(0x77,0xd69a),*mode=core_->cache().get(0x77,0xc29a);
   std::string mode_value;
   if(on && mode && on->seen && mode->seen && on->available && mode->available &&

@@ -18,20 +18,29 @@ def test_entity_contract():
     entities = {k.value: v for k,v in component['entities'].value}
     business = [name for name,node in entities.items()
                 if any(k.value=='device_id' and v.value=='aquanext_device' for k,v in node.value)]
-    assert len(business) == 22
+    assert len(business) == 21
     assert not {'normal_temperature_setpoint','reduced_temperature_setpoint',
                 'anti_legionella_temp','power','boost','preheat','heating_mode',
                 'schedule_mode','anti_legionella','sync_clock'} & entities.keys()
-    for key in ('antibacterial','antibacterial_temperature','tank_volume'):
+    for key in ('antibacterial_temperature','tank_volume'):
         entry = {k.value:v.value for k,v in entities[key].value}
         assert entry['entity_category'] == 'diagnostic'
         assert entry['disabled_by_default'] == 'true'
     assert {'switch','select','number','button'} <= fields.keys()
     switches = [{k.value:v for k,v in node.value} for node in fields['switch'].value]
-    assert {node['id'].value for node in switches} == {'power','boost','preheat','silent','sync_clock'}
+    assert {node['id'].value for node in switches} == {'power','boost','preheat','silent','antibacterial','sync_clock'}
     sync = next(node for node in switches if node['id'].value == 'sync_clock')
-    assert sync['disabled_by_default'].value == 'true'
     assert sync['restore_mode'].value == 'RESTORE_DEFAULT_OFF'
+    assert 'antibacterial' not in entities
+    controls = []
+    for domain in ('switch','number','select','button'):
+        controls.extend({k.value:v.value for k,v in node.value} for node in fields[domain].value)
+    controls.append({k.value:v.value for k,v in entities['holiday_end_control'].value})
+    assert {node['name'] for node in controls if node.get('entity_category') != 'config'} == {'Boost','Heating mode','Schedule mode'}
+    assert {node['name'] for node in controls if node.get('entity_category') == 'config'} == {
+        'Power','Normal temperature setpoint','Reduced temperature setpoint','Holiday end',
+        'Stop holidays','Preheat','Silent','Antibacterial','Sync clock'}
+    assert all(node.get('disabled_by_default','false') == 'false' for node in controls)
     assert 'holiday_end_control' in entities and 'holidays_end' not in entities
     core = {k.value: v for k,v in fields['bridgenet'].value}
     assert core['continuous_acquisition'].value == 'true'

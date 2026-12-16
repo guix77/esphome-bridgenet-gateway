@@ -158,7 +158,6 @@ void native_controls() {
   r.set_continuous_acquisition(true);r.setup();
   assert(!r.research());
   assert(!r.device.control_setting(0x7d26,640));
-  assert(!r.device.control_setting(0x0b20,1));
   assert(!r.device.control_setting(0x6126,751));
   assert(r.device.control_setting(0x0b21,1));assert(h.sends==1);
   assert(h.last_data==std::vector<uint8_t>({0x0b,0x21,1}));
@@ -176,6 +175,10 @@ void native_controls() {
   assert(r.device.control_holidays(false));
   test_now+=5000;r.loop();h.done(true,{});
   h.on_frame(broadcast(0x71,{0,255,255,255,255,255,255}));assert(!r.writing());
+  assert(r.device.control_setting(0x0b20,1));
+  test_now+=5000;r.loop();assert(h.last_data==std::vector<uint8_t>({0x0b,0x20,1}));h.done(true,{});
+  test_now+=5000;r.loop();assert(h.last_command==0x2001 && h.last_data==std::vector<uint8_t>({0x0b,0x20}));
+  h.done(true,{});h.on_frame(broadcast(0x0e,{0x0b,0x20,1,0,1}));assert(!r.writing() && !r.research());
   // Queue authorization expires after 30 seconds; it never arms a research session.
   r.set_min_request_interval(60000);
   assert(r.device.control_setting(0x0220,0));auto sent=h.sends;

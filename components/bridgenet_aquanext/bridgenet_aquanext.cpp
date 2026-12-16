@@ -25,7 +25,7 @@ void AquanextProfile::write_setting(int id,int reg,int value) {
 }
 bool AquanextProfile::control_setting(int reg,int value) {
   // Installer-only controls remain available solely through the bounded research API.
-  if(reg!=0x0220 && reg!=0x6126 && reg!=0x6226 && reg!=0xde89 && reg!=0x1a21 && reg!=0x0c88 && reg!=0x0b21 && reg!=0xc028)return false;
+  if(reg!=0x0220 && reg!=0x6126 && reg!=0x6226 && reg!=0xde89 && reg!=0x1a21 && reg!=0x0c88 && reg!=0x0b21 && reg!=0xc028 && reg!=0x0b20)return false;
   auto w=encode_setting(reg,value);
   auto *s=core_->cache().get(broadcast_owner(reg),reg);
   if(s && s->has_limits && !elapsed(millis(),s->limits_received,60000) && w.width==2) {
