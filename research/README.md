@@ -3,7 +3,7 @@
 - [Protocol](protocol.md): framing/decoder evidence, transport limitations,
   Aquanext-specific questions and negative or unverified results.
 - [Hardware validation](hardware-validation.md): the tested unit, off-bus checks,
-  passive reception, active-read experiments and decoder OTA validation. The
+  passive reception, active-read/write experiments and publication checks. The
   [owner IHM inventory](hardware-validation.md#owner-ihm-inventory) records menu
   observations, heater software versions and register-mapping confidence.
 - [Capture excerpts](captures/README.md): minimal reproducible public evidence.
@@ -13,14 +13,14 @@ for current operation and [TODO](../TODO.md) for remaining implementation work.
 
 ## Validated functions and experimental findings
 
-Current deployed entities and controls are described in the
+Implemented entities and controls are described in the
 [entity reference](../docs/entities.md); qualification on the single tested
-Aquanext installation is in the [hardware record](hardware-validation.md).
+Aquanext installation is in the [hardware qualification summary](hardware-validation.md#qualification-summary).
 A protocol observation or external-device report is not an implemented feature.
 
 | Area | Evidence and current status |
 |---|---|
-| Existing acquisition, temperatures and controls | Implemented; see [verified compatibility](../README.md#verified-compatibility-and-hardware) and the [hardware record](hardware-validation.md) for per-path validation and remaining limits. Silent IHM correlation, Boost ON firmware confirmation and holiday firmware confirmation remain pending. |
+| Existing acquisition, temperatures and controls | Implemented; per-path qualification and limits are indexed in the [hardware record](hardware-validation.md#qualification-summary). |
 | [Native electrical energy](protocol.md#native-lifetime-energy-candidates) | Exact additive counter identity observed; strong U7.1 numerical match. Scale, source assignment and reset behavior need validation. No standard energy entity yet. |
 | [Weekly schedule](protocol.md#weekly-schedule) | Passive half-hour encoding matches the configured window. Day names, missing blocks and mode metadata remain unresolved. No native schedule readout/editor yet; existing schedule-mode control is separate. |
 | [Stored error history](protocol.md#error-history-p30) | Three raw identifiers correlate with IHM codes; date correlation in one record. History UI, time fields and model-specific labels remain future work; active `2004` errors are separate. |

@@ -1,103 +1,65 @@
 # Agent guidelines
 
-## Scope and implementation
+## Scope and validation
 
-- Keep work focused on the requested objective. Avoid unrelated refactoring,
-  speculative features and unnecessary abstractions. Reuse existing code and evidence.
-- Keep investigations, tests and builds proportionate to the change. Use targeted
-  checks for changed behavior; do not repeat expensive validations without a reason.
-  Documentation-only changes normally need link, consistency and privacy checks,
-  not firmware tests, compilation or deployment.
-- Use existing tools first. Add temporary scripts only when a necessary capability
-  is missing.
-- For a successful bounded hardware trial, record a concise result in the existing
-  hardware record and update the TODO. Do not automatically create a detailed
-  report or publish capture excerpts.
-- Publish capture excerpts only when needed to reproduce a defect or preserve
-  necessary protocol evidence; then follow the provenance requirements.
-- Expand investigation only when an unexpected result requires it. Stop validation
-  once the requested behavior is established.
-- Separate automated results, observed facts, community reports and hypotheses.
-  A successful build or replay does not establish hardware compatibility.
-- Use short, purpose-specific hardware checks. No arbitrary endurance prerequisite.
-  Distinguish software pad readings from physical electrical measurements.
-- Keep version 0.1.0. Stage 5 code is implemented; remaining write families and
-  acquisition cadence still need qualification. Real writes require explicit user
-  authorization. Current coverage and evidence are linked from README.md.
-- For write trials with established register semantics, independent device bus
-  read-back is sufficient to validate adoption; a transport ACK or local echo is
-  not. Ask for heater IHM verification only when semantics remain uncertain, bus
-  evidence is insufficient or contradictory, or the requested objective concerns
-  the displayed state. Write authorization remains required.
-- For issue fixes, include `Fixes #<number>` in the corrective commit message;
-  use `Refs #<number>` for partial work.
+- Keep work focused. Reuse existing code/evidence and tools; avoid unrelated
+  refactoring, speculative features and unnecessary abstractions or scripts.
+- Keep version 0.1.0. Use targeted, proportionate checks; stop once the requested
+  behavior is established. Documentation-only work normally needs link,
+  consistency and privacy checks, not tests, builds, device access or OTA.
+- Distinguish automated results, observed facts, owner/community reports and
+  hypotheses. A build or replay does not establish hardware compatibility.
+- Follow [development](docs/development.md) for builds, evidence and contributions.
+  Record successful bounded trials in the existing hardware record and update TODO;
+  do not automatically create reports or publish capture excerpts.
+- Corrective issue commits use `Fixes #<number>`; partial work uses `Refs #<number>`.
 
 ## BridgeNet invariants
 
-- The owner has authorized normal continuous acquisition of the existing standard
-  YAML profile. Preserve its read allowlist, intervals, passive preference and
-  transaction spacing; justify any acquisition-strategy change before modifying it.
-  The component defaults remain passive; the Standard Aquanext package explicitly
-  enables normal acquisition and read/write capabilities. Capability is not write
-  authorization.
-- Research reads require an explicitly authorized bounded read session. Real
-  writes additionally require explicit owner validation and a separate bounded
-  write session. Both sessions start closed and never rearm automatically; no
-  temporary OTA is required solely to open or close them. No parameter writes
-  without explicit user validation.
-- Preserve passive research: `session 0` pauses normal acquisition and closes both
-  sessions; `resume` restores normal acquisition without arming either session.
-  Research-session expiry and closing a write session leave normal reads running.
-- Never send scans `203a`/`203b` or reset `2034` during routine validation.
-  Observing these commands is allowed. Preserve the normal Aquanext read allowlist;
-  it does not restrict generic research. Raw transactions require bounded research
-  authorization, plus write authorization unless their non-modifying syntax is
-  established. A caller's read-only claim is not sufficient. Generic research must
-  work with no device profile loaded through the explicit Developer package.
-  Standard and Web distributions must expose no research API. Developer may add
-  qualified periodic acquisitions for HA history through the shared scheduler.
-- Keep the upstream transport pinned; change it only for a reproducible necessity.
-  The Aquanext reference is the functional contract, not the Nimbus catalogue.
-- Use `tools/dev.py` for config/build/verify/ota/logs. Keep build and deployment
-  separate; never use `esphome run`. Use explicit LAN IPs for network commands.
-- Use local Colima without changing the global context or installing a Dashboard.
-  Use `uv run --locked`; preserve dependency pins and the existing three secrets.
-- Preserve the naming defaults in packages/base.yaml. API and OTA encryption share
-  the existing API key; do not add an OTA password. USB is reserved for initial
-  installation and recovery; ordinary updates use Docker CLI OTA.
-- Never display or commit secrets, private captures, firmware binaries or dumps.
-  Never mount backups/ in Docker, overwrite the original dump, or restore without
-  checking its original SHA. Private paths and recovery procedure: docs/installation.md.
+- Normal continuous acquisition of the existing Standard YAML profile is owner
+  authorized. Preserve its read allowlist, intervals, passive preference and
+  transaction spacing; justify acquisition-strategy changes before modifying them.
+  Component defaults remain passive. Capability is not write authorization.
+- Real bus writes require explicit owner approval. Explicit research reads also
+  require a bounded read session; research writes additionally require a separate
+  bounded write session. Both start closed and never rearm automatically.
+- Preserve Developer session semantics: `session 0` pauses normal reads and closes
+  both sessions; `resume` restores reads without arming either. Research expiry and
+  closing a write session leave normal reads running. No temporary OTA is needed
+  just to open/close installed Developer sessions.
+- Never send scans `203a`/`203b` or reset `2034` during routine checks. Observing them
+  is allowed. Generic research bypasses the normal profile read allowlist, but raw
+  requests need bounded research authorization plus write authorization unless
+  non-modifying syntax is established; a caller's read-only claim is insufficient.
+- Standard and Web distributions expose no research API. Developer is explicit,
+  works without a profile and may add periodic HA measurements through the common
+  scheduler. Local and distributed packages share their functional definitions.
+- Keep the upstream transport pinned unless reproducible necessity requires a
+  change. The supplied Aquanext reference, not the Nimbus catalogue, is the contract.
+- Use `tools/dev.py` for config/build/verify/ota/logs. Separate build and deployment;
+  never use `esphome run`. Use explicit LAN IPs, local Colima without changing the
+  global context, `uv run --locked`, existing pins and the three existing secrets.
+  Do not install a Dashboard. Preserve the naming defaults in packages/base.yaml.
+- API and OTA share the API key; never add an OTA password. USB is for initial
+  installation/recovery; ordinary updates use Docker CLI OTA. Never expose secrets,
+  private captures, firmware or dumps; never mount backups/ in Docker, overwrite
+  the original dump or restore without checking its original SHA. Follow
+  [installation and recovery](docs/installation.md).
 
-## Information ownership
+## Information ownership and communication
 
-- `README.md`: concise introduction, verified compatibility, prerequisites and
-  entry points. No translations yet; localization prerequisites are in TODO.md.
-- `docs/`: current installation, configuration, use, architecture and development.
-- `research/`: protocol analyses, experiments, negative results, hypotheses and
-  hardware evidence. Keep observations separate by device and evidence level.
-- `research/captures/`: minimal reproducible excerpts with provenance and explicit
-  transformations. Preserve relevant bytes/timing; anonymize identifying fields.
-  Never publish complete private captures. Do not duplicate existing fixtures.
-- `reference/`: supplied original ebusd/HA contract and provenance. Preserve exact
-  data, identifiers and original wording when translation could alter evidence.
-- `TODO.md`: concise, actionable remaining work. Link to evidence instead of
-  copying it; remove completed tasks and keep history out.
-- `CHANGELOG.md`: version history, not research or task tracking.
-- GitHub issues: reproducible bugs and accepted work. Discussions: community
-  exchanges, research and hardware feedback, when authorized by the maintainer.
-
-Maintain one authoritative location per fact. Update or consolidate existing
-material before creating a document. Reference docs describe current behavior;
-research stores evidence. Do not persist session summaries, routine test/build
-reports or detailed plans for untested ideas. Git history retains superseded text.
-
-## Language and external communication
-
-- Write code, comments, documentation, tests, logs, CLI text, technical messages
-  and commit messages in English. Conversation with this user stays in French.
-  Preserve original evidence and quoted reference data when translation is unsafe.
-- Never create, edit or post external issues, comments, discussions or community
-  messages without explicit maintainer approval. Prepare a reviewable draft first.
-- Keep provenance, licences and attributions for adapted material. Sources and
-  redistribution requirements are in THIRD_PARTY_NOTICES.md.
+- README: concise introduction, verified compatibility and entry points.
+  `docs/`: current user/reference documentation. `research/`: protocol, hypotheses,
+  experiments, technical validation and minimal capture evidence with provenance.
+  Preserve supplied original data and wording in `reference/`.
+- Keep one authoritative location per fact; consolidate existing material and link
+  to it. TODO holds remaining actionable work; CHANGELOG holds version history.
+  Do not persist session summaries, routine test/build reports or detailed untested
+  plans. Capture publication follows [provenance rules](research/captures/README.md).
+- Write code, comments, docs, tests, logs, CLI text, commits and technical messages
+  in English; converse with the owner in French. Preserve evidence wording when
+  translation is unsafe. README localization gates remain in TODO.
+- Never create/edit/post external issues, comments, discussions or community
+  messages without explicit maintainer approval; prepare reviewable drafts first.
+  Issues hold reproducible bugs/accepted work; discussions hold authorized community
+  exchanges. Preserve licences and attribution under [third-party notices](THIRD_PARTY_NOTICES.md).

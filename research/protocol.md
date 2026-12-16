@@ -548,13 +548,10 @@ validation criteria, not authorization or instructions to run trials now.
 Ordinary Developer histories can qualify the temperature and counter candidates;
 there is no need to exhaust the speculative register list.
 
-Future standard diagnostics should follow existing profile/HA conventions:
-P6/P12 read-only and disabled by default, board version, history with raw-code
-fallback and schedule readout. Optional Developer measurements should reuse the
-generic reader/cache with neutral names, sensible intervals and no automatic
-enablement for normal users. The existing generic API remains available without
-per-register temporary firmware; adding sampled entities is separate work.
-No acquisition allowlist, interval or load policy is changed by these proposals.
+Implementation priorities belong in [TODO](../TODO.md#research-implementation-and-qualification).
+The [Developer guide](../docs/developer.md#profile-free-research-and-periodic-measurements)
+describes how future sampled entities reuse the generic reader/cache. These
+research criteria do not change any acquisition allowlist, interval or load policy.
 
 ## Open questions
 

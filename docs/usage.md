@@ -1,233 +1,78 @@
-# Usage and troubleshooting
+# Daily use and troubleshooting
 
-Run commands from the repository root with locked host dependencies. Replace
-`192.0.2.10` with the explicit device LAN IP. The CLI uses the encrypted API and
-secrets.yaml; do not place secret values in command arguments.
+## Home Assistant
 
-Live research commands below require the explicit Developer package; Standard and
-Web firmware expose none of these `research_*` actions. See
-[package selection](configuration.md#packages-and-optional-profiles). Offline replay
-and diff do not require a connected gateway or Developer firmware.
+Add the gateway using the ESPHome integration and the API encryption key supplied
+at installation. **BridgeNet gateway** owns connectivity and protocol diagnostics;
+**Aquanext** is the equipment sub-device linked through `relation: via`.
 
-## Passive capture and offline analysis
+Standard provides temperatures, operating states, user controls and installer
+read-only diagnostics. Use Boost, Heating mode and Schedule mode for ordinary
+operation; the configuration section holds setpoints and the other controls.
+The [entity catalogue](entities.md) lists names, ranges and enablement defaults.
 
-```sh
-uv run --locked bridgenet --host 192.0.2.10 stats
-uv run --locked bridgenet --host 192.0.2.10 cache --max-age-ms 60000
-uv run --locked bridgenet --host 192.0.2.10 capture --seconds 45 --output captures/raw/session.jsonl
-uv run --locked bridgenet replay captures/raw/session.jsonl
-uv run --locked bridgenet diff captures/raw/before.jsonl captures/raw/after.jsonl
-uv run --locked python tools/validate_replay.py captures/raw/session.jsonl
-```
+Configured acquisition starts after boot and continues without an HA connection.
+HA retains the last valid equipment values when observations are missing or
+invalid; a visible value alone does not establish freshness. Entities are unknown
+before their first valid observation or comparison. See
+[publication behavior](entities.md#acquisition-freshness-and-publication).
 
-Capture output is created exclusively and never overwritten. `replay` reports
-framing statuses, raw telegrams and register summaries, including unknown raw
-values and aggregate payload errors. Its host-side Aquanext profile interprets only
-explicit device/command/ID keys from the local reference. HA entities are described separately in [entities](entities.md).
-`diff.same_registers` ignores frame order/grouping but still compares counts,
-commands, values, flags and availability. `validate_replay.py` compiles a small
-host C++ helper to compare the production decoder with Python; on new captures
-it also checks embedded results. It accepts JSONL, ebusd raw logs or plain wire
-fixtures and prints aggregate counts/hashes, not raw records.
+## Holidays
 
-## Normal acquisition and authorized research reads
+1. Prepare the complete date and time in **Holiday end**. These edits are local.
+2. Press **Program holidays** once to send that prepared value.
+3. Follow **Holidays active** and **Actual holiday end** for equipment state.
+4. Press **Stop holidays** to stop the holiday period explicitly.
 
-The shipped gateway runs its standard acquisition profile without an API client
-or session renewal. Observe it with `stats`, `cache` or `capture`. `stats` includes
-`normal_acquisition`, `read_session` and `write_session` so normal activity and
-temporary authorization can be distinguished.
+The prepared date remains editable and is separate from the observed end date.
+After sending, the display can temporarily show the requested result while waiting
+for confirmation, then return to the last observed state if confirmation expires.
+Do not automatically repeat an uncertain command. The exact preparation,
+confirmation and rollback rules are in [entities](entities.md#business-entities-aquanext).
 
-Pause/resume needs no OTA:
+## Clock
 
-```sh
-uv run --locked bridgenet --host 192.0.2.10 session 0
-uv run --locked bridgenet --host 192.0.2.10 stats
-uv run --locked bridgenet --host 192.0.2.10 resume
-```
+**Clock out of sync** is the default diagnostic for clock drift. **Device clock**
+is disabled by default; enable it in HA if you want the observed timestamp.
+**Sync clock** is a separate, optional switch that starts OFF and restores your
+chosen state. Reading the clock or enabling its diagnostic does not write it.
+See [clock behavior](entities.md#clock-diagnostics-and-synchronization) and
+[timezone configuration](configuration.md#timezone-and-calendar-conversions).
 
-Wait for `passive: true` and `busy: false` before starting a strictly passive
-capture. A normal in-flight poll drains on pause; a transport deadline or address
-conflict still inhibits rearming. Resume never opens a research or write window.
-For an isolated read experiment, pause first, then open a bounded session and
-resume normal acquisition after closing it. No interval or register-list
-reconfiguration is involved.
+## Troubleshooting
 
-Research reads require explicit owner authorization and the capability policy in
-[configuration](configuration.md). These examples do not grant authorization:
+- Cannot connect: check DHCP/IP, the API key and TCP 6053. OTA uses TCP 3232;
+  verify that separately. `host.docker.internal` is not the gateway address.
+- An entity is disabled: enable it in the HA entity registry. Package defaults
+  apply to initial registration; existing registry choices remain in effect.
+- Values stay unchanged: check gateway connectivity, CRC errors, failed
+  transactions, Passive mode, Transport wedged and Address conflict. Retained
+  values do not prove that recent bus communication succeeded.
+- A command is rejected or unconfirmed: consult its result logs and the
+  [control policy](entities.md#control-exposure-policy). Transport success alone
+  does not establish adoption; do not retry an uncertain write automatically.
+- Detailed bus investigation: install the [Developer extension](developer.md).
+  Its authorization gates must not be bypassed to clear a transport problem.
 
-```sh
-uv run --locked bridgenet --host 192.0.2.10 session 60
-uv run --locked bridgenet --host 192.0.2.10 read --destination 7c --command 2000 6313 --output captures/raw/read-6313.jsonl
-uv run --locked bridgenet --host 192.0.2.10 read --destination fe --command 2001 6126 --output captures/raw/read-6126.jsonl
-uv run --locked bridgenet --host 192.0.2.10 session 0
-uv run --locked bridgenet --host 192.0.2.10 resume
-```
+## Developer tools
 
-A research session authorizes explicit reads for its bounded duration. Normal
-acquisition can continue alongside it, or remain paused for an isolated experiment.
-In bounded-only configuration, configured periodic polls run while the session is
-armed. The CLI never silently arms a session. `scan` is a list of at most 20 explicit allowed registers,
-not address discovery. The CLI waits for a terminal firmware result, with a
-configurable `--timeout` (default 45 seconds for reads), so budget the session for
-queue and response time. Admission rejection, transport failure or missing result
-makes the command fail. A broadcast's `broadcast_sent` means transmission only;
-`broadcast_candidate` records structurally valid answers from the configured
-owner. All candidates in the window remain visible; absence of a candidate is not a successful read.
+Bus investigation and offline analysis require the following reference sections
+in the explicit Developer guide. Existing section links are retained here.
 
-A normal `read` bypasses cached values but can share a matching in-flight read.
-Add `--max-age-ms 60000` to accept a sufficiently fresh cached observation instead.
-The passive `cache` command does not require arming. Its records include value
-and limit timestamps, state/provenance and the last read failure. Periodic reads
-are configured in YAML and run during normal acquisition, or during an armed
-session in bounded-only configuration. Session expiry does not interrupt normal
-reads or reopen a previously closed write window.
+<a id="passive-capture-and-offline-analysis"></a>
+- [Passive capture and offline analysis](developer.md#passive-capture-and-offline-analysis)
 
-## Typed writes
+<a id="normal-acquisition-and-authorized-research-reads"></a>
+- [Normal acquisition and authorized research reads](developer.md#normal-acquisition-and-authorized-research-reads)
 
-Normal/reduced setpoint unchanged/decrease/restore writes and schedule-mode
-`Schedule` → `Always on` → `Schedule` have bounded hardware validation.
-Heating-mode `Green` → `Comfort` → `Green` and `Green` → `Fast` → `Green` have
-[validation with continuous acquisition](../research/hardware-validation.md#heating-mode-write-validation). Clock
-confirmation has [advanced API and automatic-sync validation](../research/hardware-validation.md#api-and-automatic-clock-confirmation-16-december-2026). Antibacterial temperature `7d26` has
-[read/write and IHM validation](../research/hardware-validation.md#antibacterial-temperature-write-validation)
-(installer P3 — T ANTB), including read-back of manual restoration;
-Power `0220` has [OFF/ON validation](../research/hardware-validation.md#power-write-validation)
-with restoration of the initial ON state. Boost `1a21` has a
-[IHM and owner HA validation](../research/hardware-validation.md#boost-write-trial):
-OFF is firmware-confirmed; transient ON followed by automatic OFF is also reported
-for manual IHM activation. Firmware confirmation of ON remains unqualified. Preheat `0c88` has
-[OFF/ON/OFF validation](../research/hardware-validation.md#preheat-write-validation).
-Antibacterial enablement `0b20` has
-[ON/OFF/ON validation](../research/hardware-validation.md#antibacterial-enablement-write-validation).
-Holidays `2071` have [IHM activation/stop validation](../research/hardware-validation.md#holiday-write-validation);
-return dates have [bus/API and HA validation](../research/hardware-validation.md#holiday-end-read-publication-15-december-2026).
-The preparation/button flow has [native HA programming and stop adoption evidence](../research/hardware-validation.md#local-holiday-preparation-and-explicit-programming-16-december-2026);
-both device returns exceeded the current confirmation window.
-Do not run a real write without
-explicit owner authorization for that operation.
-The shipped firmware retains both capabilities, with separate read and write
-authorization sessions closed by default. Each experiment opens them explicitly;
-no temporary firmware or restoration OTA is needed. The CLI never opens either session implicitly. The API
-and CLI also expose bounded [generic raw transactions](#generic-research-transactions).
+<a id="typed-writes"></a>
+- [Typed research writes](developer.md#typed-writes)
 
-- `write REGISTER VALUE --output PATH`: a documented setting ID, with temperature
-  values in integer tenths of a degree (for example 550 means 55.0 °C).
-- `clock YYYY-MM-DDTHH:MM --output PATH`: explicit device-local fields, without
-  timezone offset or seconds. It never writes the host clock automatically.
-- `holidays --until YYYY-MM-DDTHH:MM --flag N --output PATH`: explicit end fields
-  and reference flag; or `holidays --stop --output PATH` for the documented stop.
-- `write-session SECONDS`: explicit 0–300 second write authorization, with zero
-  disabling it. It requires an already armed research read session and configured
-  capabilities. Closing this window leaves normal reads running. `session 0` also
-  pauses normal reads; use `resume` afterward when appropriate.
+<a id="generic-research-transactions"></a>
+- [Generic research transactions](developer.md#generic-research-transactions)
 
-Successful transport sending is logged as `sent`, not `confirmed`. Supported
-settings schedule a verification read; fresh matching observations can confirm
-the reported value. Write outcomes such as `unconfirmed`, expired authorization,
-transport failure or an API disconnect must not trigger an automatic resend.
-The CLI waits up to `--timeout` (405 seconds for holidays, 75 seconds for other writes) and reports anything
-except confirmed as unsuccessful/uncertain. Clock writes are confirmed by a
-matching post-send device broadcast, including the
-[advanced API and automatic paths](../research/hardware-validation.md#api-and-automatic-clock-confirmation-16-december-2026).
-Holiday activation has earlier [native HA confirmation evidence](../research/hardware-validation.md#native-ha-holiday-confirmation-16-december-2026);
-the current preparation/button flow has [adoption and late-return evidence](../research/hardware-validation.md#local-holiday-preparation-and-explicit-programming-16-december-2026),
-with internal confirmation timing still unresolved.
+<a id="diagnostics-and-limits"></a>
+- [Research diagnostics and limits](developer.md#diagnostics-and-limits)
 
-Holiday commands have a separate 360-second confirmation window after `sent`;
-other commands retain `write_confirmation_timeout`. The holiday wait does not
-occupy the transport/write slot or block other commands. Only CRC-valid CET
-`77` → `fe` broadcasts qualify: active dates must match all seven bytes; a stop
-accepts exactly `00 00 00 00 00 00 00` or `00 ff ff ff ff ff ff`.
-Advanced research sessions retain their 300-second maximum; the CLI deadline
-does not extend authorization. Closing or expiring either session can end advanced
-confirmation early, without claiming
-that the device rejected the write; native HA confirmation remains independent
-of research windows. `session 0` cancels unsent commands and stops confirmation.
-
-Holiday end is a locally prepared date/time: editing it publishes the input
-immediately and never sends a bus command. Press Program holidays to apply one
-snapshot of the complete prepared date; press Stop holidays to cancel. Holidays
-active and Actual holiday end show temporary optimism only after successful
-emission, then reconcile with CET confirmation or revert to the latest observation
-at expiration. These requested values never enter the real protocol cache. Bus
-replies and stops never overwrite an edited draft. Further edits during confirmation are
-local preparation for a later explicit press, not another pending bus request.
-There is no edit-coalescing queue. A button press while the shared write slot is
-busy is rejected; it is not retried. When a newer holiday command is sent after
-that slot becomes free, the older observation wait ends `unconfirmed_superseded`;
-a late reply for the older date cannot confirm the newer one. Neither this status
-nor a 360-second `unconfirmed` establishes non-adoption. Native result logs
-include the command and payload; admission rejections also include a reason in
-`detail`.
-
-The command IDs, destinations and value constraints are owned by the original
-[reference](../reference/README.md) and the typed profile, not by CLI arguments.
-`200e` writes contain a single value; they are not forged three-value read replies.
-No register discovery or installation-parameter writes have been added.
-
-## Generic research transactions
-
-These capabilities are permanent and work without an Aquanext or other device
-profile. `read` accepts unknown IDs at a valid destination using its existing
-`2000`/`2001` layouts. Its response is exported raw even when structural decoding
-is unsupported; successful transport does not validate the candidate's meaning.
-The standard acquisition allowlist is unchanged.
-
-`transaction --destination HEX --command HEX --payload HEX --output PATH` sends
-one request of up to 32 logical bytes through the existing scheduler. Omit CRC,
-SYN and wire escaping; the transport provides them. All transactions require an
-explicit bounded research session. Only established `2000` register lists (1–8
-IDs) and single-ID `2001` requests can run without a write window. Every unknown
-command or unestablished format requires an explicitly authorized write session;
-there is no caller-provided read-only override. Opening a session is not owner
-approval for arbitrary experiments. Routine scan/reset prohibitions still apply.
-
-For a deferred reply, provide `--response-command HEX` and
-`--response-timeout-ms 1..60000`; optionally narrow by `--response-source HEX`
-and `--response-prefix HEX`. Source omission accepts any foreign source. Every
-matching candidate is preserved, and window expiry returns `observed` or
-`response_timeout`. Without these options, `completed` means transport success;
-Synchronous response bytes appear as `transaction_result` status `response`.
-Neither result proves setting adoption. Invalid selectors or oversized payloads
-are rejected. Session/queue/transport deadlines and address-conflict protection
-apply; ambiguous outcomes must not cause an automatic resend.
-
-No profile edits, recompilation or OTA are needed to change these request fields.
-Typed `write`, `clock`, `holidays` and the `clock-read` helper remain Aquanext-specific.
-
-## Diagnostics and limits
-
-`stats` exposes passive/busy/wedged state, upstream success/failure/arbitration/CRC
-counters, frame/response/RX counts, peer count, queue losses and heap diagnostics.
-Response counters distinguish passive observation from own active callbacks;
-zero passive responses does not mean an active read had no answer.
-
-- Cannot connect: check DHCP/IP and TCP 6053; check TCP 3232 separately for OTA.
-  The container's `host.docker.internal` is not the device address.
-- Session rejected: check configured capabilities, duration, current explicit request,
-  address conflict or wedged state. Do not bypass these vetoes.
-- Transport deadline or disable while queued: upstream cannot cancel its queue;
-  rearming requires reboot. An already started handshake may finish. See the
-  [protocol limitations](../research/protocol.md).
-- Capture gaps, disconnects or reboot: pending bytes become fragments and replay
-  synchronizes again at SYN. No reconnection silently retries reads or rearms.
-- A callback without a complete raw counterpart can occur at capture boundaries;
-  see the [hardware record](../research/hardware-validation.md#decoder-validation-stage-4).
-
-Logs are an instrumented export, not proof of lossless physical capture. RX also
-contains local TX echoes; replay uses RX only. Upstream DEBUG logs may help explain
-NAK/timeouts during a dedicated investigation, but routine logs stay at the
-configured levels. Do not publish complete captures or resolved configuration.
-
-## Passive device clock observation
-
-```sh
-uv run --locked bridgenet --host 192.0.2.10 clock-read --seconds 45 --output captures/raw/clock.jsonl
-```
-
-This listens for `2070` from the Aquanext master using the original CSV's VTM +
-HDA layout. It sends no API action or bus query and does not arm a session.
-Full capture records are retained; decoded device-local clock observations are
-printed separately. Invalid dates and extra bytes remain visible. No timezone is
-inferred and no synchronization occurs. Absence of a broadcast is reported as
-unobserved, not as permission to invent an active clock query.
+<a id="passive-device-clock-observation"></a>
+- [Passive device clock observation](developer.md#passive-device-clock-observation)

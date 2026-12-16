@@ -58,7 +58,7 @@ uv run --locked python tools/validate_replay.py research/captures/aquanext-wire.
 Expected: four valid supported telegrams, one truncated item, four C++/Python
 comparisons, no decoding of the unfinished fragment. This host-only check needs
 no device, firmware build or credentials. JSONL replay and register summaries use the CLI
-workflow described in [usage](../../docs/usage.md).
+workflow described in the [Developer guide](../../docs/developer.md#passive-capture-and-offline-analysis).
 
 The existing [Nimbus wire fixture](../../tests/fixtures/nimbus-wire.txt) is the
 single public copy of the first twenty wire telegrams from pinned Nimbus

@@ -25,18 +25,15 @@ return to OFF automatically, including when the tank already exceeds its setpoin
 
 All commands are enabled by default in HA. Sync clock remains initially OFF;
 enabling an entity does not turn its switch on. Names, device association and
-existing native identities are retained; Antibacterial replaces the P2 binary
-sensor with a writable switch (`0b20`), without a redundant observation entity.
-HA may retain prior registry enablement choices; the removed P2 sensor can be
-removed from its entity registry.
+existing native identities are retained. Antibacterial is a writable switch
+(`0b20`) without a redundant observation entity. HA may retain prior registry
+choices. When migrating from the former P2 binary sensor, remove that obsolete
+entry from the HA entity registry if it remains visible.
 
-ESPHome 2026.11.0 exposes mutable number traits, but the native API supplies
-minimum/maximum only in `ListEntitiesNumberResponse`, not `NumberStateResponse`.
-It provides no live trait-update notification to HA. Consequently the declared
-HA ranges remain 40–75 °C (normal) and 16–54 °C (reduced); P4/P5 changes do not
-update those controls dynamically. No reconnect workaround or new acquisition
-is introduced. Existing encoder bounds and fresh per-register reported-limit
-checks continue to reject invalid writes; P4/P5 remain read-only diagnostics.
+Setpoint ranges shown by HA are fixed at 40–75 °C (normal) and 16–54 °C (reduced).
+Device-reported limits observed within 60 seconds can further restrict accepted
+writes without updating the displayed controls or expanding the profile bounds. P4/P5 remain read-only diagnostics. See the
+[API trait limitation](architecture.md#entity-publication).
 
 Holiday end retains its existing native ESPHome date/time identity. It prepares a
 local date/time with minute resolution and publishes each valid edit immediately,
@@ -90,9 +87,8 @@ enablement is a writable configuration switch by owner decision; its temperature
 (P3) remains read-only. The experimental bounded write API retains the qualified
 P3 writing capability. Functions
 also accessible in the user interface remain controllable. Silent uses `0b21`:
-generic OFF → ON → OFF write adoption and independent reads are qualified;
-physical IHM correlation remains pending alongside the HA entity check.
-See the [hardware record](../research/hardware-validation.md#owner-ihm-inventory).
+its remaining qualification limits are indexed in the
+[hardware summary](../research/hardware-validation.md#qualification-summary).
 
 An explicit native command (including Program holidays or Stop holidays)
 authorizes one typed operation through the existing scheduler, with a 30-second
@@ -103,6 +99,8 @@ acquisition. It does not open or extend either research session. Generic API
 transactions and experimental typed writes retain their separate bounded read /
 write authorization. No parameter writes are sent merely by discovering HA
 entities or rebooting the gateway.
+
+## Clock diagnostics and synchronization
 
 `Clock out of sync` is checked every 60 seconds independently of Sync clock. It
 compares valid HA time with a valid passive device clock less than 120 seconds old,
@@ -183,7 +181,7 @@ reboots. There is no per-entity `max_age` setting.
 Internal freshness remains separate: acquisition `max_age`, cache timestamps,
 reported-limit age and write-confirmation deadlines still govern whether an
 observation can be used internally. Displaying an old value does not refresh it.
-See the [architecture rule](architecture.md#last-valid-publication-versus-operational-freshness).
+Retained presentation and operational freshness are deliberately separate.
 
 Local device dates use ESPHome's parsed timezone (provided by HA by default),
 including the offset applicable to the observed date. Invalid calendar values,

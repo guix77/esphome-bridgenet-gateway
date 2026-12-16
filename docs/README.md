@@ -1,13 +1,17 @@
 # Documentation
 
-- [Installation and recovery](installation.md): first flash, OTA and restoration.
-- [Configuration](configuration.md): pins, identity, dependencies and read policy.
-- [Usage and troubleshooting](usage.md): CLI, captures, sessions and replay.
-- [Read-only entities](entities.md): ownership, metadata and publication policy.
-- [Architecture](architecture.md): transport, decoder and capture contract.
-- [Development](development.md): proportionate checks and contribution workflow.
+- [Installation and updates](installation.md): ESPHome packages, first flash,
+  encrypted OTA and recovery. Web installation remains future work.
+- [Daily use and troubleshooting](usage.md): Home Assistant, holidays and clocks.
+- [Configuration](configuration.md): packages, identity, bus, acquisition and timezone.
+- [Home Assistant entities](entities.md): controls, diagnostics and state retention.
+- [Developer extension](developer.md): opt-in packages, capture, sessions, research
+  commands, replay and periodic measurement extensions.
+- [Architecture](architecture.md): current component boundaries and internal contracts.
+- [Development](development.md): local checkout, build tools, checks and contribution.
 
-[Research status](../research/README.md#validated-functions-and-experimental-findings)
-distinguishes hardware-qualified functions from experimental findings and links
-the canonical raw observations, external sources and remaining validations;
-[reference](../reference/README.md) holds the original functional contract.
+[Research](../research/README.md) holds protocol analyses, hypotheses, capture
+provenance and technical validation, including the
+[hardware qualification summary](../research/hardware-validation.md#qualification-summary).
+[Reference](../reference/README.md) preserves the original ebusd/HA contract;
+[TODO](../TODO.md) lists remaining work.

@@ -1,41 +1,39 @@
 # Remaining work
 
-Stage 5 acquisition has short read-only hardware validation; startup cadence,
-broader groups and the remaining command-confirmation paths need qualification.
-Write evidence and its limits are in the [hardware record](research/hardware-validation.md).
-Real writes and new active experiments require explicit authorization.
+Open work only. Current functions are documented in [docs](docs/README.md);
+qualification and limits are indexed in the
+[hardware record](research/hardware-validation.md#qualification-summary).
+Real writes and active experiments require explicit authorization.
 
-- Complete HA checks of installer diagnostics.
+## Aquanext validation and behavior
+
+- Complete HA checks of installer diagnostics and Clock out of sync, including
+  ownership, enablement defaults and retained/initially unknown states.
 - Confirm [Silent `0b21`](research/hardware-validation.md#silent-generic-register-trial)
-  ON/OFF on the IHM during that intervention; generic write adoption and independent
-  read-back are already qualified.
+  ON/OFF on the IHM during that intervention.
 - Qualify still-unobserved error paths and other untested state transitions on
   Aquanext. Reuse the [validated read publication](research/hardware-validation.md#corrected-publication-and-standard-acquisition).
 - Complete the [Error code display](docs/entities.md#business-entities-aquanext)
   after documenting the Aquanext no-fault indication and any applicable labels;
   preserve raw codes and do not provoke faults for qualification.
 - Resolve profile-specific unknowns needed for parity: current-mode decomposition,
-  error-code applicability, clock/holiday time zones, missing/invalid values and
-  device-reported limits. See [protocol questions](research/protocol.md#open-questions).
+  error-code applicability, remaining clock/holiday semantics, per-register
+  missing/invalid values and device-reported limits. See [protocol questions](research/protocol.md#open-questions).
 - Resolve full-profile startup lateness and characterize steady-state cadence;
   qualify groups beyond the validated two-register pair. See [hardware evidence](research/hardware-validation.md#active-acquisition-validation-stage-5).
 - Qualify firmware read-back confirmation of Boost ON and sustained activation
-  during heat demand; reuse the [IHM and HA evidence](research/hardware-validation.md#boost-write-trial),
-  including automatic return to OFF after manual activation.
+  during heat demand; reuse the [IHM and HA evidence](research/hardware-validation.md#boost-write-trial).
 - Qualify 360-second holiday confirmation and optimistic reconciliation; reuse the
   [validated preparation, programming and stop adoption](research/hardware-validation.md#local-holiday-preparation-and-explicit-programming-16-december-2026).
-  Validate typed controls only in specifically authorized experiments.
-- After ebusd functional parity and hardware validation of the Aquanext profile,
-  localize the README into FR, IT, ES, PL, DE, PT, RO, HU, NL and CS. Reassess the
-  target languages at that time; do not create translations before those gates.
 
 ## Distribution after profile validation
 
-- Qualify remote package resolution against the published tag, C6 serial
-  provisioning, Device Builder adoption, encrypted OTA and public firmware size.
-  Add the Web installer and release artifacts/manifests once Aquanext parity and
-  hardware validation permit. Reuse the staged Standard-only distribution packages;
-  Developer remains an explicit package addition.
+- Add the Standard-only Web installer, public factory/OTA artifacts and manifests
+  after Aquanext parity and hardware qualification. Qualify C6 serial provisioning,
+  Device Builder adoption, credential preservation, encrypted OTA and public image
+  size. Reuse the existing [distribution contract](docs/development.md#future-web-distribution).
+- Qualify remote release resolution from an empty cache, keeping package and
+  component revisions aligned; package installation is already available.
 
 ## Research implementation and qualification
 
@@ -77,3 +75,9 @@ Real writes and new active experiments require explicit authorization.
   retain requested state until fresh confirmation, roll back on failure/timeout,
   preserve validation and add no automatic retransmission. Existing holiday
   optimism is already implemented; its hardware reconciliation check remains above.
+
+## Localization
+
+- After ebusd functional parity and hardware validation of the Aquanext profile,
+  localize the README into FR, IT, ES, PL, DE, PT, RO, HU, NL and CS. Reassess the
+  target languages at that time; do not create translations before those gates.

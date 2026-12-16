@@ -4,6 +4,37 @@ Follow [AGENTS.md](../AGENTS.md) for scope, documentation ownership, hardware
 invariants and external communication. Keep the original functional contract in
 [reference](../reference/README.md); keep evidence in [research](../research/README.md).
 
+## Local checkout
+
+The tracked `bridgenet-gateway.yaml` selects Standard with checkout-backed
+components. It shares the same functional packages as remote installations;
+`component_source` is the only source-selection difference. Keep Wi-Fi and the
+API key in ignored `secrets.yaml` using the existing three-key layout.
+
+Use ignored `bridgenet-gateway.local.yaml` for personal changes. To extend the
+tracked local configuration:
+
+```yaml
+packages:
+  device: !include bridgenet-gateway.yaml
+```
+
+Add Developer as described in its [installation section](developer.md#install-the-extension).
+Alternatively, use the complete [remote-package YAML](installation.md#esphome-packages-installation)
+as your private `.local.yaml`; do not override `component_source` with a local
+path when testing the public package path.
+
+Pass `--config-file bridgenet-gateway.local.yaml` consistently to config, build,
+verify, logs and authorized OTA. Build receipts bind the selected YAML and source
+hashes. The naming convention identifies the gateway firmware; Aquanext remains
+the separate equipment sub-device rather than the root configuration name.
+
+A profile-free composition can be checked with
+`python3 tools/dev.py config --config-file PATH`. That command mounts the selected
+YAML alongside the tracked root, so includes resolve from `/config`. Build/deploy
+selections must be root-level files and retain the default gateway name/build
+location. Keep personal configuration and resolved logs private.
+
 ## Proportionate validation
 
 Select checks for the actual change. Documentation changes need consistency,
@@ -22,7 +53,8 @@ The second command includes the Python suite plus native C++ policy and producti
 component tests, including a core-only executable that neither includes nor links
 Aquanext, so running both consecutively is normally redundant. Tests use
 simulated transport and public/synthetic fixtures without contacting equipment.
-Cross-language capture validation is described in [usage](usage.md).
+Cross-language capture validation is described in the
+[Developer guide](developer.md#passive-capture-and-offline-analysis).
 After a firmware build, `python3 tools/dev.py test-timezone` runs the publication
 and control tests against that build's pinned ESPHome calendar and timezone
 implementation, with libc left in UTC as on the ESP32. These cover winter/summer,
@@ -30,20 +62,6 @@ DST gaps/folds, runtime replacement (including UTC), timezone readiness and cloc
 drift. Host adapters alone cannot validate the embedded conversion path.
 A build or replay cannot replace the specific hardware observation needed for a
 compatibility claim. Do not introduce arbitrary long-running tests.
-
-The local Standard entry point is `bridgenet-gateway.yaml`. Add optional Developer
-and personal overrides in ignored `bridgenet-gateway.local.yaml`, following
-[package composition](configuration.md#packages-and-optional-profiles). Pass
-`--config-file bridgenet-gateway.local.yaml` consistently to config, build, verify,
-logs and authorized OTA. Build receipts bind the selected YAML and source hashes.
-
-A profile-free composition can be checked without compiling with
-`python3 tools/dev.py config --config-file PATH`. That command mounts the selected
-YAML alongside the tracked root;
-includes resolve from `/config`. Build/deploy selections must be root-level files
-and retain the default gateway name/build location. Firmware references are staged
-for future publication; checkout-backed schema checks must override remote sources
-instead of resolving an older tag.
 
 Validate package isolation and Web policy against the pinned ESPHome schema with:
 
@@ -84,13 +102,48 @@ global context. Do not install a permanent service or expose container ports.
 Deployment is a separate, authorized action following [installation](installation.md).
 No new stage, experiment, register search or write is implied by documentation work.
 
+## Future Web distribution
+
+Package installation is already available; the Web installer, release artifacts
+and public manifests remain to be delivered and hardware-qualified. The existing
+`packages/distribution.yaml` supplies the common provisioning, adoption and stock
+update policy. `packages/aquanext/distribution.yaml` assembles Standard with that
+layer; `firmware/aquanext.yaml` supplies its versioned public/adoption reference.
+Developer is excluded from this assembly and remains a personal package addition.
+
+The Web contract provisions Wi-Fi and a per-device API key instead of compiling
+credentials into public images. Native OTA must require encryption using that
+key. HTTPS updates use the variant-specific manifest URL declared by the common
+package. Device Builder's non-empty `name` substitution suppresses stock update
+offers after adoption, including when Developer is subsequently added; personal
+configurations use their own builds. These declarations do not establish C6 USB
+provisioning, actual Device Builder adoption, factory size or hardware behavior.
+See the [remaining distribution work](../TODO.md#distribution-after-profile-validation).
+
 ## Maintaining evidence and contributions
 
 Record device, source revision, hypothesis, method, result and limitations in the
-existing relevant research document. Retain minimal byte-level excerpts when
-needed for independent reproduction, with original hashes and transformations.
-Keep routines, session summaries and machine-specific diagnostics out of Git.
-For bug investigations, use the relevant issue rather than creating duplicate
-research files. Update TODO with remaining work only and CHANGELOG with version
-changes. Preserve upstream licences and attribution. Do not send external
-messages without explicit maintainer approval.
+existing relevant research document. Distinguish automated results, local bus
+observations, owner IHM/HA reports, external-device reports and hypotheses. An ACK
+or local echo alone is not device adoption; independent device bus read-back is
+sufficient for established register semantics. Ask for IHM verification when
+semantics are uncertain, bus evidence is insufficient/contradictory or the
+objective concerns displayed state. Approval for real writes remains required.
+Use short, purpose-specific hardware checks without an arbitrary endurance gate;
+software pad readings are not electrical measurements.
+
+After a successful bounded trial, update the existing hardware record concisely
+and remove completed work from TODO. Do not create a detailed report or publish
+capture excerpts automatically. Keep minimal byte-level evidence only when needed
+to reproduce a defect or preserve necessary protocol evidence, with original
+hashes, explicit transformations and anonymization under the
+[capture rules](../research/captures/README.md#reproduction-and-provenance).
+Never duplicate fixtures or publish full private captures. Do not persist routine
+test/build reports, session summaries, machine-specific context or detailed plans
+for untested ideas; investigate further only when unexpected results justify it.
+
+Keep bug investigations in their authorized issue, not duplicate research files.
+TODO holds remaining work, CHANGELOG version history, and Git retains superseded
+text. Preserve original reference identifiers/wording, provenance, licences and
+attributions. Shared technical writing and commits are English. Prepare reviewable
+drafts for external exchanges; do not post without explicit maintainer approval.

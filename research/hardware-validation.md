@@ -1,9 +1,29 @@
 # Aquanext hardware validation
 
-This is the consolidated evidence record for stages 1–4 on 15 December 2026.
-It describes the tested installation only. Earlier wording is retained in Git
+This record consolidates the Aquanext technical validations of 15–16 December
+2026. It describes the tested installation only. Earlier wording is retained in Git
 as explained in the [research index](README.md). Deployment procedures belong in
 [installation](../docs/installation.md), not this record.
+
+## Qualification summary
+
+Evidence below applies to one Aquanext installation, not every BridgeNet device.
+A build/replay or transport ACK/echo alone does not establish hardware adoption.
+The table is an index of the observations; dated sections retain their exact
+firmware, method, results and limits. Current behavior and entities are described
+in [user documentation](../docs/entities.md), and open work belongs in [TODO](../TODO.md).
+
+| Area | Qualified observations and limits |
+|---|---|
+| Transport and decoding | Passive reception, synchronous `2000`, deferred `2001`/`200e`, encrypted API/OTA and generic decoding; see [stages 2–4](#passive-reception-stage-2). Software pad checks are not physical electrical measurements. |
+| Acquisition | [Individual reads and one two-register group](#active-acquisition-validation-stage-5), [corrected Standard publication](#corrected-publication-and-standard-acquisition) and [continuous acquisition lifecycle](#continuous-normal-acquisition). Full-profile startup lateness, steady cadence and broader groups remain to qualify. |
+| Setpoints and operating modes | [Normal](#normal-setpoint-write-validation), [reduced](#reduced-setpoint-write-validation), [schedule mode](#schedule-mode-write-validation) and [Green/Comfort/Fast](#heating-mode-write-validation) have bounded write/read-back evidence. |
+| Power, Preheat and antibacterial | [Power](#power-write-validation), [Preheat](#preheat-write-validation), [antibacterial enablement](#antibacterial-enablement-write-validation) and [P3 temperature](#antibacterial-temperature-write-validation) have bounded adoption evidence; installer P3 remains read-only in Standard. |
+| Silent and tank volume | [Silent generic write/read-back](#silent-generic-register-trial) and [TANKVOL read](#tank-volume-read) are qualified. Silent IHM correlation and HA installer-diagnostic checks remain pending. |
+| Boost | [Owner HA/IHM observations](#boost-write-trial) include transient ON and automatic OFF, including manual activation. Firmware confirmation of ON and sustained activation during heat demand remain unqualified. |
+| Clock | [Advanced API and automatic correction](#api-and-automatic-clock-confirmation-16-december-2026) reached firmware `confirmed`, with matching independent broadcasts and owner IHM verification. This does not qualify every error path or a physical DST transition. |
+| Holidays | [IHM activation/stop](#holiday-write-validation), [bus/API end-date publication](#holiday-end-read-publication-15-december-2026) and [local preparation/programming/stop adoption](#local-holiday-preparation-and-explicit-programming-16-december-2026) are observed. Earlier [native confirmation](#native-ha-holiday-confirmation-16-december-2026) used another flow; the current 360-second window and optimistic reconciliation still need hardware qualification. |
+| Publication and errors | [Read-only native API publication](#read-only-native-api-publication-stage-6) is observed. Aquanext no-fault encoding and applicable error labels remain unresolved; do not provoke faults. |
 
 ## Tested unit and off-bus installation
 
