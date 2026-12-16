@@ -197,7 +197,8 @@ The Standard energy counters add three explicit uint32 pair reads every five
 minutes with passive preference. This adds at most 36 scheduled requests per hour
 without changing the original acquisition intervals or five-second transaction
 spacing. A passive pair suppresses its poll only when both words are valid and
-fresh in the same observation. DA grouped-read hardware qualification remains open.
+fresh in the same observation. Initial grouped DA reads have a
+[short hardware observation](../research/hardware-validation.md#standard-da-energy-acquisition-after-ota).
 
 The shipped YAML defines temperature reads every 60 seconds (tank/dome and
 refrigerant circuit), user parameters every five minutes when no sufficiently

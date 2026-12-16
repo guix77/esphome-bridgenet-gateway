@@ -267,8 +267,9 @@ interval. Allow for standby consumption, estimation error and counter update tim
 dedicated forced cycle or extra instrumentation required. Standard now exposes
 [the total and two neutral diagnostic subcounters](../docs/entities.md#energy-counters),
 without assigning either component to a heating source. The implementation uses
-explicit paired reads, which have not yet been hardware-qualified by these
-individual-word observations. Differential calibration and lifetime/reset behavior
+explicit paired reads; the earlier individual-word observations do not establish
+their behavior. A later [post-OTA observation](hardware-validation.md#standard-da-energy-acquisition-after-ota)
+qualifies initial paired acquisition and API publication on this installation. Differential calibration and lifetime/reset behavior
 remain open; no new observation or experiment is implied by implementing entities.
 Raw counts are preserved for research.
 

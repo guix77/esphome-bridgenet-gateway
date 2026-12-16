@@ -6,7 +6,8 @@
   subcounters using coherent unsigned DA register pairs every five minutes.
   Expand fixed polling/cache capacities to 96/128, precreate configured register
   entries, expose cache saturation and stream Developer cache exports to completion.
-  Hardware qualification of paired reads and component assignments remains open.
+  Initial paired reads have a short hardware observation; differential calibration
+  and component assignments remain open.
 
 - Disable Device clock by default in Standard and add the enabled diagnostic
   Clock out of sync binary sensor. Reuse the synchronization drift tolerance,

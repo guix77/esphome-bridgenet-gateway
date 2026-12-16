@@ -961,6 +961,28 @@ pump operation or resolve the composite subregister semantics. No independent
 electrical measurement was consulted, and no new read or write was performed for
 this observation. Other mode labels and transitions remain unqualified.
 
+## Standard DA energy acquisition after OTA
+
+After owner-authorized encrypted OTA of revision `f68e983` (version 0.1.0), a
+126.6-second API observation on the same Aquanext recorded all three normal
+`2000` pair requests to `7c`: `40da41da`, `52da53da` and `54da55da`. The encrypted
+API reconnected and published Total energy **4233.300 kWh**, Energy counter 1
+**2539.800 kWh** and Energy counter 2 **1693.500 kWh** (rounded from API floats).
+The published values preserve the additive relation at this precision.
+
+Normal acquisition was active with research/read and write sessions closed;
+the observer requested only firmware statistics, not device reads or writes.
+Observed diagnostics showed no CRC errors, failed transactions, transport wedge,
+address conflict, cache saturation or dropped export events. Free heap was about
+274 kB and the largest free block 253,952 bytes. The local private observation
+summary is `.esphome/energy-ota-check.json`; no capture excerpt is published.
+
+This establishes initial paired acquisition and native API publication on this
+installation. It does not qualify every five-minute cycle, carry/reset behavior,
+physical energy calibration, the U7.1 display at this new reading, or assignment
+of the two subcounters. The earlier individual-word evidence and differential
+qualification criteria remain in [energy research](protocol.md#native-lifetime-energy-candidates).
+
 ## Additional research observations, 16 December 2026
 
 The owner-supplied snapshot extends the local temperature and counter notes with

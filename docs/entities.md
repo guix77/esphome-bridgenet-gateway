@@ -109,8 +109,9 @@ flash-based accumulation or write command is added.
 
 The observed scale, additive identity and qualification limits are in
 [energy research](../research/protocol.md#native-lifetime-energy-candidates).
-Grouped DA reads, differential scale, source assignment and reset behavior still
-need hardware qualification. No meter reset behavior is inferred from a decrease.
+[Initial grouped DA reads and API publication](../research/hardware-validation.md#standard-da-energy-acquisition-after-ota)
+have a short hardware observation. Differential scale, source assignment and reset
+behavior remain to qualify. No meter reset behavior is inferred from a decrease.
 
 ## Control exposure policy
 

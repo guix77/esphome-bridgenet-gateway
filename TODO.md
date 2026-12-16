@@ -40,8 +40,9 @@ Real writes and active experiments require explicit authorization.
 - Qualify the [native DA energy candidates](research/protocol.md#native-lifetime-energy-candidates)
   using all six words after an ordinary heat-pump-only cycle, HA source history
   and the independent meter over the same interval. Establish scale, accounting
-  boundaries, source assignment and lifetime/reset behavior. Qualify the implemented
-  paired DA reads on hardware.
+  boundaries, source assignment and lifetime/reset behavior; extend the
+  [initial paired-read observation](research/hardware-validation.md#standard-da-energy-acquisition-after-ota)
+  to changes across normal operation.
   Standard already publishes the U7.1 total and two neutral diagnostic subcounters;
   preserve raw counts.
 - Add P6/P12 read-only diagnostics, disabled by default, after confirming their
