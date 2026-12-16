@@ -166,6 +166,29 @@ Source: private `captures/raw/stage5-clock-write-01.jsonl`, SHA-256
 These excerpts are evidence, not instructions to transmit. See
 [hardware interpretation](../hardware-validation.md#clock-write-validation).
 
+## Clock confirmation
+
+[clock-confirmation.jsonl](clock-confirmation.jsonl) selects the pre-write device
+clock, admission/send/result events and matching device adoption for the advanced
+API offset and subsequent automatic restoration on 16 December 2026. All retained
+fields, event order within each phase, payload bytes, firmware `ms` values and
+host UTC timestamps are unchanged. `phase` is added to distinguish the captures.
+Boot/sequence identifiers, device/entity identifiers, unrelated traffic and other
+fields are omitted. These are firmware frame/event callbacks, not a complete wire
+capture. Both private RX replays independently contain exactly one CRC-valid own
+`31` → `fe` `2070` write, and neither source has an export gap. Host delivery times
+must not replace firmware `ms` values when calculating confirmation latency.
+
+Private sources:
+
+- Advanced API: `captures/raw/clock-confirmation-offset-20261216.jsonl`, SHA-256
+  `3d99cab8fd805e4340c42268b0e09ce3f962abea86cc7a6f3689bde190af9876`.
+- Automatic: `captures/raw/clock-confirmation-auto-20261216.jsonl`, SHA-256
+  `73cbb4e68ee635e85f48393dd1338b1947b2d53db5a20d95d76f294627ed7eb1`.
+
+These excerpts are evidence, not instructions to transmit. See
+[hardware interpretation](../hardware-validation.md#api-and-automatic-clock-confirmation-16-december-2026).
+
 ## Corrected passive clock publication
 
 [stage6-clock-publication.jsonl](stage6-clock-publication.jsonl) selects ten

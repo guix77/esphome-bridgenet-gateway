@@ -10,9 +10,8 @@ Real writes and new active experiments require explicit authorization.
   encoding and scale before exposing energy data. Capture navigation into that
   menu during the next grouped IHM intervention; reuse the
   [bounded read results](research/protocol.md#native-energy-total-research).
-- Check the new native controls and installer diagnostics in HA, including the
-  holiday date/time, stop action and optional clock synchronization. Keep Sync
-  clock OFF until checking its opt-in behavior and device read-back.
+- Complete HA checks of the native holiday date/time and stop action, and
+  installer diagnostics.
 - Confirm [Silent `0b21`](research/hardware-validation.md#silent-generic-register-trial)
   ON/OFF on the IHM during that intervention; generic write adoption and independent
   read-back are already qualified.
@@ -27,11 +26,10 @@ Real writes and new active experiments require explicit authorization.
 - Resolve full-profile startup lateness and characterize steady-state cadence;
   qualify groups beyond the validated two-register pair. See [hardware evidence](research/hardware-validation.md#active-acquisition-validation-stage-5).
 - Qualify firmware read-back confirmation of Boost ON and sustained activation
-  during heat demand; the [IHM activation evidence](research/hardware-validation.md#boost-write-trial)
-  already includes automatic return to OFF after manual activation.
+  during heat demand; reuse the [IHM and HA evidence](research/hardware-validation.md#boost-write-trial),
+  including automatic return to OFF after manual activation.
 - Validate typed controls only in specifically authorized experiments; resolve
-  automatic clock/holiday confirmation before claiming complete control coverage.
-  Reuse the [validated single clock correction](research/hardware-validation.md#clock-write-validation).
+  automatic holiday confirmation before claiming complete control coverage.
 - After ebusd functional parity and hardware validation of the Aquanext profile,
   localize the README into FR, IT, ES, PL, DE, PT, RO, HU, NL and CS. Reassess the
   target languages at that time; do not create translations before those gates.

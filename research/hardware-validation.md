@@ -495,6 +495,12 @@ not a demonstrated cutoff rule. Activation is validated at the IHM observation
 level under these conditions; sustained ON during heat demand and firmware
 read-back confirmation of ON remain unqualified.
 
+The owner also confirmed Boost ON/OFF operation in Home Assistant. This is
+owner-reported HA validation of the native control, in addition to the IHM
+observations above; no new Boost write was made during the clock-confirmation
+trial. It does not establish firmware read-back confirmation of ON or sustained
+activation during heat demand.
+
 ## Power write validation
 
 Power `0220` was initially read as ON (`1`). Exactly two writes tested OFF (`0`)
@@ -584,8 +590,8 @@ This establishes matching device-reported clock fields after the six-byte write,
 not long-term clock progression, timezone semantics or automatic-sync readiness.
 The owner subsequently confirmed that the heater IHM displayed the correct date
 and time. Together with the matching broadcasts, this validates this single clock
-correction. The firmware result remains `unconfirmed`; no confirmation behavior
-was changed.
+correction. That trial's firmware result was `unconfirmed`; no confirmation behavior
+was changed during that trial.
 
 Both sessions were explicitly closed before restoring the standard locked
 firmware, including the requested `BridgeNet gateway` friendly name. The technical
@@ -595,6 +601,51 @@ after reboot. Private full-resolution source:
 `captures/raw/stage5-clock-write-01.jsonl`, SHA-256
 `58cc6fc791ef8fb585efe67dc524f93d77b16b0a6fd91e3eb0bb037b62836c0b`.
 See [minimal wire provenance](captures/README.md#clock-write).
+
+### API and automatic clock confirmation (16 December 2026)
+
+On the Aquanext, firmware `8e52e1a` (version 0.1.0) was tested with normal
+acquisition running. The owner authorized a ten-minute clock offset through the
+advanced API, followed by automatic restoration after enabling `Sync clock` in
+Home Assistant. No firmware change, rebuild or OTA was needed for these trials.
+
+| Path | Device-local time before → requested/adopted | Firmware result | `sent` → `confirmed` |
+| --- | --- | --- | --- |
+| Advanced `research_write_clock`, Sync clock OFF | 09:00 → 09:10 | `confirmed` | 119 ms |
+| Automatic `sync_clock()`, owner enabled Sync clock in HA | 09:12 → 09:02 | `confirmed` | 119 ms |
+
+Both trials were on 16 December 2026, Wednesday, with Home Assistant's dynamic
+Europe/Paris winter rules. Each private capture replays exactly one own CRC-valid
+`31` → `fe` `2070` write: payload `0a09100c031a` for the offset and
+`0209100c031a` for restoration. Each was followed by an independent CRC-valid
+`77` → `fe` broadcast with the same six calendar bytes and an extra `0c` byte.
+The firmware emitted `accepted`, `sent`, then `confirmed`; the native automatic
+path uses `control_result` for admission and `write_result` for completion.
+The delays above come from firmware millisecond counters, not host log-delivery
+times or physical electrical measurements.
+
+The current `AquanextProfile::confirms()` requires source `77`, destination `fe`,
+the matching command and an exact match of the six requested calendar bytes;
+it accepts the device's extra trailing byte. The successful send alone did not
+confirm either operation. The earlier unconfirmed trial above is not reproduced
+with this firmware, so no confirmation criterion or timeout was changed.
+
+For the advanced write, the API observer first verified Sync clock OFF and a
+fresh passive clock. Research and write sessions were bounded to 120 and 90
+seconds, respectively, and explicitly closed after the result; normal acquisition
+was resumed. The owner confirmed the +10-minute state on the heater IHM, then
+enabled Sync clock in HA. The automatic observer opened neither authorization
+window and sent no equipment command. At the next scheduled check, the existing
+synchronization policy restored the clock. The published Device clock returned
+to `2026-12-16T08:02:00Z`, and the owner confirmed the restored time on the IHM.
+Sync clock was left ON as selected by the owner.
+
+Final diagnostics showed normal acquisition active, both research/write windows
+closed, no wedged transport, zero failed transactions, CRC errors or dropped
+events. Both captures have no export gap. This qualifies confirmation of these
+two `2070` paths under the observed conditions; it does not qualify `2071`, DST
+transition hardware behavior or every clock error path. Minimal evidence and
+private source hashes are in [capture provenance](captures/README.md#clock-confirmation).
 
 ### Clock publication diagnosis
 

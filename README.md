@@ -11,12 +11,14 @@ The shipped packages add the Aquanext profile without changing the pinned transp
 The stage 5 cache, individual acquisition and a two-register grouped read have
 short hardware validation. Startup cadence and broader groups remain qualified
 in the research record. Normal/reduced setpoint, antibacterial enablement/temperature,
-power, Preheat, schedule-mode and Green/Comfort/Fast writes have bounded hardware validation; one clock write was verified by matching device broadcasts and owner display
-confirmation. Holiday activation/stop was verified on the IHM; return dates from gateway and
+power, Preheat, schedule-mode and Green/Comfort/Fast writes have bounded hardware validation.
+[Advanced API and automatic clock writes](research/hardware-validation.md#api-and-automatic-clock-confirmation-16-december-2026)
+returned firmware `confirmed`, with matching broadcasts and owner IHM verification.
+Holiday activation/stop was verified on the IHM; return dates from gateway and
 IHM programming have bus/API evidence and owner confirmation in HA.
-Boost activation has IHM evidence of transient ON followed by automatic OFF,
-including after manual activation. Firmware confirmation of Boost ON and
-clock/holiday commands remains unqualified. Write authorization windows start
+Boost ON/OFF has owner HA validation and IHM evidence of transient ON followed by
+automatic OFF, including after manual activation. Firmware confirmation of Boost
+ON and holiday commands remains unqualified. Write authorization windows start
 closed; real writes still require explicit owner approval.
 Native Aquanext controls and read-only installer diagnostics are exposed on a
 sub-device via the gateway, including Silent, tank volume, holiday date/time and

@@ -83,12 +83,12 @@ Normal/reduced setpoint unchanged/decrease/restore writes and schedule-mode
 `Schedule` → `Always on` → `Schedule` have bounded hardware validation.
 Heating-mode `Green` → `Comfort` → `Green` and `Green` → `Fast` → `Green` have
 [validation with continuous acquisition](../research/hardware-validation.md#heating-mode-write-validation). Clock
-correction has one validated trial. Antibacterial temperature `7d26` has
+confirmation has [advanced API and automatic-sync validation](../research/hardware-validation.md#api-and-automatic-clock-confirmation-16-december-2026). Antibacterial temperature `7d26` has
 [read/write and IHM validation](../research/hardware-validation.md#antibacterial-temperature-write-validation)
 (installer P3 — T ANTB), including read-back of manual restoration;
 Power `0220` has [OFF/ON validation](../research/hardware-validation.md#power-write-validation)
 with restoration of the initial ON state. Boost `1a21` has a
-[IHM activation validation](../research/hardware-validation.md#boost-write-trial):
+[IHM and owner HA validation](../research/hardware-validation.md#boost-write-trial):
 OFF is firmware-confirmed; transient ON followed by automatic OFF is also reported
 for manual IHM activation. Firmware confirmation of ON remains unqualified. Preheat `0c88` has
 [OFF/ON/OFF validation](../research/hardware-validation.md#preheat-write-validation).
@@ -120,8 +120,10 @@ settings schedule a verification read; fresh matching observations can confirm
 the reported value. Write outcomes such as `unconfirmed`, expired authorization,
 transport failure or an API disconnect must not trigger an automatic resend.
 The CLI waits up to `--timeout` (75 seconds by default) and reports anything
-except confirmed as unsuccessful/uncertain. Clock and holiday operations currently
-lack reliable confirmation and therefore remain unconfirmed after sending.
+except confirmed as unsuccessful/uncertain. Clock writes are confirmed by a
+matching post-send device broadcast, including the
+[advanced API and automatic paths](../research/hardware-validation.md#api-and-automatic-clock-confirmation-16-december-2026).
+Holiday confirmation remains unqualified.
 
 The command IDs, destinations and value constraints are owned by the original
 [reference](../reference/README.md) and the typed profile, not by CLI arguments.

@@ -93,12 +93,14 @@ entities or rebooting the gateway.
 its explicitly selected state is restored after reboot. Every minute, when ON,
 it compares valid HA time with a passive device clock observed within two minutes,
 accounting for observation age. An absolute drift of at least 120 seconds permits
-one correction using Europe/Paris local time, including DST. Attempts are spaced
+one correction using the
+[configured local timezone](configuration.md#timezone-and-calendar-conversions),
+including DST. Attempts are spaced
 by at least five minutes and use the same bounded command slot; a matching
 post-send `77` → `fe` `2070` observation confirms the write. Holidays use the same
 confirmation mechanism for `2071`. A missing confirmation remains `unconfirmed`;
-transport success alone is not device adoption. Automatic synchronization remains
-OFF for the first HA verification.
+transport success alone is not device adoption. See the
+[clock confirmation validation](../research/hardware-validation.md#api-and-automatic-clock-confirmation-16-december-2026).
 
 ## Enumerated state labels
 
