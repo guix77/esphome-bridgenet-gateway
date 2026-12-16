@@ -88,8 +88,8 @@ numbered IHM entry against bus traffic; P3 has the linked IHM/bus trial.
 | P22 T HIGH | Displayed as P23 on this IHM; value not recorded | Candidate `6313`, reference `tank_high_temp` |
 | P23 T DOME | Not recorded | Candidate `6713`, reference `tank_dome_temp` |
 | P24 T AIR | Not recorded | Candidate `6513`, reference `outdoor_temp` |
-| P25 T EVAP | Not recorded | Candidate `6613`, reference `refrigerant_evaporator_temp` |
-| P26 T SUCT | Not recorded | Candidate `6c13`, reference `refrigerant_suction_temp` |
+| P25 T EVAP | Not recorded | Reference `6613`, `refrigerant_evaporator_temp`; [later heating correlation](#p25p26-owner-ihm-and-ha-correlation-16-december-2026) |
+| P26 T SUCT | Not recorded | Reference `6c13`, `refrigerant_suction_temp`; [later heating correlation](#p25p26-owner-ihm-and-ha-correlation-16-december-2026) |
 | P27 T COND | Not recorded | Candidate `7cfa`, reference `refrigerant_condenser_temp` |
 | P28 T DISC | Not recorded | Candidate `7bfa`, reference `refrigerant_hot_gas_temp` |
 | P29 T SH | 5 °C | Later `68a0` candidate is a separate 3.4 °C observation; [semantics pending](protocol.md#installer-parameters-and-temperature-candidates) |
@@ -131,6 +131,24 @@ see the [Error code display requirement](../docs/entities.md#business-entities-a
 
 Exposure decisions are maintained in the [control exposure policy](../docs/entities.md#control-exposure-policy).
 Experimental write results remain in their existing validation sections.
+
+## P25/P26 owner IHM and HA correlation (16 December 2026)
+
+At **16:31 on 16 December 2026**, during a heat-pump heating run reported to have
+started at **15:45**, the owner supplied simultaneous heater IHM and HA readings:
+
+| Installer entry | Existing register | IHM | HA |
+|---|---|---:|---:|
+| P25 T EVAP | `6613` | 4 °C | 4 °C |
+| P26 T SUCT | `6c13` | 12 °C | 12 °C |
+| P29 T SH | `68a0` remains a candidate | 8 °C | Not supplied |
+
+This owner-reported comparison confirms the existing P25/`6613` and P26/`6c13`
+assignments under the observed heating conditions. P29 is consistent with the
+12 − 4 = 8 °C difference, but no simultaneous `68a0` bus reading was supplied;
+its register mapping is not confirmed. This is IHM/HA evidence supplied by the
+owner, not a new observer read, capture or physical sensor measurement. Earlier
+idle readings and the P29 inventory remain separate observations.
 
 ## Passive electrical/software checks (stage 2)
 

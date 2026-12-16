@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add P6 I-M TMIN and P12 PV TSET as read-only, disabled installer diagnostics
+  using startup/hourly acquisition and the existing temperature publication path.
+  Record owner IHM/HA P25/P26 heating correlation; P29 register mapping remains open.
+
 - Add Standard Aquanext U7.1 total energy and two neutral, disabled diagnostic
   subcounters using coherent unsigned DA register pairs every five minutes.
   Expand fixed polling/cache capacities to 96/128, precreate configured register

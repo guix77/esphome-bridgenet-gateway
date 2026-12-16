@@ -61,6 +61,11 @@ def standard(data):
     device, = data['esphome']['devices']
     assert device['id'] == 'aquanext_device' and device['relation'] == 'via'
     assert data['esphome']['friendly_name'] == 'BridgeNet gateway'
+    for key in ('installer_p6_im_tmin', 'installer_p12_pv_tset'):
+        parameter = data['bridgenet_aquanext']['entities'][key]
+        assert parameter['disabled_by_default'] and parameter['entity_category'] == 'diagnostic'
+        assert parameter['unit_of_measurement'] == '°C' and parameter['accuracy_decimals'] == 1
+        assert parameter['device_class'] == 'temperature' and parameter.get('state_class', '') == ''
     energy = data['bridgenet_aquanext']['entities']
     assert energy['total_energy']['state_class'] == 'total'
     for key in ('energy_counter_1', 'energy_counter_2'):
@@ -107,7 +112,7 @@ def main():
                                     'developer': 'packages/aquanext/developer.yaml'}, credentials=False)
     developer(local_dev)
     assert local_dev['bridgenet']['polls'] == local['bridgenet']['polls']
-    assert len(local['bridgenet']['polls']) == 27
+    assert len(local['bridgenet']['polls']) == 29
     generic = resolve('generic', {'gateway': 'packages/base.yaml', 'developer': 'packages/developer.yaml'})
     developer(generic, model=False)
     assert 'bridgenet_aquanext' not in generic and not generic['bridgenet']['polls']

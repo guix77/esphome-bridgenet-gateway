@@ -18,7 +18,7 @@ def test_entity_contract():
     entities = {k.value: v for k,v in component['entities'].value}
     business = [name for name,node in entities.items()
                 if any(k.value=='device_id' and v.value=='aquanext_device' for k,v in node.value)]
-    assert len(business) == 26
+    assert len(business) == 28
     assert {k.value:v.value for k,v in entities['clock'].value}['disabled_by_default'] == 'true'
     diagnostic = {k.value:v.value for k,v in entities['clock_out_of_sync'].value}
     assert diagnostic == {'name':'Clock out of sync', 'device_id':'aquanext_device',
@@ -83,3 +83,22 @@ def test_homeassistant_timezone_is_dynamic_by_default():
     fields = {k.value: v for k, v in root.value}
     clocks = [{k.value: v.value for k, v in clock.value} for clock in fields['time'].value]
     assert clocks == [{'platform': 'homeassistant', 'id': 'ha_time'}]
+
+
+def test_p6_p12_read_only_installer_contract():
+    root = yaml.compose(Path('packages/aquanext/base.yaml').read_text())
+    fields = {k.value: v for k,v in root.value}
+    component = {k.value: v for k,v in fields['bridgenet_aquanext'].value}
+    entities = {k.value: v for k,v in component['entities'].value}
+    core = {k.value: v for k,v in fields['bridgenet'].value}
+    polls = [{k.value:v.value for k,v in node.value} for node in core['polls'].value]
+    for key, label, register in (('installer_p6_im_tmin', 'P6 I-M TMIN', 0x738e),
+                                 ('installer_p12_pv_tset', 'P12 PV TSET', 0x6e8b)):
+        entry = {k.value:v.value for k,v in entities[key].value}
+        assert entry == {'name':label, 'device_id':'aquanext_device',
+                         'entity_category':'diagnostic', 'disabled_by_default':'true'}
+        poll = next(p for p in polls if 'register' in p and int(p['register'],0)==register)
+        assert int(poll['destination'],0)==0x7c and int(poll['command'],0)==0x2000
+        assert poll['interval']==poll['max_age']=='3600s'
+        for domain in ('number', 'switch', 'select'):
+            assert all(key not in yaml.serialize(node) for node in fields[domain].value)

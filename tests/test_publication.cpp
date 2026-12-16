@@ -39,7 +39,28 @@ void energy_publication() {
  test_now+=3600000;view.publish();assert(total.has_state() && total.publishes==4);
  assert(hub.sends==0);
 }
+void installer_p6_p12_publication() {
+ test_now=100;ebus::EBUSHub hub;View view;view.set_hub(&hub);view.setup();
+ sensor::Sensor p6,p12;view.device.set_installer(2,&p6);view.device.set_installer(3,&p12);
+ view.publish();assert(!p6.has_state() && !p12.has_state());
+ assert(bridgenet::allowed_read(0x7c,0x2000,0x738e) && bridgenet::allowed_read(0x7c,0x2000,0x6e8b));
+ assert(!bridgenet::encode_setting(0x738e,500).valid && !bridgenet::encode_setting(0x6e8b,620).valid);
+ auto observe=[&](uint16_t reg,uint16_t raw,bool available=true) {
+   uint8_t query[]={uint8_t(reg>>8),uint8_t(reg)};
+   uint8_t body[]={uint8_t(available),uint8_t(raw),uint8_t(raw>>8)};
+   auto decoded=bridgenet::decode(0x2000,query,2,body,available?3:1,true);
+   view.cache().observe(0x7c,0x7c,0x2000,decoded,body,test_now,1);view.publish();
+ };
+ observe(0x738e,500);observe(0x6e8b,620);
+ assert(p6.state==50 && p12.state==62 && p6.publishes==1 && p12.publishes==1);
+ observe(0x738e,500);observe(0x6e8b,620);assert(p6.publishes==1 && p12.publishes==1);
+ observe(0x738e,505);assert(p6.state==50.5f && p6.publishes==2);
+ observe(0x738e,0x8000);observe(0x6e8b,0,false);
+ test_now+=7200000;view.publish();assert(p6.state==50.5f && p12.state==62);
+ assert(p6.publishes==2 && p12.publishes==1 && hub.sends==0);
+}
 int main() {
+ installer_p6_p12_publication();
  energy_publication();
 #ifdef BRIDGENET_REAL_TIMEZONE
  // Match embedded setup: libc stays in UTC, ESPHome owns the Paris timezone.

@@ -57,11 +57,11 @@ void AquanextProfile::publish() {
       entity->publish_state(float(double(raw)/360.0));
     }
   }
-  const uint16_t installer_ids[]={0x7d26,0x4c2d};
-  for(unsigned i=0;i<2;i++) {
+  const uint16_t installer_ids[]={0x7d26,0x4c2d,0x738e,0x6e8b};
+  for(unsigned i=0;i<4;i++) {
     const float raw=value(installer_ids[i]);
     if(installer_[i] && !std::isnan(raw)) {
-      const float v=i==0?raw/10.0f:raw;
+      const float v=i==1?raw:raw/10.0f;
       if(!installer_[i]->has_state() || installer_[i]->state!=v)installer_[i]->publish_state(v);
     }
   }

@@ -58,7 +58,7 @@ remains available for another explicit Program holidays action.
 |---|---|---|
 | Dome, upper/lower tank, outdoor and refrigerant temperatures | Existing `2000` cache entries | °C, temperature, measurement, one decimal; latest usable value every 60 s |
 | Current target temperature | Passive `2010/6147` | Same numeric metadata and 60 s publication; no polling introduced |
-| Installer P4/P5/P7/P8/P9 and P3 T ANTB | Qualified cache entries | °C, temperature, one decimal, no measurement statistics; diagnostic, disabled by default |
+| Installer P4/P5/P6/P7/P8/P9/P12 and P3 T ANTB | Profile cache entries | °C, temperature, one decimal, no measurement statistics; diagnostic, disabled by default |
 | Installer P10 TANKVOL | `4c2d` | Litres, read-only diagnostic, disabled by default |
 | Current heating mode | Coherent `2010` composite `d69a`/`c29a` | Text on change; preserve the reference layout, no independent subregister interpretation |
 | Error code | Passive `2004` | Raw decimal code; diagnostic |
@@ -66,7 +66,7 @@ remains available for another explicit Program holidays action.
 | Clock out of sync | Passive `2070` compared with HA time | Diagnostic binary sensor, `problem`, enabled by default; ON at an absolute drift of at least two minutes |
 | Actual holiday end / Holidays active | Passive `2071`, with temporary post-send optimism | Read-only timestamp and binary state on change; end is cleared while inactive |
 
-Outdoor temperature is diagnostic. The four refrigerant and five installer
+Outdoor temperature is diagnostic. The four refrigerant and installer-temperature
 entities retain their original disabled-by-default status. These remain Aquanext
 entities: category `diagnostic` does not turn equipment data into gateway data.
 Error code retains the first byte of passive `77` → `fe` `2004` messages as raw
@@ -78,6 +78,19 @@ payloads remain available independently. Do not provoke faults for qualification
 
 All names are English, with stable semantic keys. Native ESPHome identity is not
 the old MQTT unique ID: automatic history/entity-ID migration is not assumed.
+
+P6 I-M TMIN (`738e`) and P12 PV TSET (`6e8b`) reuse the installer publisher:
+read-only °C values with one decimal, no measurement state class, diagnostic and
+disabled by default. They are read at acquisition startup and then hourly, with
+passive preference, through the same scheduler/cache as the other installer
+parameters. Only valid changes publish; missing or invalid values retain the last
+valid state, with unknown state before the first valid reading. Successful reads
+do not add installer-write support.
+
+The existing P25/P26 mapping has
+[owner IHM/HA correlation during heat-pump operation](../research/hardware-validation.md#p25p26-owner-ihm-and-ha-correlation-16-december-2026).
+P29's displayed superheat is consistent with their difference in that observation;
+its candidate register remains unconfirmed.
 
 ## Energy counters
 
@@ -116,7 +129,7 @@ behavior remain to qualify. No meter reset behavior is inferred from a decrease.
 ## Control exposure policy
 
 Installer-only parameters are read-only diagnostics, disabled by default in the
-standard Aquanext package: P3, P4, P5, P7, P8, P9 and P10. Antibacterial
+standard Aquanext package: P3, P4, P5, P6, P7, P8, P9, P10 and P12. Antibacterial
 enablement is a writable configuration switch by owner decision; its temperature
 (P3) remains read-only. The experimental bounded write API retains the qualified
 P3 writing capability. Functions

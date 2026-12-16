@@ -374,11 +374,16 @@ The original local note records one `2000` read per register for `63a0`,
 | `d140` | `01 37` = 55 | Unknown byte; potential configuration-change counter |
 
 Existing P4/P5/P7–P10, P16 and P21–P28 register correspondences remain in the [owner IHM
-inventory](hardware-validation.md#owner-ihm-inventory). P25/P26 order is disputed in
-external sources; retain the supplied reference order until correlated during compressor
-operation. P29's recorded IHM value of 5 °C and the later 3.4 °C candidate are separate
+inventory](hardware-validation.md#owner-ihm-inventory). P25/P26 ordering was disputed
+in external sources. The [owner's 16 December heating observation](hardware-validation.md#p25p26-owner-ihm-and-ha-correlation-16-december-2026)
+correlates P25/`6613` and P26/`6c13` between IHM and HA, supporting the existing
+reference order. P29's displayed value matched their difference, but no
+simultaneous `68a0` reading was supplied, so its mapping remains unconfirmed.
+P29's recorded IHM value of 5 °C and the later 3.4 °C candidate are separate
 observations, not a simultaneous match. P3 antibacterial setpoint has [independent
 write/IHM evidence](hardware-validation.md#antibacterial-temperature-write-validation).
+P6/P12 are implemented as Standard read-only installer diagnostics; the snapshot
+matches above remain their interpretation evidence, not differential validation.
 Do not introduce writable installer entities solely from successful reads.
 
 ### Additional temperature candidates (idle snapshot)
@@ -540,7 +545,8 @@ draws.
 
 The snapshot's proposed grouped checks remain future owner-maintained work:
 use an ordinary heating cycle for energy/AF/D8 deltas and, when convenient,
-P25/P26/P29 correlation during compressor operation. For P32, an explicitly
+remaining P29 register correlation during compressor operation; the existing
+P25/P26 mapping now has the linked owner IHM/HA observation. For P32, an explicitly
 authorized IHM change from 30 to 29 days (if supported), rereading `49ac`, `4aac`,
 `42ae`, `49ae` and `d140`, then restoring 30 would distinguish candidate roles;
 allow for delayed changes. P6/P12 checks can share a convenient IHM visit.

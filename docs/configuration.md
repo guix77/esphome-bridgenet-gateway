@@ -202,7 +202,7 @@ fresh in the same observation. Initial grouped DA reads have a
 
 The shipped YAML defines temperature reads every 60 seconds (tank/dome and
 refrigerant circuit), user parameters every five minutes when no sufficiently
-fresh passive observation exists, and installer parameters on acquisition startup
+fresh passive observation exists, and installer parameters (including P6/P12) on acquisition startup
 then hourly. Heating state and current target temperature remain passive-only.
 "Startup" means acquisition after boot, or the first bounded session in a
 bounded-only configuration. Pause/resume retains existing poll deadlines and does

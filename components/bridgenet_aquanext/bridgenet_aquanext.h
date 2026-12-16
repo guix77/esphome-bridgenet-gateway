@@ -79,7 +79,7 @@ class AquanextProfile : public Component, public DeviceProfile {
   uint32_t clock_published_observation_{};
   binary_sensor::BinarySensor *holidays_{};
   binary_sensor::BinarySensor *clock_out_of_sync_{};
-  sensor::Sensor *installer_[2]{};
+  sensor::Sensor *installer_[4]{};
   sensor::Sensor *energy_[3]{};
   uint32_t energy_raw_[3]{};
   bool energy_seen_[3]{};

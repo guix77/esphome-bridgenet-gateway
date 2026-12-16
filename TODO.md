@@ -45,10 +45,9 @@ Real writes and active experiments require explicit authorization.
   to changes across normal operation.
   Standard already publishes the U7.1 total and two neutral diagnostic subcounters;
   preserve raw counts.
-- Add P6/P12 read-only diagnostics, disabled by default, after confirming their
-  [semantic matches](research/protocol.md#installer-parameters-and-temperature-candidates).
-  Resolve P25/P26 order and P29 during convenient active-compressor observation;
-  distinguish the four P32 candidates and `d140` using the
+- Confirm P29's candidate `68a0` with a simultaneous bus/IHM observation; reuse the
+  [P25/P26 heating correlation](research/hardware-validation.md#p25p26-owner-ihm-and-ha-correlation-16-december-2026).
+  Distinguish the four P32 candidates and `d140` using the
   [grouped qualification criteria](research/protocol.md#qualification-boundaries).
 - Add the [main-board version diagnostic](research/protocol.md#firmware-identification)
   once extraction is qualified; keep HMI identification dependent on observed topology.

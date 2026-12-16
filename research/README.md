@@ -24,7 +24,7 @@ A protocol observation or external-device report is not an implemented feature.
 | [Native electrical energy](protocol.md#native-lifetime-energy-candidates) | Exact additive counter identity observed; strong U7.1 numerical match. Standard publishes U7.1 and two neutral diagnostic subcounters using the strongly supported scale. [Initial paired reads and API publication](hardware-validation.md#standard-da-energy-acquisition-after-ota) are observed. Differential calibration, source assignment and reset behavior remain open. |
 | [Weekly schedule](protocol.md#weekly-schedule) | Passive half-hour encoding matches the configured window. Day names, missing blocks and mode metadata remain unresolved. No native schedule readout/editor yet; existing schedule-mode control is separate. |
 | [Stored error history](protocol.md#error-history-p30) | Three raw identifiers correlate with IHM codes; date correlation in one record. History UI, time fields and model-specific labels remain future work; active `2004` errors are separate. |
-| [Board identity](protocol.md#firmware-identification), [P6/P12 and temperature candidates](protocol.md#installer-parameters-and-temperature-candidates) | Numerical/version matches and raw reads recorded. New diagnostic entities and physical sensor semantics remain unqualified. |
+| [Board identity](protocol.md#firmware-identification), [P6/P12 and temperature candidates](protocol.md#installer-parameters-and-temperature-candidates) | Numerical/version matches and raw reads recorded; P6/P12 are implemented as read-only diagnostics. Differential validation and remaining candidate sensor semantics are still open. |
 | [AF/D8 registers](protocol.md#other-cumulativevariable-registers) | Raw values observed; meanings, units, monotonicity and pairing remain candidates. Optional Developer entities are proposed, not shipped. |
 | [Cross-device negative results](protocol.md#negative-results-and-deferred-cross-device-leads) | Explicit unavailable responses and missing replies retained with test conditions; no blanket claim of support or absence. |
 | [Remaining hot water](protocol.md#remaining-hot-water-availability) | No native shower-count, remaining-time or stored-heat mapping established on this firmware. External API/app/firmware leads are archived pending concrete evidence. |
@@ -57,8 +57,9 @@ Reconciliation preserves the earlier D9 energy failures alongside the later DA
 match; it does not turn the candidate 10 kJ scale into a calibrated energy sensor.
 The `63a0` dome match is a single-sample correlation, while sensor position and
 cloud equivalence remain unknown. P29's 5 °C inventory value and the later 3.4 °C
-reading are not simultaneous. The P22/P23 numbering and P25/P26 assignment
-questions remain open. The extra history response is not a displayed tenth slot,
+reading are not simultaneous. The P22/P23 numbering remains open; a later
+[owner heating observation](hardware-validation.md#p25p26-owner-ihm-and-ha-correlation-16-december-2026)
+supports the existing P25/P26 assignments without confirming P29’s register. The extra history response is not a displayed tenth slot,
 and its identifier is distinct from active-error encoding. Earlier clock claims
 are qualified by the later successful API/automatic-sync confirmation trials.
 Holiday optimism is already implemented; its remaining hardware checks and the
