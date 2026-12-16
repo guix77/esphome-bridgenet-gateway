@@ -9,6 +9,7 @@ services:
       PIP_CONSTRAINT: /config/dependencies/idf-python.txt
     volumes:
       - ./bridgenet-gateway.yaml:/config/bridgenet-gateway.yaml:ro
+      - ./bridgenet-gateway.local.yaml:/config/bridgenet-gateway.local.yaml:ro
       - ./secrets.yaml:/config/secrets.yaml:ro
       - ./packages:/config/packages:ro
       - ./firmware:/config/firmware:ro

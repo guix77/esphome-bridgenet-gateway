@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the native ESPHome Restart button to the gateway device in the shared base.
+
 - Add Main board firmware version as a diagnostic text sensor, hidden in Standard
   and enabled in Developer. Use a bounded startup-read list sharing the existing
   scheduler; read the exact Aquanext identity request once per boot and retain the

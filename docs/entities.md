@@ -9,6 +9,10 @@ Business declarations and metadata are in `packages/aquanext/base.yaml` under
 `packages/base.yaml`. bridgenet-gateway.yaml composes these packages.
 The original semantic contract remains in [reference](../reference/README.md).
 
+The native ESPHome **Restart** button belongs to the gateway (no `device_id`).
+It restarts the ESP32 gateway, not the Aquanext equipment, and is shared by
+Standard and Developer through the common base package.
+
 Enablement defaults in this catalogue describe **Standard**. The matching
 [Developer package](developer.md#entity-enablement-defaults) enables by default
 all entities that Standard disables, without changing their definitions or

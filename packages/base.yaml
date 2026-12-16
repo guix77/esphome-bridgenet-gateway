@@ -1,4 +1,8 @@
 # Shared reference-board gateway; device policy belongs to the selected profile.
+button:
+  - platform: restart
+    name: "Restart"
+
 substitutions:
   device_name: bridgenet-gateway
   component_source: github://guix77/esphome-bridgenet-gateway@v0.1.0

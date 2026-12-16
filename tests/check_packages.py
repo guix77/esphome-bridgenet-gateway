@@ -56,6 +56,8 @@ def actions(data):
 
 
 def standard(data):
+    restart, = [button for button in data['button'] if button['platform'] == 'restart']
+    assert restart['name'] == 'Restart' and not restart.get('device_id')
     assert not actions(data), 'Standard must expose no research API'
     assert not any('debug' in uart for uart in data['uart'])
     assert data['bridgenet']['continuous_acquisition']
