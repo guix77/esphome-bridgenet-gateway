@@ -8,7 +8,9 @@ Real writes and active experiments require explicit authorization.
 ## Aquanext validation and behavior
 
 - Complete HA checks of installer diagnostics and Clock out of sync, including
-  ownership, enablement defaults and retained/initially unknown states.
+  ownership, enablement defaults and retained/initially unknown states. Reuse the
+  [P6/P12 startup/API observation](research/hardware-validation.md#p6p12-standard-acquisition-after-ota)
+  rather than repeating that acquisition check.
 - Confirm [Silent `0b21`](research/hardware-validation.md#silent-generic-register-trial)
   ON/OFF on the IHM during that intervention.
 - Qualify still-unobserved error paths and other untested state transitions on

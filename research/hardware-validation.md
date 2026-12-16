@@ -150,6 +150,28 @@ its register mapping is not confirmed. This is IHM/HA evidence supplied by the
 owner, not a new observer read, capture or physical sensor measurement. Earlier
 idle readings and the P29 inventory remain separate observations.
 
+## P6/P12 Standard acquisition after OTA
+
+After owner-authorized encrypted OTA of revision `996dd89` (version 0.1.0), a
+134.2-second encrypted API observation recorded the normal startup `2000` requests
+`738e` and `6e8b`. P6 I-M TMIN published **50.0 °C** and P12 PV TSET **62.0 °C**.
+Both were exposed as diagnostic sensors, disabled by default, with °C units and
+one decimal place. These are native API metadata/state observations, not a new
+HA frontend or IHM verification.
+
+Normal acquisition was active; read/research and write sessions remained closed.
+The observer requested only firmware statistics and sent no device read or write.
+Observed CRC/failed-transaction counters were zero, with no transport wedge,
+address conflict, cache saturation or dropped export events. Free heap was
+274,264 bytes at its observed sample. The private local summary is
+`.esphome/p6-p12-ota-check.json`; no capture excerpt is published.
+
+This qualifies initial read-only acquisition and API publication on this
+installation. It does not establish an hourly repetition, differential parameter
+semantics or new physical/IHM validation. The earlier
+[parameter snapshots](protocol.md#installer-parameters-and-temperature-candidates)
+remain distinct evidence.
+
 ## Passive electrical/software checks (stage 2)
 
 Before bus reconnection, the UART driver reported 2400 baud, 8 bits (enum 3), no
