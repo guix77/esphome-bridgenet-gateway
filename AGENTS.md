@@ -8,6 +8,15 @@
   checks for changed behavior; do not repeat expensive validations without a reason.
   Documentation-only changes normally need link, consistency and privacy checks,
   not firmware tests, compilation or deployment.
+- Use existing tools first. Add temporary scripts only when a necessary capability
+  is missing.
+- For a successful bounded hardware trial, record a concise result in the existing
+  hardware record and update the TODO. Do not automatically create a detailed
+  report or publish capture excerpts.
+- Publish capture excerpts only when needed to reproduce a defect or preserve
+  necessary protocol evidence; then follow the provenance requirements.
+- Expand investigation only when an unexpected result requires it. Stop validation
+  once the requested behavior is established.
 - Separate automated results, observed facts, community reports and hypotheses.
   A successful build or replay does not establish hardware compatibility.
 - Use short, purpose-specific hardware checks. No arbitrary endurance prerequisite.
@@ -15,8 +24,11 @@
 - Keep version 0.1.0. Stage 5 code is implemented; remaining write families and
   acquisition cadence still need qualification. Real writes require explicit user
   authorization. Current coverage and evidence are linked from README.md.
-- For write trials, ask the owner to verify each tested state on the heater IHM
-  when the setting is accessible outside the installer menu.
+- For write trials with established register semantics, independent device bus
+  read-back is sufficient to validate adoption; a transport ACK or local echo is
+  not. Ask for heater IHM verification only when semantics remain uncertain, bus
+  evidence is insufficient or contradictory, or the requested objective concerns
+  the displayed state. Write authorization remains required.
 - For issue fixes, include `Fixes #<number>` in the corrective commit message;
   use `Refs #<number>` for partial work.
 
