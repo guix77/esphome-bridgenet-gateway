@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Share device packages across local and public configurations; rename the local
+  entry point to bridgenet-gateway.yaml and group Aquanext packages by device.
+  Keep research actions and UART capture in explicit Developer packages, and
+  stage Standard-only Web provisioning/adoption packages for future qualification.
+
 - Give holiday writes an independent 360-second confirmation window and accept
   both established stop broadcasts, without blocking other commands or retrying
   writes automatically. Make Holiday end a locally published preparation input,

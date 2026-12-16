@@ -10,12 +10,12 @@ Compose file under reference/. No ESPHome Dashboard or add-on is needed.
 Copy `secrets.yaml.example` to ignored `secrets.yaml` and provide `wifi_ssid`,
 `wifi_password` and `api_encryption_key`. Preserve existing credentials on an
 installed device. API and OTA use the same key; no extra OTA password is needed.
-See [configuration](configuration.md) before editing gateway.yaml.
+See [configuration](configuration.md) before editing bridgenet-gateway.yaml.
 
 ## First installation
 
 For off-bus commissioning, build with `continuous_acquisition: false`,
-`allow_active_reads: false` and `allow_writes: false`. The shipped gateway.yaml
+`allow_active_reads: false` and `allow_writes: false`. The shipped bridgenet-gateway.yaml
 explicitly enables normal operation for the already validated installation;
 its automatic reads are not the off-bus commissioning configuration. Enable the
 normal profile by an authorized OTA only after the passive checks below.
@@ -39,7 +39,7 @@ A successful write is not a successful boot. If the ROM stays in download mode,
 disconnect/reconnect USB without holding the button. Verify boot, encrypted API,
 passive mode and TX idle behavior off bus before connecting eBUS. Software pad
 observations do not establish analog voltage or boot-transient behavior.
-After connection, use a short passive capture to check reception and counters.
+After connection, check reception counters; a short passive capture requires Developer.
 
 ## Ordinary updates
 
@@ -56,8 +56,9 @@ if DHCP changes. API uses TCP 6053 and OTA TCP 3232. Do not depend on mDNS throu
 the container VM or change the global Docker context. USB is for recovery after
 initial installation. Never use `esphome run` or combine compile and upload.
 Verify encrypted API identity and acquisition diagnostics after updating: normal
-reads should run when configured, with research and write windows closed. Routine
-session opening/closure and pause/resume do not require an OTA.
+reads should run when configured, with research and write windows closed. In Developer, routine
+session opening/closure and pause/resume do not require an OTA. Standard does not
+expose those research actions.
 
 ## Original firmware recovery
 

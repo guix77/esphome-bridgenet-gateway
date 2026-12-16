@@ -1,25 +1,84 @@
 # Configuration
 
-`gateway.yaml` is the authoritative device configuration; compose.yaml and uv.lock
-pin the container and host dependencies. Do not substitute floating versions.
-The upstream eBUS SHA and framework/platform versions are in
-`packages/standard.yaml`, included by gateway.yaml.
+`bridgenet-gateway.yaml` is the tracked local Standard configuration. It includes
+`packages/aquanext/base.yaml`, uses checkout-backed components and supplies the
+three existing secrets. Compose and uv.lock pin the container and host tools.
+The upstream transport SHA and framework/platform pins remain in `packages/base.yaml`.
 
 ## Packages and optional profiles
 
-- `packages/standard.yaml`: board, transport, encrypted API/OTA, generic BridgeNet
-  component and gateway diagnostics.
-- `packages/developer.yaml`: permanent research API and read/write capabilities;
-  both bounded authorization sessions still start closed.
-- `packages/aquanext.yaml`: optional Aquanext profile, business entities, unchanged
-  standard poll list and typed experimental commands.
+| Package | Responsibility |
+|---|---|
+| `packages/base.yaml` | Reference Stick C6, pinned transport, generic core, diagnostics and encrypted API/OTA; no device polls or research actions. |
+| `packages/aquanext/base.yaml` | Includes the common base; declares the Aquanext sub-device, Standard observations, controls and normal acquisition. |
+| `packages/developer.yaml` | Explicit opt-in generic research API and UART capture; no device profile required. |
+| `packages/aquanext/developer.yaml` | Includes generic Developer and adds Aquanext research commands. Add alongside the Aquanext base. |
+| `packages/distribution.yaml` | Shared Web provisioning, adoption and stock update policy; no device functionality or Developer API. |
+| `packages/aquanext/distribution.yaml` | Assembles Aquanext Standard and the common distribution package. |
+| `firmware/aquanext.yaml` | Versioned public Standard reference and Device Builder import metadata. |
 
-The shipped gateway includes all three. Omit only the Aquanext package for generic
-research without a device profile: capture, structured reads and raw transactions
-remain available, with no background polls. The device profile is not needed to
-open or enforce research/write sessions. Adding a new research register, destination,
-command or payload requires no firmware change; raw-format interpretation can
-remain on the host. Research authorization is runtime state, not a package switch.
+Local development, remote packages and Web firmware share the same functional
+base packages. Standard exposes normal HA controls but no `research_*` actions.
+Developer is an explicit package addition, independently of local or remote source
+selection. Both research authorization windows still start closed.
+
+Use an ignored `bridgenet-gateway.local.yaml` for personal settings, as in Aldes:
+
+```yaml
+packages:
+  device: !include bridgenet-gateway.yaml
+  developer: !include packages/aquanext/developer.yaml
+```
+
+Omit `developer` for Standard. Validate and build this selection with
+`python3 tools/dev.py config --config-file bridgenet-gateway.local.yaml` and
+`python3 tools/dev.py build --config-file bridgenet-gateway.local.yaml`.
+Use the same selection for verification, logs and authorized OTA.
+The tracked base name, friendly name and MAC suffix policy remain unchanged.
+
+For profile-free research, compose `packages/base.yaml` and
+`packages/developer.yaml`, supply local credentials and optionally override
+`component_source`. Without a profile or explicit polls, no background reads run.
+Adding an explicit research register, destination, command or raw payload requires
+no further firmware change once Developer is installed.
+
+Developer packages may also declare their own periodic acquisitions and entities
+for HA history. Those polls extend the shared scheduler; they must have qualified
+profile policy, fit its bounded capacity and preserve the Standard acquisition
+settings. They are distinct from explicit, session-bound research requests.
+No experimental polls are introduced by this package reorganization.
+
+For another equipment family, add `packages/<device>/base.yaml`, an optional
+`developer.yaml` and a `distribution.yaml` assembly. Select one device profile per
+firmware: the current core has one profile pointer, not a simultaneous multi-profile
+registry. Keep gateway diagnostics on the main device and equipment entities on
+its sub-device with `relation: via`.
+
+## Remote packages and future Web installer
+
+The default `component_source` points to the same `v0.1.0` release as the public
+package references; the local root overrides it with `type: local`. Use one
+published tag for all project packages and components. The distribution references
+are staged: release/tag resolution, public artifacts and the Web installer are
+not yet qualified or published by this change.
+
+Once the matching release is published, a personal Standard YAML can include
+`github://guix77/esphome-bridgenet-gateway/packages/aquanext/base.yaml@v0.1.0`,
+plus Wi-Fi secrets and its API key. Add
+`github://guix77/esphome-bridgenet-gateway/packages/aquanext/developer.yaml@v0.1.0`
+for Developer. These package installations do not need Web provisioning.
+
+`firmware/aquanext.yaml` is the public Web/adoption entry point. Its assembly
+contains Standard only. Provisioning supplies Wi-Fi and a per-device API key;
+no credentials are compiled into stock firmware. Native OTA requires encryption
+using that API key. The Web layer also declares HTTPS firmware updates and the
+future variant-specific manifest URL. Device Builder's non-empty `name`
+substitution disables stock update offers after adoption, including when a user
+adds Developer. Personalized configurations use their own builds.
+
+The Web packages prepare the distribution contract; they do not establish C6 USB
+provisioning, firmware size, adoption or hardware compatibility. Publication remains
+gated by the qualification work in [TODO](../TODO.md#distribution-after-profile-validation).
 
 ## Identity, encryption and network
 
@@ -50,18 +109,20 @@ Observed foreign traffic using our source address inhibits active sessions.
 
 Component defaults are passive: `allow_active_reads: false`,
 `continuous_acquisition: false`, `allow_writes: false`, with an empty poll list.
-The shipped gateway.yaml explicitly enables all three capabilities and declares
+The Standard Aquanext package explicitly enables all three capabilities and declares
 its existing standard acquisition profile. Normal reads start automatically after
 component setup; neither research nor write authorization is armed at boot.
 The transport initializes with `listen_only: true`; BridgeNet enables acquisition
 only after validating its configuration.
 
 `continuous_acquisition` requires `allow_active_reads`. `allow_writes` permits
-opening a write window; it never sends a parameter write by itself. Each real
-write still requires explicit owner authorization, a bounded research read session
-and a separate bounded write session. Capability changes require a build/OTA;
-opening or closing these sessions does not. No API connection is needed to keep
-normal reads running, and no timer silently renews research authorization.
+opening a write window; it never sends a parameter write by itself. Explicit
+research writes require owner authorization, a bounded research read session and
+a separate bounded write session. Native HA controls use the existing typed command
+validation and read-back path; they do not arm research sessions. Installing or
+removing Developer, or changing capabilities, requires a build/OTA. Opening or
+closing sessions in Developer does not. No API connection is needed to keep normal
+reads running, and no timer silently renews research authorization.
 
 `session 0` closes both sessions and pauses normal acquisition. A pending normal
 poll may drain before passive mode is reached; no further poll is admitted.
@@ -188,7 +249,8 @@ research clock/holiday commands still accept the device-local fields described a
 
 ## Instrumentation
 
-UART debug observes both directions without becoming a second UART consumer
+Developer enables UART debug; Standard does not install this observer. It observes
+both directions without becoming a second UART consumer
 (`dummy_receiver: false`). It groups up to 32 bytes or 20 ms; RX buffering is
 1,024 bytes. These are software block timestamps, not bit-level electrical
 measurements. Logs use INFO globally, WARN for the upstream eBUS component and
@@ -206,7 +268,8 @@ bounded-only configuration. Pause/resume retains existing poll deadlines and doe
 not restart hourly reads. Both authorization sessions still start closed. Confirmation reads are queued
 as soon as possible within the common configurable transaction spacing.
 
-The application queue deadline is 180 seconds in gateway.yaml to accommodate
+The application queue deadline is 180 seconds in the common base package to
+accommodate
 initial acquisition of the full profile at the provisional five-second spacing.
 Intervals are targets, not simultaneous sampling guarantees; actual attempts can
 be delayed by outstanding transactions and explicit requests. Hourly/five-minute
@@ -222,7 +285,7 @@ and research records are never downsampled to match a future HA update interval.
 `bridgenet.entities` declares gateway diagnostics; `bridgenet_aquanext.entities`
 declares equipment observations and the native Holiday end preparation input.
 Program holidays and Stop holidays are explicit template buttons. Standard
-ESPHome template switches, numbers and selects in `packages/aquanext.yaml` reuse
+ESPHome template switches, numbers and selects in `packages/aquanext/base.yaml` reuse
 the profile cache and typed commands. They do not poll the bus independently.
 Entity metadata and control policy are described in [entities](entities.md).
 The qualified Silent register adds a five-minute poll and TANKVOL an hourly poll;

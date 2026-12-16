@@ -31,9 +31,30 @@ drift. Host adapters alone cannot validate the embedded conversion path.
 A build or replay cannot replace the specific hardware observation needed for a
 compatibility claim. Do not introduce arbitrary long-running tests.
 
+The local Standard entry point is `bridgenet-gateway.yaml`. Add optional Developer
+and personal overrides in ignored `bridgenet-gateway.local.yaml`, following
+[package composition](configuration.md#packages-and-optional-profiles). Pass
+`--config-file bridgenet-gateway.local.yaml` consistently to config, build, verify,
+logs and authorized OTA. Build receipts bind the selected YAML and source hashes.
+
 A profile-free composition can be checked without compiling with
-`python3 tools/dev.py config --config-file PATH`. That command mounts only the
-selected YAML at the configuration root; includes resolve from `/config`.
+`python3 tools/dev.py config --config-file PATH`. That command mounts the selected
+YAML alongside the tracked root;
+includes resolve from `/config`. Build/deploy selections must be root-level files
+and retain the default gateway name/build location. Firmware references are staged
+for future publication; checkout-backed schema checks must override remote sources
+instead of resolving an older tag.
+
+Validate package isolation and Web policy against the pinned ESPHome schema with:
+
+```sh
+uv run --locked python tests/check_packages.py
+```
+
+This uses synthetic credentials and checkout-backed public references, validates
+Standard/Developer and profile-free compositions, and checks customized builds
+leave the stock update channel. It neither compiles nor contacts the equipment;
+it does not establish real Device Builder adoption or remote-tag availability.
 
 ## Firmware build and verification
 

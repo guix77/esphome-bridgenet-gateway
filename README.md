@@ -2,12 +2,12 @@
 
 A local ESPHome gateway for BridgeNet over eBUS, developed to replace an existing
 ebusd integration for the **Chaffoteaux Aquanext Split Inverter 270 L**.
-The current **0.1.0** provides passive capture, generic register decoding and
-normal acquisition of the configured Aquanext profile, plus explicitly authorized,
-bounded research sessions through the encrypted ESPHome API. The permanent research
-core works without a device profile: unknown register reads and raw transactions
-are available without further OTA, under separate runtime read/write authorization.
-The shipped packages add the Aquanext profile without changing the pinned transport.
+The current **0.1.0** provides generic register decoding, normal Aquanext
+acquisition and native Home Assistant controls. Standard exposes no research API.
+An explicitly added Developer package provides passive capture and bounded generic
+research through the encrypted API, including operation without a device profile.
+Research reads and writes retain separate runtime authorization. Local development
+and distribution use the same functional packages and pinned transport.
 The stage 5 cache, individual acquisition and a two-register grouped read have
 short hardware validation. Startup cadence and broader groups remain qualified
 in the research record. Normal/reduced setpoint, antibacterial enablement/temperature,

@@ -1,4 +1,4 @@
-# Generic research is always compiled into the final gateway; both sessions start closed.
+# Explicit opt-in research API; both bounded authorization sessions start closed.
 api:
   actions:
     - action: research_session
@@ -59,3 +59,15 @@ api:
 bridgenet:
   allow_active_reads: true
   allow_writes: true
+
+# Observe the existing UART without creating another receiver.
+uart:
+  - id: !extend ebus_uart
+    debug:
+      direction: BOTH
+      dummy_receiver: false
+      after:
+        bytes: 32
+        timeout: 20ms
+      sequence:
+        - lambda: id(research).capture(direction == uart::UART_DIRECTION_TX, bytes);

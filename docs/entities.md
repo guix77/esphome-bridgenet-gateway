@@ -4,9 +4,9 @@ The main ESPHome device is **BridgeNet gateway** (with its existing per-unit nam
 suffix). **Aquanext** is one additional device using `relation: via`, not `child`.
 The pinned ESPHome device schema provides name/ID/area/relation only; no global
 Chaffoteaux manufacturer override is applied to the ESP32 gateway.
-Business declarations and metadata are in `packages/aquanext.yaml` under
+Business declarations and metadata are in `packages/aquanext/base.yaml` under
 `bridgenet_aquanext.entities`; gateway diagnostics use `bridgenet.entities` in
-`packages/standard.yaml`. gateway.yaml composes these packages.
+`packages/base.yaml`. bridgenet-gateway.yaml composes these packages.
 The original semantic contract remains in [reference](../reference/README.md).
 
 ## Business entities (Aquanext)
@@ -176,7 +176,7 @@ reported-limit age and write-confirmation deadlines still govern whether an
 observation can be used internally. Displaying an old value does not refresh it.
 See the [architecture rule](architecture.md#last-valid-publication-versus-operational-freshness).
 
-Local device dates use ESPHome's parsed timezone (`Europe/Paris` in gateway.yaml),
+Local device dates use ESPHome's parsed timezone (provided by HA by default),
 including the offset applicable to the observed date. Invalid calendar values,
 nonexistent spring hours and ambiguous autumn hours do not replace the last valid
 timestamp. No date or heater clock value is invented from the host clock.

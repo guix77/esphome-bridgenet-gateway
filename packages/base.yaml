@@ -1,8 +1,16 @@
+# Shared reference-board gateway; device policy belongs to the selected profile.
+substitutions:
+  device_name: bridgenet-gateway
+  component_source: github://guix77/esphome-bridgenet-gateway@v0.1.0
+
 esphome:
-  name: bridgenet-gateway
+  name: ${device_name}
   name_add_mac_suffix: true
   friendly_name: BridgeNet gateway
   min_version: 2026.11.0
+  project:
+    name: guix77.esphome-bridgenet-gateway
+    version: 0.1.0
 
 esp32:
   board: esp32-c6-devkitm-1
@@ -22,10 +30,9 @@ external_components:
       ref: 05f3c9617dd7267bcb0e83d292aa50e46b3e964c
     components: [ebus]
     refresh: never
-  - source:
-      type: local
-      path: components
-    components: [bridgenet, bridgenet_aquanext]
+  - source: ${component_source}
+    components: [bridgenet]
+    refresh: never
 
 logger:
   hardware_uart: USB_SERIAL_JTAG
@@ -35,41 +42,31 @@ logger:
     ebus: WARN
 
 api:
-  encryption:
-    key: !secret api_encryption_key
+  encryption: {}
   reboot_timeout: 0s
 
 ota:
   - platform: esphome
+    id: native_ota
     encryption:
 
 wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
   reboot_timeout: 0s
   power_save_mode: none
 
 uart:
-  id: ebus_uart
-  tx_pin:
-    number: GPIO15
-    inverted: true
-  rx_pin:
-    number: GPIO14
-    inverted: true
-  baud_rate: 2400
-  data_bits: 8
-  parity: NONE
-  stop_bits: 1
-  rx_buffer_size: 1024
-  debug:
-    direction: BOTH
-    dummy_receiver: false
-    after:
-      bytes: 32
-      timeout: 20ms
-    sequence:
-      - lambda: id(research).capture(direction == uart::UART_DIRECTION_TX, bytes);
+  - id: ebus_uart
+    tx_pin:
+      number: GPIO15
+      inverted: true
+    rx_pin:
+      number: GPIO14
+      inverted: true
+    baud_rate: 2400
+    data_bits: 8
+    parity: NONE
+    stop_bits: 1
+    rx_buffer_size: 1024
 
 ebus:
   id: ebus_hub

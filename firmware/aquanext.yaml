@@ -1,0 +1,10 @@
+# Public Standard firmware/adoption reference. Publication is not yet qualified.
+substitutions:
+  variant: bridgenet-aquanext
+
+packages:
+  firmware: github://guix77/esphome-bridgenet-gateway/packages/aquanext/distribution.yaml@v0.1.0
+
+dashboard_import:
+  package_import_url: github://guix77/esphome-bridgenet-gateway/firmware/aquanext.yaml@v0.1.0
+  import_full_config: false

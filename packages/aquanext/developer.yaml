@@ -1,0 +1,36 @@
+# Add alongside base.yaml; model-specific research extends the generic API.
+# Future Developer polls may extend the shared scheduler for HA history.
+packages:
+  developer: !include ../developer.yaml
+
+api:
+  actions:
+    - action: research_write_setting
+      variables:
+        request_id: int
+        register_id: int
+        value: int
+      then:
+        - lambda: id(aquanext_profile).write_setting(request_id, register_id, value);
+    - action: research_write_clock
+      variables:
+        request_id: int
+        year: int
+        month: int
+        day: int
+        hour: int
+        minute: int
+      then:
+        - lambda: id(aquanext_profile).write_clock(request_id, year, month, day, hour, minute);
+    - action: research_write_holidays
+      variables:
+        request_id: int
+        active: bool
+        year: int
+        month: int
+        day: int
+        hour: int
+        minute: int
+        flag: int
+      then:
+        - lambda: id(aquanext_profile).write_holidays(request_id, active, year, month, day, hour, minute, flag);

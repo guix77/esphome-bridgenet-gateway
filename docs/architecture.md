@@ -7,7 +7,7 @@ Stick UART → pinned eBUS transport → BridgeNet structural decoder
                           ↓
               bounded acquisition / raw transactions
                           ↕
-                encrypted API ↔ host research CLI
+                Developer encrypted API ↔ host research CLI
                           ↓
                optional device profile → HA entities
 ```
@@ -18,7 +18,10 @@ and runs without a device profile. `components/bridgenet_aquanext/` owns Aquanex
 register policy, source/owner bindings, value validation, typed encoders and
 business publication. Its small `DeviceProfile` interface supplies those decisions;
 there is no profile registry or separate scheduler. Gateway diagnostics stay in
-the core. Package composition is described in [configuration](configuration.md#packages-and-optional-profiles).
+the core. Standard exposes no research API; generic and profile-specific research
+actions and the UART capture observer are explicit Developer additions. Developer
+may add qualified periodic measurements through the same scheduler for HA history.
+Package composition is described in [configuration](configuration.md#packages-and-optional-profiles).
 
 The pinned transport handles framing, CRC, escaping, arbitration, echo, ACK/NAK,
 retries and timeouts. Its payload limit remains 32 logical bytes; upstream callbacks

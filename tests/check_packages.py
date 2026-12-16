@@ -1,0 +1,135 @@
+"""Check real ESPHome package composition via tools/dev.py, without compiling.
+
+Uses synthetic credentials and checkout-backed public references. Live remote-tag
+resolution, Device Builder adoption and hardware provisioning remain separate checks.
+"""
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[1]
+WORK = ROOT / '.esphome/package-validation'
+SOURCE = WORK / 'source'
+CONTAINER = '/config/.esphome/package-validation/source'
+KEY = 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA='
+
+
+class Loader(yaml.SafeLoader):
+    pass
+
+
+Loader.add_constructor('!lambda', lambda loader, node: loader.construct_scalar(node))
+Loader.add_constructor('!secret', lambda loader, node: loader.construct_scalar(node))
+
+
+def resolve(label, packages, *, credentials=True, adopted=False, extra=''):
+    text = 'substitutions:\n  component_source:\n    type: local\n    path: /config/components\n'
+    if adopted:
+        text += '  name: bridgenet-custom-a1b2c3\n'
+    text += '\npackages:\n'
+    text += ''.join(f'  {key}: !include {CONTAINER}/{path}\n' for key, path in packages.items())
+    if credentials:
+        text += f'\nwifi:\n  ssid: validation\n  password: validation-password\napi:\n  encryption:\n    key: {KEY}\n'
+    if adopted:
+        text += '\nesphome:\n  name: bridgenet-custom-a1b2c3\n  name_add_mac_suffix: false\n'
+    path = WORK / f'{label}.yaml'
+    path.write_text(text + extra)
+    subprocess.run([sys.executable, str(ROOT / 'tools/dev.py'), 'config',
+                    '--config-file', str(path)], cwd=ROOT, check=True)
+    log = (ROOT / '.esphome/config.log').read_text()
+    start = log.find('\nesphome:\n')
+    assert start >= 0, 'ESPHome did not emit a resolved configuration'
+    resolved = '\n'.join(line for line in log[start + 1:].splitlines()
+                         if not line.startswith(('INFO ', 'WARNING ', 'DEBUG ')))
+    data = yaml.load(resolved, Loader=Loader)
+    print(f'PASS package schema: {label}', flush=True)
+    return data
+
+
+def actions(data):
+    return {entry['action'] for entry in data['api'].get('actions', [])}
+
+
+def standard(data):
+    assert not actions(data), 'Standard must expose no research API'
+    assert not any('debug' in uart for uart in data['uart'])
+    assert data['bridgenet']['continuous_acquisition']
+    device, = data['esphome']['devices']
+    assert device['id'] == 'aquanext_device' and device['relation'] == 'via'
+    assert data['esphome']['friendly_name'] == 'BridgeNet gateway'
+    assert data['ebus']['listen_only']
+
+
+def developer(data, *, model=True):
+    expected = {'research_session', 'research_resume', 'research_read',
+                'research_hardware', 'research_read_cached', 'research_cache',
+                'research_write_session', 'research_stats', 'research_transaction'}
+    if model:
+        expected |= {'research_write_setting', 'research_write_clock', 'research_write_holidays'}
+    assert actions(data) == expected
+    assert data['uart'][0]['debug']['dummy_receiver'] is False
+
+
+def main():
+    WORK.mkdir(parents=True, exist_ok=True)
+    for folder in ('packages', 'firmware'):
+        shutil.copytree(ROOT / folder, SOURCE / folder, dirs_exist_ok=True)
+    shutil.copy2(ROOT / 'bridgenet-gateway.yaml', SOURCE / 'bridgenet-gateway.yaml')
+    (SOURCE / 'secrets.yaml').write_text(
+        f'wifi_ssid: validation\nwifi_password: validation-password\napi_encryption_key: {KEY}\n')
+    reference = SOURCE / 'firmware/aquanext.yaml'
+    public = 'github://guix77/esphome-bridgenet-gateway/packages/aquanext/distribution.yaml@v0.1.0'
+    assert public in reference.read_text()
+    reference.write_text(reference.read_text().replace(public, '!include ../packages/aquanext/distribution.yaml'))
+
+    local = resolve('standard', {'device': 'bridgenet-gateway.yaml'}, credentials=False)
+    standard(local)
+    local_dev = resolve('developer', {'device': 'bridgenet-gateway.yaml',
+                                    'developer': 'packages/aquanext/developer.yaml'}, credentials=False)
+    developer(local_dev)
+    assert local_dev['bridgenet']['polls'] == local['bridgenet']['polls']
+    assert len(local['bridgenet']['polls']) == 24
+    generic = resolve('generic', {'gateway': 'packages/base.yaml', 'developer': 'packages/developer.yaml'})
+    developer(generic, model=False)
+    assert 'bridgenet_aquanext' not in generic and not generic['bridgenet']['polls']
+    assert not generic['bridgenet']['continuous_acquisition']
+    # Developer can explicitly add periodic acquisition through the shared engine.
+    periodic = resolve('developer-periodic', {'gateway': 'packages/base.yaml',
+                                             'developer': 'packages/developer.yaml'}, extra='''
+bridgenet:
+  continuous_acquisition: true
+  polls:
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x6313
+      interval: 300s
+''')
+    developer(periodic, model=False)
+    assert len(periodic['bridgenet']['polls']) == 1
+
+    web = resolve('web', {'firmware': 'firmware/aquanext.yaml'}, credentials=False)
+    standard(web)
+    assert web['bridgenet']['polls'] == local['bridgenet']['polls']
+    assert 'ssid' not in web['wifi'] and 'password' not in web['wifi']
+    assert not web['api']['encryption'].get('key')
+    assert web['provisioning']['timeout'] == '10min' and 'improv_serial' in web
+    assert len(web['update']) == 1 and web['http_request']['verify_ssl']
+    assert '-DUSE_OTA_ENCRYPTION_REQUIRED' in web['esphome']['build_flags']
+    assert {ota['platform'] for ota in web['ota']} == {'esphome', 'http_request'}
+    assert web['dashboard_import']['import_full_config'] is False
+
+    adopted = resolve('customized', {'firmware': 'firmware/aquanext.yaml',
+                                    'developer': 'packages/aquanext/developer.yaml'}, adopted=True)
+    developer(adopted)
+    assert not adopted.get('update'), 'Customized builds must leave the stock channel'
+    assert KEY in adopted['api']['encryption']['key']  # CLI may wrap secrets in conceal codes.
+    assert not adopted['esphome']['name_add_mac_suffix']
+    print('PASS Standard/Developer isolation, profile-free research, periodic extension and Web policy')
+
+
+if __name__ == '__main__':
+    main()

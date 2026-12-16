@@ -37,8 +37,9 @@
 - The owner has authorized normal continuous acquisition of the existing standard
   YAML profile. Preserve its read allowlist, intervals, passive preference and
   transaction spacing; justify any acquisition-strategy change before modifying it.
-  The component defaults remain passive; gateway.yaml explicitly enables normal
-  acquisition and read/write capabilities. Capability is not write authorization.
+  The component defaults remain passive; the Standard Aquanext package explicitly
+  enables normal acquisition and read/write capabilities. Capability is not write
+  authorization.
 - Research reads require an explicitly authorized bounded read session. Real
   writes additionally require explicit owner validation and a separate bounded
   write session. Both sessions start closed and never rearm automatically; no
@@ -52,15 +53,17 @@
   it does not restrict generic research. Raw transactions require bounded research
   authorization, plus write authorization unless their non-modifying syntax is
   established. A caller's read-only claim is not sufficient. Generic research must
-  work with no device profile loaded and remain available in the final firmware.
+  work with no device profile loaded through the explicit Developer package.
+  Standard and Web distributions must expose no research API. Developer may add
+  qualified periodic acquisitions for HA history through the shared scheduler.
 - Keep the upstream transport pinned; change it only for a reproducible necessity.
   The Aquanext reference is the functional contract, not the Nimbus catalogue.
 - Use `tools/dev.py` for config/build/verify/ota/logs. Keep build and deployment
   separate; never use `esphome run`. Use explicit LAN IPs for network commands.
 - Use local Colima without changing the global context or installing a Dashboard.
   Use `uv run --locked`; preserve dependency pins and the existing three secrets.
-- Preserve the naming defaults in gateway.yaml. API and OTA encryption share the
-  existing API key; do not add an OTA password. USB is reserved for initial
+- Preserve the naming defaults in packages/base.yaml. API and OTA encryption share
+  the existing API key; do not add an OTA password. USB is reserved for initial
   installation and recovery; ordinary updates use Docker CLI OTA.
 - Never display or commit secrets, private captures, firmware binaries or dumps.
   Never mount backups/ in Docker, overwrite the original dump, or restore without

@@ -1,0 +1,4 @@
+# Public firmware contains Standard only; Developer requires an explicit package.
+packages:
+  gateway: !include base.yaml
+  distribution: !include ../distribution.yaml

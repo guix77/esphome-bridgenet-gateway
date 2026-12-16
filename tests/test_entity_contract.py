@@ -7,7 +7,7 @@ import yaml
 
 def test_entity_contract():
     # Package composition keeps the original identities and metadata verbatim.
-    root = yaml.compose(Path('packages/aquanext.yaml').read_text())
+    root = yaml.compose(Path('packages/aquanext/base.yaml').read_text())
     fields = {k.value: v for k, v in root.value}
     core = {k.value: v for k, v in fields['esphome'].value}
     devices = core['devices'].value
@@ -46,9 +46,11 @@ def test_entity_contract():
         'name':'Actual holiday end', 'device_id':'aquanext_device'}
     core = {k.value: v for k,v in fields['bridgenet'].value}
     assert core['continuous_acquisition'].value == 'true'
-    developer = yaml.safe_load(Path('packages/developer.yaml').read_text())
-    assert developer['bridgenet']['allow_active_reads'] is True
-    assert developer['bridgenet']['allow_writes'] is True
+    developer = yaml.compose(Path('packages/developer.yaml').read_text())
+    developer = {k.value: v for k, v in developer.value}
+    developer['bridgenet'] = {k.value: v.value for k, v in developer['bridgenet'].value}
+    assert developer['bridgenet']['allow_active_reads'] == 'true'
+    assert developer['bridgenet']['allow_writes'] == 'true'
 
 
 def test_error_table_preserves_original_contract():
@@ -73,7 +75,7 @@ def test_temperature_slots_match_reference_registers():
 
 
 def test_homeassistant_timezone_is_dynamic_by_default():
-    root = yaml.compose(Path('packages/aquanext.yaml').read_text())
+    root = yaml.compose(Path('packages/aquanext/base.yaml').read_text())
     fields = {k.value: v for k, v in root.value}
     clocks = [{k.value: v.value for k, v in clock.value} for clock in fields['time'].value]
     assert clocks == [{'platform': 'homeassistant', 'id': 'ha_time'}]

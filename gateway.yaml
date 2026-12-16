@@ -1,5 +1,0 @@
-# Permanent core and research API; Aquanext remains an optional device profile.
-packages:
-  standard: !include packages/standard.yaml
-  developer: !include packages/developer.yaml
-  aquanext: !include packages/aquanext.yaml

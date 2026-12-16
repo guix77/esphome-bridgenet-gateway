@@ -31,8 +31,11 @@ Real writes and new active experiments require explicit authorization.
 
 ## Distribution after profile validation
 
-- Provide a Web installer and ESPHome packages, following the distribution model
-  of esphome-aldes-usb-gateway once Aquanext parity and hardware validation permit.
+- Qualify remote package resolution against the published tag, C6 serial
+  provisioning, Device Builder adoption, encrypted OTA and public firmware size.
+  Add the Web installer and release artifacts/manifests once Aquanext parity and
+  hardware validation permit. Reuse the staged Standard-only distribution packages;
+  Developer remains an explicit package addition.
 
 ## Research implementation and qualification
 

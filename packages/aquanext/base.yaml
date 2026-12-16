@@ -1,4 +1,11 @@
-# Optional device profile: omit this package for a profile-free research gateway.
+# Standard Aquanext package, shared by local, remote and Web configurations.
+packages:
+  gateway: !include ../base.yaml
+
+external_components:
+  - source: ${component_source}
+    components: [bridgenet_aquanext]
+    refresh: never
 esphome:
   devices:
     - id: aquanext_device
@@ -233,38 +240,6 @@ bridgenet_aquanext:
     holidays_active:
       name: "Holidays active"
       device_id: aquanext_device
-
-api:
-  actions:
-    - action: research_write_setting
-      variables:
-        request_id: int
-        register_id: int
-        value: int
-      then:
-        - lambda: id(aquanext_profile).write_setting(request_id, register_id, value);
-    - action: research_write_clock
-      variables:
-        request_id: int
-        year: int
-        month: int
-        day: int
-        hour: int
-        minute: int
-      then:
-        - lambda: id(aquanext_profile).write_clock(request_id, year, month, day, hour, minute);
-    - action: research_write_holidays
-      variables:
-        request_id: int
-        active: bool
-        year: int
-        month: int
-        day: int
-        hour: int
-        minute: int
-        flag: int
-      then:
-        - lambda: id(aquanext_profile).write_holidays(request_id, active, year, month, day, hour, minute, flag);
 
 switch:
   - platform: template

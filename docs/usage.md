@@ -4,6 +4,11 @@ Run commands from the repository root with locked host dependencies. Replace
 `192.0.2.10` with the explicit device LAN IP. The CLI uses the encrypted API and
 secrets.yaml; do not place secret values in command arguments.
 
+Live research commands below require the explicit Developer package; Standard and
+Web firmware expose none of these `research_*` actions. See
+[package selection](configuration.md#packages-and-optional-profiles). Offline replay
+and diff do not require a connected gateway or Developer firmware.
+
 ## Passive capture and offline analysis
 
 ```sh
