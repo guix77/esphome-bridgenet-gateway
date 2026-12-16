@@ -13,7 +13,9 @@ namespace esphome::bridgenet {
 class AquanextProfile : public Component, public DeviceProfile {
  public:
   void setup() override {await_homeassistant_timezone();}
-  void set_core(Research *core) {core_=core;core_->set_profile(this);}
+  void set_core(Research *core) {core_=core;core_->set_profile(this);
+    for(auto reg:{0x6147,0xd69a,0xc29a})core_->cache().get(0x77,reg,true);
+  }
   float get_setup_priority() const override {return setup_priority::BUS-2;}
   bool allowed_read(int dst,int cmd,int reg) const override {return bridgenet::allowed_read(dst,cmd,reg);}
   uint8_t owner_for(uint8_t dst,uint16_t cmd) const override {return bridgenet::owner_for(dst,cmd);}
@@ -53,6 +55,7 @@ class AquanextProfile : public Component, public DeviceProfile {
   void set_business_text(unsigned index,text_sensor::TextSensor *entity) {business_text_[index]=entity;}
   void set_holidays(binary_sensor::BinarySensor *entity) {holidays_=entity;}
   void set_clock_out_of_sync(binary_sensor::BinarySensor *entity) {clock_out_of_sync_=entity;}
+  void set_energy(unsigned index,sensor::Sensor *entity) {energy_[index]=entity;}
   void set_installer(unsigned index,sensor::Sensor *entity) {installer_[index]=entity;}
 #ifdef USE_DATETIME_DATETIME
   void set_holiday_end(HolidayEnd *entity) {holiday_end_=entity;}
@@ -77,6 +80,9 @@ class AquanextProfile : public Component, public DeviceProfile {
   binary_sensor::BinarySensor *holidays_{};
   binary_sensor::BinarySensor *clock_out_of_sync_{};
   sensor::Sensor *installer_[2]{};
+  sensor::Sensor *energy_[3]{};
+  uint32_t energy_raw_[3]{};
+  bool energy_seen_[3]{};
 #ifdef USE_DATETIME_DATETIME
   HolidayEnd *holiday_end_{};
 #endif

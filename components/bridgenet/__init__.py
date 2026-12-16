@@ -16,7 +16,7 @@ def duration(value):
 
 GATEWAY_SENSORS = ["crc_errors", "arbitration_losses", "failed_transactions", "capture_drops",
                    "free_heap", "minimum_heap", "largest_heap_block"]
-GATEWAY_BINARY = ["passive", "transport_wedged", "address_conflict"]
+GATEWAY_BINARY = ["passive", "transport_wedged", "address_conflict", "cache_saturated"]
 
 
 ENTITY_SCHEMA = {}
@@ -31,7 +31,8 @@ for key in GATEWAY_BINARY:
 POLL_SCHEMA = cv.Schema({
     cv.Required("destination"): cv.hex_uint8_t,
     cv.Required("command"): cv.one_of(0x2000, 0x2001, int=True),
-    cv.Required("register"): cv.hex_uint16_t,
+    cv.Optional("register"): cv.hex_uint16_t,
+    cv.Optional("registers"): cv.All(cv.ensure_list(cv.hex_uint16_t), cv.Length(min=2, max=2)),
     cv.Optional("interval", default="never"): cv.Any("never", duration),
     cv.Optional("max_age", default="60s"): duration,
     cv.Optional("response_timeout", default="10s"): duration,
@@ -50,7 +51,7 @@ BASE_SCHEMA = cv.Schema({
     cv.Optional("write_confirmation_timeout", default="30s"): duration,
     cv.Optional("group_reads", default=False): cv.boolean,
     cv.Optional("entities", default={}): cv.Schema(ENTITY_SCHEMA),
-    cv.Optional("polls", default=[]): cv.All(cv.ensure_list(POLL_SCHEMA), cv.Length(max=24)),
+    cv.Optional("polls", default=[]): cv.All(cv.ensure_list(POLL_SCHEMA), cv.Length(max=96)),
 }).extend(cv.COMPONENT_SCHEMA)
 
 
@@ -59,10 +60,15 @@ def validate_polls(config):
         raise cv.Invalid("continuous acquisition requires allow_active_reads")
     seen = set()
     for poll in config["polls"]:
-        key = poll["destination"], poll["command"], poll["register"]
-        if key in seen:
-            raise cv.Invalid("duplicate polling tuple")
-        seen.add(key)
+        if ("register" in poll) == ("registers" in poll):
+            raise cv.Invalid("specify exactly one of register or registers")
+        if "registers" in poll and poll["command"] != 0x2000:
+            raise cv.Invalid("paired polls require command 0x2000")
+        for reg in poll.get("registers", [poll.get("register")]):
+            key = poll["destination"], poll["command"], reg
+            if key in seen:
+                raise cv.Invalid("duplicate polling tuple")
+            seen.add(key)
     return config
 
 
@@ -82,7 +88,8 @@ async def to_code(config):
     cg.add(var.set_write_confirmation_timeout(config["write_confirmation_timeout"].total_milliseconds))
     for poll in config["polls"]:
         interval = 0 if poll["interval"] == "never" else poll["interval"].total_milliseconds
-        cg.add(var.add_poll(poll["destination"], poll["command"], poll["register"], interval,
+        regs = poll.get("registers", [poll.get("register")])
+        cg.add(var.add_pair_poll(poll["destination"], poll["command"], regs[0], regs[-1], interval,
                             poll["max_age"].total_milliseconds, poll["response_timeout"].total_milliseconds,
                             poll["retries"], poll["prefer_broadcast"]))
     cg.add(var.set_hub(await cg.get_variable(config["ebus_id"])))

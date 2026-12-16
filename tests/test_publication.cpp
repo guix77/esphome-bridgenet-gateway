@@ -17,7 +17,30 @@ ebus::EBUSDecodedFrame frame(uint8_t command,std::initializer_list<uint8_t> byte
  ebus::EBUSDecodedFrame f;f.src=0x77;f.dst=0xfe;f.pb=0x20;f.sb=command;f.data_len=bytes.size();
  std::copy(bytes.begin(),bytes.end(),f.data);return f;
 }
+void energy_publication() {
+ test_now=100;ebus::EBUSHub hub;View view;view.set_hub(&hub);view.setup();
+ sensor::Sensor total,one,two;view.device.set_energy(0,&total);view.device.set_energy(1,&one);view.device.set_energy(2,&two);
+ view.publish();assert(!total.has_state());
+ auto observe=[&](uint16_t low,uint16_t high,uint32_t raw,uint32_t observation,bool available=true) {
+   uint8_t query[]={uint8_t(low>>8),uint8_t(low),uint8_t(high>>8),uint8_t(high)};
+   uint8_t body[]={uint8_t(available?3:1),uint8_t(raw),uint8_t(raw>>8),uint8_t(raw>>16),uint8_t(raw>>24)};
+   auto decoded=bridgenet::decode(0x2000,query,4,body,available?5:3,true);
+   view.cache().observe(0x7c,0x7c,0x2000,decoded,body,test_now,observation);view.publish();
+ };
+ observe(0x40da,0x41da,1523826,1);observe(0x52da,0x53da,914166,2);observe(0x54da,0x55da,609660,3);
+ assert(std::abs(total.state-4232.85f)<0.001f && std::abs(one.state-2539.35f)<0.001f && two.state==1693.5f);
+ observe(0x40da,0x41da,1523826,4);assert(total.publishes==1);
+ observe(0x40da,0x41da,0x18000,5);assert(total.publishes==2); // 8000 is not a signed sentinel.
+ observe(0x40da,0x41da,0x28000,6,false);assert(total.publishes==2);
+ auto *low=view.cache().get(0x7c,0x40da);low->observation=7;low->available=true;
+ view.publish();assert(total.publishes==2); // Never combine distinct observations.
+ observe(0x40da,0x41da,0x10000,8);assert(total.publishes==3);
+ observe(0x40da,0x41da,0xffffffff,9);assert(total.publishes==4);
+ test_now+=3600000;view.publish();assert(total.has_state() && total.publishes==4);
+ assert(hub.sends==0);
+}
 int main() {
+ energy_publication();
 #ifdef BRIDGENET_REAL_TIMEZONE
  // Match embedded setup: libc stays in UTC, ESPHome owns the Paris timezone.
  setenv("TZ","UTC0",1);tzset();

@@ -94,6 +94,11 @@ Developer-only interfaces; see [session lifecycle](developer.md#authorization-an
 The normal Aquanext allowlist applies to periodic profile reads and typed
 commands, not generic research. No automatic discovery or reset is initiated.
 
+A poll accepts either `register` for a single ID or `registers` for exactly two
+IDs with command `2000`. IDs may not overlap another poll at the same destination
+and command. Explicit pairs are always sent together even with `group_reads: false`.
+The fixed limit is 96 configured polls and 128 cached register keys.
+
 This component-schema excerpt is for a profile-free composition, not an overlay
 on the Aquanext poll list (ESPHome merges lists):
 
@@ -187,6 +192,12 @@ UART capture is an explicit Developer addition; see
 [capture contract](architecture.md#capture-contract).
 
 ## Standard acquisition intervals
+
+The Standard energy counters add three explicit uint32 pair reads every five
+minutes with passive preference. This adds at most 36 scheduled requests per hour
+without changing the original acquisition intervals or five-second transaction
+spacing. A passive pair suppresses its poll only when both words are valid and
+fresh in the same observation. DA grouped-read hardware qualification remains open.
 
 The shipped YAML defines temperature reads every 60 seconds (tank/dome and
 refrigerant circuit), user parameters every five minutes when no sufficiently

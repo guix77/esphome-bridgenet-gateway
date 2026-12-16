@@ -7,6 +7,7 @@
 #include <algorithm>
 
 namespace esphome::bridgenet {
+constexpr unsigned MAX_POLLS=96, MAX_CACHE_ENTRIES=128;
 inline bool due(uint32_t now,uint32_t deadline) {return int32_t(now-deadline)>=0;}
 struct RegisterState {
   bool used{},seen{},available{},has_limits{};
@@ -23,6 +24,7 @@ class RegisterCache {
   RegisterState *get(uint8_t owner,uint16_t id,bool create=false) {
     for(auto &s:states)if(s.used && s.owner==owner && s.id==id)return &s;
     if(create)for(auto &s:states)if(!s.used){s.used=true;s.owner=owner;s.id=id;return &s;}
+    if(create)saturated=true;
     return nullptr;
   }
   bool observe(uint8_t owner,uint8_t source,uint16_t command,const Decoded &decoded,
@@ -43,15 +45,16 @@ class RegisterCache {
     return true;
   }
   uint32_t revision{};
-  std::array<RegisterState,32> states{};
+  bool saturated{};
+  std::array<RegisterState,MAX_CACHE_ENTRIES> states{};
 };
 struct Poll {
-  uint8_t dst{};uint16_t command{},reg{};
+  uint8_t dst{},count{1};uint16_t command{},reg{},second{};
   uint32_t interval{},max_age{},timeout{10000},next{};
   uint8_t retries{};bool prefer_broadcast{true},used{},scheduled{};
 };
 struct ReadJob {
-  bool used{},periodic{},started{},candidate{};
+  bool used{},periodic{},started{},candidate{},paired{};
   uint8_t dst{},count{1},waiter_count{},attempt{},retries{};
   uint16_t command{},ids[8]{};
   int32_t waiters[4]{};
@@ -63,17 +66,34 @@ class Acquisition {
   DeviceProfile *profile{nullptr};
   uint8_t owner_for(uint8_t dst,uint16_t cmd) const {return profile?profile->owner_for(dst,cmd):dst;}
   RegisterCache cache;
-  std::array<Poll,24> polls{};
+  std::array<Poll,MAX_POLLS> polls{};
   std::array<ReadJob,16> jobs{};
   uint32_t min_interval{5000},queue_timeout{30000};
   bool grouping{false};
   bool add_poll(uint8_t dst,uint16_t command,uint16_t reg,uint32_t interval,uint32_t age,
                 uint32_t timeout,uint8_t retries,bool prefer) {
-    if(!structured_read(dst,command,reg))return false;
-    for(const auto &p:polls)if(p.used && p.dst==dst && p.command==command && p.reg==reg)return false;
+    return add_pair_poll(dst,command,reg,reg,interval,age,timeout,retries,prefer);
+  }
+  bool add_pair_poll(uint8_t dst,uint16_t command,uint16_t reg,uint16_t second,uint32_t interval,
+                     uint32_t age,uint32_t timeout,uint8_t retries,bool prefer) {
+    if(!structured_read(dst,command,reg) || !structured_read(dst,command,second) ||
+       (reg!=second && command!=0x2000))return false;
+    for(const auto &p:polls)if(p.used && p.dst==dst && p.command==command &&
+      (p.reg==reg || p.reg==second || (p.count==2 && (p.second==reg || p.second==second))))return false;
     for(auto &p:polls)if(!p.used){p.used=true;p.dst=dst;p.command=command;p.reg=reg;
+      p.second=second;p.count=reg==second?1:2;
       p.interval=interval;p.max_age=age;p.timeout=timeout;p.retries=retries;p.prefer_broadcast=prefer;return true;}
     return false;
+  }
+  bool fresh_poll(const Poll &p,uint32_t now,uint32_t &next) {
+    auto *low=cache.get(owner_for(p.dst,p.command),p.reg);
+    if(!low || !low->fresh(now,p.max_age))return false;
+    next=low->received+p.max_age;
+    if(p.count==1)return true;
+    auto *high=cache.get(owner_for(p.dst,p.command),p.second);
+    if(!high || !high->fresh(now,p.max_age) || !low->observation || low->observation!=high->observation)return false;
+    if(due(next,high->received+p.max_age))next=high->received+p.max_age;
+    return true;
   }
   // Includes in-flight deduplication. No allocation, no hidden transport queue.
   const char *request(int32_t id,uint8_t dst,uint16_t cmd,uint16_t reg,uint32_t now,
@@ -90,21 +110,22 @@ class Acquisition {
     }
     for(auto &j:jobs)if(!j.used){j=ReadJob{};j.used=true;j.dst=dst;j.command=cmd;j.ids[0]=reg;
       j.created=j.ready=now;j.deadline=now+queue_timeout;j.waiters[0]=id;j.waiter_count=1;
-      for(const auto &p:polls)if(p.used && p.dst==dst && p.command==cmd && p.reg==reg){j.timeout=p.timeout;j.retries=p.retries;}
+      for(const auto &p:polls)if(p.used && p.dst==dst && p.command==cmd && (p.reg==reg || (p.count==2 && p.second==reg))){j.timeout=p.timeout;j.retries=p.retries;}
       return "accepted";}
     return "queue_full";
   }
   void schedule(uint32_t now) {
     for(unsigned i=0;i<polls.size();i++) {
       auto &p=polls[i];if(!p.used || !p.interval || p.scheduled || !due(now,p.next))continue;
-      auto *s=cache.get(owner_for(p.dst,p.command),p.reg);
-      if(p.prefer_broadcast && s && s->fresh(now,p.max_age)) {p.next=s->received+p.max_age;continue;}
+      uint32_t next{};
+      if(p.prefer_broadcast && fresh_poll(p,now,next)) {p.next=next;continue;}
       bool duplicate=false;
       for(const auto &j:jobs)if(j.used && j.dst==p.dst && j.command==p.command)
-        for(unsigned n=0;n<j.count;n++)if(j.ids[n]==p.reg)duplicate=true;
+        for(unsigned n=0;n<j.count;n++)if(j.ids[n]==p.reg || (p.count==2 && j.ids[n]==p.second))duplicate=true;
       if(duplicate)continue;
       for(auto &j:jobs)if(!j.used) {
         j=ReadJob{};j.used=true;j.periodic=true;j.dst=p.dst;j.command=p.command;j.ids[0]=p.reg;
+        j.count=p.count;j.paired=p.count==2;j.ids[1]=p.second;
         j.created=j.ready=now;j.deadline=now+queue_timeout;j.timeout=p.timeout;j.retries=p.retries;
         j.poll_index=i;p.scheduled=true;break;
       }
@@ -137,11 +158,11 @@ class Acquisition {
     j.ready=now+std::min<uint32_t>(60000,1000u<<std::min<unsigned>(j.attempt,5));return true;
   }
   void group(unsigned index) {
-    auto &j=jobs[index];if(!grouping || j.command!=0x2000 || j.attempt || j.waiter_count)return;
+    auto &j=jobs[index];if(!grouping || j.paired || j.command!=0x2000 || j.attempt || j.waiter_count)return;
     // Periodic jobs only: no merging of caller deadlines or request IDs.
     for(unsigned i=0;i<jobs.size() && j.count<8;i++) {
       auto &other=jobs[i];
-      if(i==index || !other.used || other.started || other.waiter_count || other.count!=1 ||
+      if(i==index || !other.used || other.started || other.waiter_count || other.paired || other.count!=1 ||
          other.command!=j.command || other.dst!=j.dst || other.timeout!=j.timeout || other.retries!=j.retries ||
          other.attempt || other.ready!=j.ready)continue;
       j.ids[j.count++]=other.ids[0];

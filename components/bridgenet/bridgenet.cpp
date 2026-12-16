@@ -21,8 +21,15 @@ void Research::setup() {
   hub_->set_listen_only(true);
   if(continuous_acquisition_ && !allow_active_reads_)config_valid_=false;
   if(!config_valid_){ESP_LOGE("bn","%s","Invalid or duplicate poll tuple");mark_failed();return;}
-  if(profile_)for(const auto &p:acquisition_.polls)
-    if(p.used && !profile_->allowed_read(p.dst,p.command,p.reg)){config_valid_=false;mark_failed();return;}
+  for(const auto &p:acquisition_.polls)if(p.used) {
+    for(unsigned n=0;n<p.count;n++) {
+      const auto reg=n?p.second:p.reg;
+      if((profile_ && !profile_->allowed_read(p.dst,p.command,reg)) ||
+         !acquisition_.cache.get(acquisition_.owner_for(p.dst,p.command),reg,true)) {
+        config_valid_=false;mark_failed();return;
+      }
+    }
+  }
   const float rate=1000.0f/acquisition_.min_interval;
   hub_->set_rate_limit(rate,rate,60000);
   float requested_rate=0;
@@ -188,7 +195,7 @@ void Research::finish_read(const char *status,bool failed) {
     auto *state=acquisition_.cache.get(acquisition_.owner_for(job.dst,job.command),job.ids[i],true);
     if(state){state->last_failure=millis();state->failures++;state->error=status;}
   }
-  if(failed && job.count>1){acquisition_.grouping=false;job.retries=0;event("scheduler","grouping_disabled");}
+  if(failed && job.count>1 && !job.paired){acquisition_.grouping=false;job.retries=0;event("scheduler","grouping_disabled");}
   if(failed && acquiring() && acquisition_.retry(active_job_,millis())) {
     event("scheduler","retry_scheduled");active_job_=-1;busy_=false;return;
   }
@@ -210,11 +217,10 @@ void Research::dispatch() {
   // Prune every queued periodic job before grouping, including fresh group members.
   for(unsigned i=0;i<acquisition_.jobs.size();i++) {
     const auto &j=acquisition_.jobs[i];
-    if(!j.used || j.started || !j.periodic || j.waiter_count || j.count!=1)continue;
+    if(!j.used || j.started || !j.periodic || j.waiter_count || (j.count!=1 && !j.paired))continue;
     auto &poll=acquisition_.polls[j.poll_index];
-    auto *state=acquisition_.cache.get(acquisition_.owner_for(j.dst,j.command),j.ids[0]);
-    if(poll.prefer_broadcast && state && state->fresh(now,poll.max_age)) {
-      const uint32_t next=state->received+poll.max_age;
+    uint32_t next{};
+    if(poll.prefer_broadcast && acquisition_.fresh_poll(poll,now,next)) {
       const int poll_index=j.poll_index;
       acquisition_.complete_group(i,now);acquisition_.release(i,now,false);
       acquisition_.polls[poll_index].next=next;
@@ -392,15 +398,22 @@ void Research::check_write_confirmation(uint16_t cmd) {
 }
 void Research::cache_snapshot(int max_age_ms) {
   if(max_age_ms<1 || max_age_ms>3600000)return;
-  for(const auto &s:acquisition_.cache.states)if(s.used) {
-    Event e;e.kind="cache";e.status=(s.revision && !s.available)?s.error:s.seen?(s.available?(s.fresh(millis(),max_age_ms)?"fresh":"stale"):"unavailable"):"never_received";
+  cache_cursor_=0;cache_max_age_=max_age_ms;
+}
+void Research::emit_cache_entry() {
+  if(events_.full() || cache_cursor_>acquisition_.cache.states.size())return;
+  while(cache_cursor_<acquisition_.cache.states.size()) {
+    const auto &s=acquisition_.cache.states[cache_cursor_++];
+    if(!s.used)continue;
+    Event e;e.kind="cache";e.status=(s.revision && !s.available)?s.error:s.seen?(s.available?(s.fresh(millis(),cache_max_age_)?"fresh":"stale"):"unavailable"):"never_received";
     e.src=s.owner;e.dst=s.source;e.detail=s.error;e.flag=s.has_flag?s.flag:-1;
     e.seen=s.seen;e.available=s.available;e.limits=s.has_limits;e.pb=s.command>>8;e.sb=s.command;e.query_len=2;e.query[0]=s.id>>8;e.query[1]=s.id;
     e.len=s.width;std::copy_n(s.raw,e.len,e.data);
     if(s.has_limits){std::copy_n(s.limits,2*s.width,e.data+e.len);e.len+=2*s.width;}
     e.observed=s.received;e.limits_observed=s.limits_received;e.attempted=s.last_attempt;
-    e.failed_at=s.last_failure;e.failures=s.failures;enqueue(e);
+    e.failed_at=s.last_failure;e.failures=s.failures;enqueue(e);return;
   }
+  event("cache_result","completed");cache_cursor_++;
 }
 void Research::stats() { event("stats", "snapshot"); }
 void Research::emit_stats(const Event &e) {
@@ -444,6 +457,7 @@ void Research::loop() {
     if(normal_acquisition() || !continuous_acquisition_)acquisition_.schedule(now);
     dispatch();
   }
+  emit_cache_entry();
   // One short flush per iteration; never log or delay inside UART callbacks.
   Event e;
   if (events_.pop(e)) {

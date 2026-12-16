@@ -12,6 +12,7 @@ void Research::publish_entities() {
   binary_value(gateway_binary_[0],true,hub_->is_listen_only());
   binary_value(gateway_binary_[1],true,wedged_);
   binary_value(gateway_binary_[2],true,conflict_);
+  binary_value(gateway_binary_[3],true,acquisition_.cache.saturated);
   if(!gateway_seen_ || elapsed(now,gateway_published_,60000)) {
     const float values[]={float(hub_->get_stat_crc_errors()),float(hub_->get_stat_bus_lost()),
       float(hub_->get_stat_failed()),float(events_.dropped()),float(heap_caps_get_free_size(MALLOC_CAP_8BIT)),

@@ -29,6 +29,12 @@ ENTITY_SCHEMA[cv.Optional("antibacterial_temperature")] = sensor.sensor_schema(u
 ENTITY_SCHEMA[cv.Optional("tank_volume")] = sensor.sensor_schema(unit_of_measurement="L", accuracy_decimals=0)
 ENTITY_SCHEMA[cv.Optional("holiday_end_control")] = datetime.datetime_schema(HolidayEnd)
 
+ENERGY = ["total_energy", "energy_counter_1", "energy_counter_2"]
+for index, key in enumerate(ENERGY):
+    ENTITY_SCHEMA[cv.Optional(key)] = sensor.sensor_schema(
+        unit_of_measurement="kWh", accuracy_decimals=3, device_class="energy",
+        **({"state_class": "total"} if index == 0 else {"entity_category": "diagnostic"}))
+
 CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(AquanextProfile),
     cv.Required("bridgenet_id"): cv.use_id(bridgenet.Research),
@@ -57,6 +63,10 @@ async def to_code(config):
         entity=await binary_sensor.new_binary_sensor(config["entities"]["clock_out_of_sync"])
         cg.add(var.set_clock_out_of_sync(entity))
 
+    for index,key in enumerate(ENERGY):
+        if key in config["entities"]:
+            entity=await sensor.new_sensor(config["entities"][key])
+            cg.add(var.set_energy(index,entity))
     for index,key in enumerate(("antibacterial_temperature", "tank_volume")):
         if key in config["entities"]:
             entity=await sensor.new_sensor(config["entities"][key])

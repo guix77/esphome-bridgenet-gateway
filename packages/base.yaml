@@ -102,3 +102,6 @@ bridgenet:
       name: "Transport wedged"
     address_conflict:
       name: "Address conflict"
+    cache_saturated:
+      name: "Cache saturated"
+      device_class: problem

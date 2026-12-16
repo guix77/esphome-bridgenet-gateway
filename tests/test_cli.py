@@ -33,6 +33,8 @@ def fake_api(monkeypatch, tmp_path):
                 records=[{'kind':'transaction_result','status':Client.write_status,'request_id':data['request_id']}]
             elif service.name.startswith('research_write_') and service.name!='research_write_session':
                 records=[{'kind':'write_result','status':Client.write_status,'request_id':data['request_id']}]
+            elif service.name=='research_cache':
+                records=[{'kind':'cache_result','status':'completed','request_id':-1}]
             elif service.name=='research_resume':
                 records=[{'kind':'acquisition','status':'resumed','request_id':-1}]
             else: records=[{'kind':'write_session' if service.name=='research_write_session' else 'session','status':'armed','request_id':-1}]
@@ -156,3 +158,11 @@ def test_holiday_deadline_covers_queue_and_confirmation():
     assert p.parse_args(['holidays', '--stop', '--output', 'unused.jsonl']).timeout == 405
     assert p.parse_args(['clock', '2026-12-29T18:30', '--output', 'unused.jsonl']).timeout == 75
     assert p.parse_args(['write', '0220', '1', '--output', 'unused.jsonl']).timeout == 75
+
+
+def test_cache_waits_for_stream_completion(fake_api):
+    client,make_args,path=fake_api
+    args=make_args();args.operation='cache';args.max_age_ms=60000
+    asyncio.run(live(args))
+    assert client.calls==[('research_cache',{'max_age_ms':60000})]
+    assert 'cache_result' in (path/'capture.jsonl').read_text()

@@ -44,6 +44,19 @@ void AquanextProfile::publish() {
       temperature_published_[i]=now;
     }
   }
+  for(unsigned i=0;i<3;i++) {
+    auto *entity=energy_[i];if(!entity)continue;
+    auto *low=core_->cache().get(0x7c,ENERGY_IDS[i][0]);
+    auto *high=core_->cache().get(0x7c,ENERGY_IDS[i][1]);
+    if(!low || !high || !low->seen || !high->seen || !low->available || !high->available ||
+       low->width!=2 || high->width!=2 || !low->observation || low->observation!=high->observation)continue;
+    const uint32_t raw=uint32_t(low->raw[0]) | (uint32_t(low->raw[1])<<8) |
+      (uint32_t(high->raw[0])<<16) | (uint32_t(high->raw[1])<<24);
+    if(!energy_seen_[i] || energy_raw_[i]!=raw) {
+      energy_raw_[i]=raw;energy_seen_[i]=true;
+      entity->publish_state(float(double(raw)/360.0));
+    }
+  }
   const uint16_t installer_ids[]={0x7d26,0x4c2d};
   for(unsigned i=0;i<2;i++) {
     const float raw=value(installer_ids[i]);

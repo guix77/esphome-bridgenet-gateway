@@ -45,6 +45,9 @@ class Research : public Component {
   void add_poll(int dst,int cmd,int reg,uint32_t interval,uint32_t max_age,uint32_t timeout,int retries,bool prefer) {
     if(!acquisition_.add_poll(dst,cmd,reg,interval,max_age,timeout,retries,prefer))config_valid_=false;
   }
+  void add_pair_poll(int dst,int cmd,int reg,int second,uint32_t interval,uint32_t max_age,uint32_t timeout,int retries,bool prefer) {
+    if(!acquisition_.add_pair_poll(dst,cmd,reg,second,interval,max_age,timeout,retries,prefer))config_valid_=false;
+  }
 #ifdef USE_SENSOR
   void set_gateway_sensor(unsigned index,sensor::Sensor *entity) {gateway_sensors_[index]=entity;}
   void set_gateway_binary(unsigned index,binary_sensor::BinarySensor *entity) {gateway_binary_[index]=entity;}
@@ -89,10 +92,13 @@ class Research : public Component {
   uint32_t gateway_published_{};
   bool gateway_seen_{};
   sensor::Sensor *gateway_sensors_[7]{};
-  binary_sensor::BinarySensor *gateway_binary_[3]{};
+  binary_sensor::BinarySensor *gateway_binary_[4]{};
 #endif
   uint32_t observation_id_{};
   Acquisition acquisition_;
+  unsigned cache_cursor_{MAX_CACHE_ENTRIES+1};
+  uint32_t cache_max_age_{60000};
+  void emit_cache_entry();
   int active_job_{-1};
   uint32_t transport_timeout_{10000},write_confirmation_timeout_{30000},last_sent_{0};
   bool sent_{false},allow_writes_{false},config_valid_{true};

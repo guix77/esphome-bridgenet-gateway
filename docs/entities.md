@@ -79,6 +79,39 @@ payloads remain available independently. Do not provoke faults for qualification
 All names are English, with stable semantic keys. Native ESPHome identity is not
 the old MQTT unique ID: automatic history/entity-ID migration is not assumed.
 
+## Energy counters
+
+All three DA counters belong to Aquanext and use kWh with three decimal places.
+
+| Entity | Low/high words | HA metadata | Default |
+|---|---|---|---|
+| Total energy | `40da/41da` | `energy`, `state_class: total` | Enabled, ordinary equipment entity |
+| Energy counter 1 | `52da/53da` | `energy`, diagnostic, no state class | Disabled |
+| Energy counter 2 | `54da/55da` | `energy`, diagnostic, no state class | Disabled |
+
+Total energy represents the heater's U7.1 cumulative index. The conversion is
+`uint32 / 360` kWh (10 kJ per increment), strongly supported by the recorded IHM
+comparison. This is a device-reported index, not an independently calibrated meter.
+The two subcounter assignments remain unknown: neither is labelled heat pump or
+resistance. They provisionally share the conversion, with no long-term statistical
+state class until their semantics are qualified. HA registry enablement does not
+turn their acquisition on or off.
+
+Each pair is read together every five minutes through the shared scheduler,
+independently of optional opportunistic grouping. Two available unsigned LE words
+from the same observation are required; the availability mask is not numeric data.
+A complete pair is published on initial validity and subsequent raw-count changes.
+Partial, malformed or missing data retain the last valid value; initial state is
+unknown. Words such as `0x8000` are valid unsigned counter data, not temperature
+sentinels. Raw uint32 counts remain exact internally; HA numeric transport uses
+ESPHome floating-point values. No derived power integration, software reset,
+flash-based accumulation or write command is added.
+
+The observed scale, additive identity and qualification limits are in
+[energy research](../research/protocol.md#native-lifetime-energy-candidates).
+Grouped DA reads, differential scale, source assignment and reset behavior still
+need hardware qualification. No meter reset behavior is inferred from a decrease.
+
 ## Control exposure policy
 
 Installer-only parameters are read-only diagnostics, disabled by default in the
@@ -151,7 +184,9 @@ after the firmware update that introduces these labels.
 
 The gateway owns CRC errors, arbitration losses, failed transactions, capture
 drops, free/minimum heap, largest heap block, passive mode, transport-wedged and
-address-conflict states. They reuse current hub/cache diagnostics, not another
+address-conflict and Cache saturated states. Cache saturated is a diagnostic
+problem indicator, latched until reboot if a new cache entry was refused.
+They reuse current hub/cache diagnostics, not another
 acquisition path. Numeric diagnostics publish every minute; booleans on change.
 Counters use zero decimal places and `total_increasing`; heap sizes use bytes,
 `data_size` and `measurement`. All are diagnostic entities.

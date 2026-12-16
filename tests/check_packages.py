@@ -61,6 +61,15 @@ def standard(data):
     device, = data['esphome']['devices']
     assert device['id'] == 'aquanext_device' and device['relation'] == 'via'
     assert data['esphome']['friendly_name'] == 'BridgeNet gateway'
+    energy = data['bridgenet_aquanext']['entities']
+    assert energy['total_energy']['state_class'] == 'total'
+    for key in ('energy_counter_1', 'energy_counter_2'):
+        assert energy[key]['disabled_by_default']
+        assert energy[key].get('state_class', '') == ''
+    for key in ('total_energy', 'energy_counter_1', 'energy_counter_2'):
+        assert energy[key]['unit_of_measurement'] == 'kWh'
+        assert energy[key]['device_class'] == 'energy'
+        assert energy[key]['accuracy_decimals'] == 3
     assert data['ebus']['listen_only']
     entities = data['bridgenet_aquanext']['entities']
     assert entities['clock']['disabled_by_default']
@@ -98,7 +107,7 @@ def main():
                                     'developer': 'packages/aquanext/developer.yaml'}, credentials=False)
     developer(local_dev)
     assert local_dev['bridgenet']['polls'] == local['bridgenet']['polls']
-    assert len(local['bridgenet']['polls']) == 24
+    assert len(local['bridgenet']['polls']) == 27
     generic = resolve('generic', {'gateway': 'packages/base.yaml', 'developer': 'packages/developer.yaml'})
     developer(generic, model=False)
     assert 'bridgenet_aquanext' not in generic and not generic['bridgenet']['polls']

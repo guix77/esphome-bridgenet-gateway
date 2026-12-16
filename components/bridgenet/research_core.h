@@ -29,6 +29,7 @@ template<typename T, size_t N> class BoundedQueue {
     if (!size_) return false;
     item = items_[head_]; head_ = (head_ + 1) % N; size_--; return true;
   }
+  bool full() const { return size_ == N; }
   uint32_t dropped() const { return dropped_; }
  private:
   std::array<T, N> items_{};

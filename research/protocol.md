@@ -264,10 +264,13 @@ provided the same register family. The previously derived Nuos identity was 1684
 Next validation: read all six words after an ordinary heat-pump-only cycle; compare
 deltas to HA heating-source history and the independent electrical meter over the same
 interval. Allow for standby consumption, estimation error and counter update timing. No
-dedicated forced cycle or extra instrumentation required. Candidate standard HA energy
-entities: total, plus two components once their meaning is established. Use appropriate
-energy units and total-increasing semantics only after confirming lifetime/reset
-behavior. Preserve raw counts for research.
+dedicated forced cycle or extra instrumentation required. Standard now exposes
+[the total and two neutral diagnostic subcounters](../docs/entities.md#energy-counters),
+without assigning either component to a heating source. The implementation uses
+explicit paired reads, which have not yet been hardware-qualified by these
+individual-word observations. Differential calibration and lifetime/reset behavior
+remain open; no new observation or experiment is implied by implementing entities.
+Raw counts are preserved for research.
 
 ### Earlier unsuccessful energy leads
 

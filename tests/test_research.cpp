@@ -196,10 +196,59 @@ void native_controls() {
   assert(q.device.control_setting(0x0220,0));test_now+=1000;q.loop();assert(q.wedged());
 
 }
+void paired_energy_and_capacity() {
+  test_now=100;ebus::EBUSHub hub;Probe core;core.set_hub(&hub);
+  core.set_continuous_acquisition(true);
+  core.add_pair_poll(0x7c,0x2000,0x40da,0x41da,300000,300000,10000,0,true);
+  core.setup();
+  assert(core.cache().get(0x7c,0x40da) && !core.cache().get(0x7c,0x40da)->seen);
+  assert(core.cache().get(0x77,0x6147));
+  for(int id=0;id<200;id++)core.cache().get(0x52,id,true);
+  assert(core.cache().saturated && core.cache().get(0x7c,0x40da));
+  core.loop();assert(hub.last_data==std::vector<uint8_t>({0x40,0xda,0x41,0xda}));
+  hub.done(true,answer({3,0x72,0x40,0x17,0}));
+  auto *low=core.cache().get(0x7c,0x40da),*high=core.cache().get(0x7c,0x41da);
+  assert(low->seen && high->seen && low->observation==high->observation);
+  core.loop();assert(hub.sends==1);
+  // Export beyond the 64-event queue without a bulk snapshot allocation or drops.
+  for(int n=0;n<200;n++)core.loop();
+  const auto drops=core.dropped();test_logs.clear();core.cache_snapshot();
+  for(int n=0;n<200;n++)core.loop();
+  unsigned records=0;for(const auto &line:test_logs)if(line.find("\"kind\":\"cache\"")!=std::string::npos)records++;
+  assert(records==128 && core.dropped()==drops && logged("cache_result"));
+  // Explicit pairs never fall back to separate words after failure.
+  test_now+=300000;core.loop();assert(hub.sends==2);hub.done(false,{});
+  test_now+=300000;core.loop();assert(hub.sends==3);
+  assert(hub.last_data==std::vector<uint8_t>({0x40,0xda,0x41,0xda}));hub.done(true,answer({0}));
+  Acquisition acquisition;
+  assert(acquisition.add_pair_poll(0x7c,0x2000,0x40da,0x41da,100,100,10,0,true));
+  assert(!acquisition.add_poll(0x7c,0x2000,0x41da,100,100,10,0,true));
+  assert(!acquisition.add_pair_poll(0xfe,0x2001,0x40da,0x41da,100,100,10,0,true));
+  acquisition.grouping=true;acquisition.schedule(0);auto index=acquisition.select(0);
+  acquisition.group(index);assert(acquisition.jobs[index].count==2 && acquisition.jobs[index].paired);
+  uint32_t next{};assert(!acquisition.fresh_poll(acquisition.polls[0],0,next));
+  auto *l=acquisition.cache.get(0x7c,0x40da,true),*h=acquisition.cache.get(0x7c,0x41da,true);
+  l->seen=l->available=h->seen=h->available=true;l->observation=1;h->observation=2;
+  assert(!acquisition.fresh_poll(acquisition.polls[0],0,next));
+  h->observation=1;assert(acquisition.fresh_poll(acquisition.polls[0],0,next));
+  // Opportunistic groups must not be pruned merely because their first word refreshed.
+  test_now=100;ebus::EBUSHub grouped_hub;Probe grouped;grouped.set_hub(&grouped_hub);
+  grouped.set_continuous_acquisition(true);grouped.set_group_reads(true);
+  grouped.add_poll(0x7c,0x2000,0x6313,100,100,10000,1,true);
+  grouped.add_poll(0x7c,0x2000,0x6413,100,100,10000,1,true);grouped.setup();
+  grouped.loop();assert(grouped_hub.last_data.size()==4);grouped_hub.done(true,answer({3,0,2,0,2}));
+  test_now=5100;grouped.engine().schedule(test_now);
+  auto selected=grouped.engine().select(test_now);assert(selected>=0);grouped.engine().group(selected);
+  auto *fresh=grouped.cache().get(0x7c,0x6313);fresh->received=test_now;
+  grouped.loop();assert(grouped_hub.sends==2 && grouped_hub.last_data.size()==4);
+  Acquisition capacity;
+  for(unsigned n=0;n<MAX_POLLS;n++)assert(capacity.add_poll(0x52,0x2000,n,100,100,10,0,true));
+  assert(!capacity.add_poll(0x52,0x2000,200,100,100,10,0,true));
+}
 int main() {
   native_controls();
   continuous_sessions();
-  cache_and_scheduler();encoders();bounded_jobs_and_failures();
+  paired_energy_and_capacity();cache_and_scheduler();encoders();bounded_jobs_and_failures();
   test_now=6000;ebus::EBUSHub locked;Research passive;passive.set_hub(&locked);passive.setup();
   passive.session(60);passive.read_register(1,0x7c,0x2000,0x6313);passive.write_session(60);
   passive.submit_write(2,encode_setting(0x0220,1));assert(locked.passive && locked.sends==0);

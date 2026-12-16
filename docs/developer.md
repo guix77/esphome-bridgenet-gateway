@@ -160,7 +160,9 @@ owner. All candidates in the window remain visible; absence of a candidate is no
 
 A normal `read` bypasses cached values but can share a matching in-flight read.
 Add `--max-age-ms 60000` to accept a sufficiently fresh cached observation instead.
-The passive `cache` command does not require arming. Its records include value
+The passive `cache` command does not require arming. Its incremental export ends
+with `cache_result: completed`; the CLI waits for that marker within its result
+deadline. Its records include value
 and limit timestamps, state/provenance and the last read failure.
 
 ## Typed writes

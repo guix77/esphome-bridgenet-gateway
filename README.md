@@ -1,7 +1,7 @@
 # ESPHome BridgeNet gateway
 
 **Connect a Chaffoteaux Aquanext water heater to Home Assistant locally through
-BridgeNet/eBUS, using an ESPHome gateway.** Read temperatures and operating states,
+BridgeNet/eBUS, using an ESPHome gateway.** Read temperatures, cumulative energy and operating states,
 change user settings and prepare holidays without ebusd, MQTT, cloud or Nestor.
 
 Version **0.1.0** provides a Standard package for normal operation and an optional

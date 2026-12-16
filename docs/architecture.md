@@ -75,7 +75,7 @@ substantiate timing claims.
 
 ## Acquisition and typed commands
 
-`acquisition.h` provides a fixed 32-entry register cache, 24 configured poll slots
+`acquisition.h` provides a fixed 128-entry register cache, 96 configured poll slots
 and 16 application read jobs, each with up to four explicit request IDs. Duplicate
 readers share an existing pending transaction; overflow is reported instead of
 creating another identical read. One typed write may be pending. Three explicit
@@ -83,6 +83,32 @@ reads can precede a due background job; write admission similarly yields to read
 after a bounded streak. No application backlog is copied into the upstream queue.
 A single pending-command slot is shared by raw transactions and typed writes.
 The generic decoder remains separate from `bridgenet_aquanext/aquanext.h`.
+
+Each configured poll holds one register or an explicit two-register `2000` pair.
+Explicit pairs stay together on retry/failure and never depend on `group_reads`.
+Freshness suppression requires both words to share a valid observation; acquisition
+of one word cannot refresh the pair. Energy assembly and unsigned interpretation
+belong to Aquanext, not the structural decoder or transport.
+
+Configured poll entries are created before bus callbacks are installed; Aquanext
+also creates its three passive-only register entries at profile binding. Only
+registers needed by the loaded profile/configuration are reserved, not the future
+research catalogue. Afterwards every entry follows the same rule: latest usable
+observation plus validity/provenance, no eviction, refusal of new keys at capacity.
+A refused creation latches Cache saturated. Existing keys remain writable at
+capacity. Both Standard and Developer use identical fixed capacities; no dynamic
+map, allocation per observation or separate cache policy is introduced.
+
+On the pinned ESP32-C6 ABI, RegisterState is 52 bytes, Poll 28 bytes (including a
+pair), and ReadJob 64 bytes. The fixed Acquisition object is 10,400 bytes including
+its cache-saturation flag. This capacity covers the currently identified Standard
+and Developer register set with discovery margin. Protocol history/schedule blocks
+remain profile-specific state rather than artificial register-cache entries.
+
+Developer cache export emits one entry per loop when queue space is available,
+then a `cache_result: completed` record. The CLI waits for completion rather than
+assuming a two-second export. It does not allocate a second cache-sized snapshot
+or enlarge the existing 64-event queue; entries reflect their state when exported.
 
 Normal acquisition is independent of API clients and research leases. The core
 keeps periodic jobs separate from explicit session-bound requests, including when

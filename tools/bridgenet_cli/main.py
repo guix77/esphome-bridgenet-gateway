@@ -153,9 +153,9 @@ async def live(args):
             record = parse_log(msg.message)
             if record and record.get("kind") == "frame" and record.get("src") == 0x77 and record.get("pb") == 0x20 and record.get("sb") == 0x70:
                 clocks.append(decode_clock_payload(bytes.fromhex(record["hex"])))
-            if record and record.get("kind") in ("request", "result", "session", "write_result", "write_session", "acquisition", "transaction_result"):
+            if record and record.get("kind") in ("request", "result", "session", "write_result", "write_session", "acquisition", "transaction_result", "cache_result"):
                 request_id = record.get("request_id", -1)
-                if request_id >= 0 or record["kind"] in ("session", "write_session", "acquisition"):
+                if request_id >= 0 or record["kind"] in ("session", "write_session", "acquisition", "cache_result"):
                     results.setdefault(request_id, []).append(record)
                     changed.set()
         client.subscribe_logs(on_log,log_level=api.LogLevel.LOG_LEVEL_INFO,dump_config=False)
@@ -182,7 +182,10 @@ async def live(args):
                 print(json.dumps({"device_clock_observations":clocks}), file=sys.stderr)
         elif args.operation in ("stats", "cache"):
             await action("research_" + args.operation, {"max_age_ms":args.max_age_ms} if args.operation=="cache" else {})
-            await wait(2)
+            if args.operation=="cache":
+                await terminal(-1,"cache_result")
+            else:
+                await wait(2)
         elif args.operation in ("session", "write-session", "resume"):
             kind = "acquisition" if args.operation == "resume" else "write_session" if args.operation == "write-session" else "session"
             await action("research_resume" if args.operation == "resume" else "research_" + kind,

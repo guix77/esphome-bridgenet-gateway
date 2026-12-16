@@ -142,11 +142,38 @@ bridgenet:
       register: 0x4c2d
       interval: 3600s
       max_age: 3600s
+    # Explicit coherent uint32 pairs; independent of opportunistic group_reads.
+    - destination: 0x7c
+      command: 0x2000
+      registers: [0x40da, 0x41da]
+      interval: 300s
+      max_age: 300s
+    - destination: 0x7c
+      command: 0x2000
+      registers: [0x52da, 0x53da]
+      interval: 300s
+      max_age: 300s
+    - destination: 0x7c
+      command: 0x2000
+      registers: [0x54da, 0x55da]
+      interval: 300s
+      max_age: 300s
 
 bridgenet_aquanext:
   id: aquanext_profile
   bridgenet_id: research
   entities:
+    total_energy:
+      name: "Total energy"
+      device_id: aquanext_device
+    energy_counter_1:
+      name: "Energy counter 1"
+      device_id: aquanext_device
+      disabled_by_default: true
+    energy_counter_2:
+      name: "Energy counter 2"
+      device_id: aquanext_device
+      disabled_by_default: true
     tank_dome_temp:
       name: "Tank dome temperature"
       device_id: aquanext_device
