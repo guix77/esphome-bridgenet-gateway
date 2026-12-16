@@ -95,6 +95,9 @@ void Research::frame(const ebus::EBUSDecodedFrame &f, bool response) {
   } else { last_frame_=f; have_frame_=true; }
   enqueue(e);
   if(profile_)profile_->frame(f,response,observation);
+  if(!response && profile_ && confirmation_.used &&
+     !elapsed(millis(),confirmation_sent_,confirmation_.command.confirmation_timeout) &&
+     profile_->confirms(confirmation_.command,f))finish_confirmation("confirmed");
   if(!response && profile_ && write_.used && write_.awaiting && !write_.command.raw &&
      !elapsed(millis(),write_sent_,write_confirmation_timeout_) && profile_->confirms(write_.command,f))finish_write("confirmed");
 }
@@ -126,6 +129,7 @@ void Research::close_session(bool pause_normal) {
     const bool keep_normal=normal_acquisition();
     hub_->set_listen_only(!keep_normal && !(normal_pending && pending_transport_));
     write_session_ms_=0;
+    if(confirmation_.used && (pause_normal || !confirmation_.control))finish_confirmation("unconfirmed");
     if(write_.used && !(keep_normal && write_.control) && !(pending_transport_ && active_job_<0))finish_write(write_.started?"unconfirmed":"cancelled");
     for(unsigned i=0;i<acquisition_.jobs.size();i++)if(acquisition_.jobs[i].used) {
       auto &job=acquisition_.jobs[i];
@@ -228,7 +232,13 @@ void Research::dispatch() {
         if(!write_.used)return;
         if(wedged_ || (!write_.control && !armed())){finish_write("unconfirmed");return;}
         if(!success){finish_write("transport_failed");return;}
-        event(write_.command.raw?"transaction_result":"write_result","sent",write_.id);
+        write_event(write_.command.raw?"transaction_result":"write_result","sent",write_.id,write_.command);
+        if(write_.command.confirmation_timeout && !write_.command.raw) {
+          if(confirmation_.used)finish_confirmation("unconfirmed_superseded");
+          confirmation_=write_;confirmation_.awaiting=true;confirmation_sent_=millis();write_=PendingWrite{};
+          if(profile_)profile_->write_sent(confirmation_.command);
+          return;
+        }
         if(write_.command.raw) {
           // Broadcast/master ACK completion has no response object in the pinned transport.
           const bool has_reply=response.src!=0 || response.dst!=0 || !response.data.empty();
@@ -301,6 +311,7 @@ void Research::dispatch() {
 void Research::write_session(int seconds) {
   if(seconds==0){
     write_session_ms_=0;
+    if(confirmation_.used && !confirmation_.control)finish_confirmation("unconfirmed");
     if(write_.used && !write_.control && write_.command.requires_write && pending_transport_ && active_job_<0){wedged_=true;session(0);}
     else if(write_.used && !write_.control && write_.command.requires_write)finish_write(write_.started?"unconfirmed":"cancelled");
     event("write_session","disabled");return;
@@ -312,10 +323,14 @@ void Research::write_session(int seconds) {
 bool Research::submit_control(const DeviceProfile *profile,const WriteCommand &w) {
   if(!profile || profile!=profile_ || w.raw || !w.valid || w.len>32 || !allow_writes_ ||
      !normal_acquisition() || !acquiring() || !valid_destination(w.dst) || w.dst==hub_->get_address() || write_.used) {
-    event("control_result", "rejected");return false;
+    const char *reason=(!profile || profile!=profile_)?"invalid_profile":
+      (w.raw || !w.valid || w.len>32)?"invalid_command":!allow_writes_?"writes_disabled":
+      (!normal_acquisition() || !acquiring())?"acquisition_inactive":
+      (!valid_destination(w.dst) || w.dst==hub_->get_address())?"invalid_destination":"write_busy";
+    write_event("control_result", "rejected",-1,w,reason);return false;
   }
-  write_.command=w;write_.id=control_id_++;write_.used=true;write_.control=true;write_.queued=millis();
-  event("control_result","accepted",write_.id);dispatch();return true;
+  write_=PendingWrite{};write_.command=w;write_.id=control_id_++;write_.used=true;write_.control=true;write_.queued=millis();
+  write_event("control_result","accepted",write_.id,w);dispatch();return true;
 }
 void Research::submit_write(int id,const WriteCommand &w) {
   const char *kind=w.raw?"transaction_result":"write_result";
@@ -355,8 +370,17 @@ void Research::transaction(int id,int dst,int cmd,const std::string &payload,
   w.requires_write=!((cmd==0x2000 && w.len>=2 && w.len<=16 && w.len%2==0) || (cmd==0x2001 && w.len==2));
   submit_write(id,w);
 }
+void Research::write_event(const char *kind,const char *status,int id,const WriteCommand &w,const char *detail) {
+  Event e;e.kind=kind;e.status=status;e.detail=detail;e.request_id=id;e.dst=w.dst;e.pb=w.command>>8;e.sb=w.command;
+  e.len=std::min<unsigned>(w.len,sizeof(e.data));std::copy_n(w.data,e.len,e.data);enqueue(e);
+}
+void Research::finish_confirmation(const char *status) {
+  write_event("write_result",status,confirmation_.id,confirmation_.command);
+  const auto command=confirmation_.command;confirmation_=PendingWrite{};
+  if(profile_)profile_->write_finished(command);
+}
 void Research::finish_write(const char *status) {
-  event(write_.command.raw?"transaction_result":"write_result",status,write_.id);write_=PendingWrite{};
+  write_event(write_.command.raw?"transaction_result":"write_result",status,write_.id,write_.command);write_=PendingWrite{};
 }
 void Research::check_write_confirmation(uint16_t cmd) {
   if(!write_.used || !write_.awaiting || write_.command.raw ||
@@ -409,6 +433,7 @@ void Research::loop() {
     const auto &job=acquisition_.jobs[active_job_];
     if(job.dst==0xfe && elapsed(now,started_,job.timeout))finish_read(job.candidate?"ok":"response_timeout",!job.candidate);
   }
+  if(confirmation_.used && elapsed(now,confirmation_sent_,confirmation_.command.confirmation_timeout))finish_confirmation("unconfirmed");
   if(write_.used && write_.awaiting) {
     if(write_.command.raw) {
       if(elapsed(now,write_sent_,write_.command.response_timeout))finish_write(write_.candidate?"observed":"response_timeout");
@@ -444,8 +469,8 @@ void Research::loop() {
       std::snprintf(decoded+used,sizeof(decoded)-used,"]}");
     }
     char query[65];for(size_t i=0;i<e.query_len;i++)std::snprintf(query+2*i,3,"%02x",e.query[i]);query[2*e.query_len]=0;
-    ESP_LOGI("bn", "BN {\"v\":1,\"boot\":%u,\"seq\":%u,\"ms\":%u,\"kind\":\"%s\",\"status\":\"%s\",\"request_id\":%d,\"src\":%u,\"dst\":%u,\"pb\":%u,\"sb\":%u,\"hex\":\"%s\",\"query\":\"%s\",\"decoded\":%s}",
-      (unsigned)boot_,(unsigned)e.seq,(unsigned)e.ms,e.kind,e.status,(int)e.request_id,e.src,e.dst,e.pb,e.sb,hex,query,decoded);
+    ESP_LOGI("bn", "BN {\"v\":1,\"boot\":%u,\"seq\":%u,\"ms\":%u,\"kind\":\"%s\",\"status\":\"%s\",\"detail\":\"%s\",\"request_id\":%d,\"src\":%u,\"dst\":%u,\"pb\":%u,\"sb\":%u,\"hex\":\"%s\",\"query\":\"%s\",\"decoded\":%s}",
+      (unsigned)boot_,(unsigned)e.seq,(unsigned)e.ms,e.kind,e.status,e.detail,(int)e.request_id,e.src,e.dst,e.pb,e.sb,hex,query,decoded);
   }
   if (elapsed(now,last_stats_,10000)) { last_stats_=now; stats(); }
 }

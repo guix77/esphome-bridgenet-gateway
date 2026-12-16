@@ -76,7 +76,7 @@ inline WriteCommand encode_clock(int year,int month,int day,int hour,int minute)
   w.data[4]=weekday;w.data[5]=year-2000;w.len=6;w.valid=true;return w;
 }
 inline WriteCommand encode_holidays(bool active,int year,int month,int day,int hour,int minute,int flag) {
-  WriteCommand w;w.dst=0xfe;w.command=0x2071;w.len=7;
+  WriteCommand w;w.dst=0xfe;w.command=0x2071;w.len=7;w.confirmation_timeout=360000;
   if(!active) {w.data[0]=0;std::memset(w.data+1,0xff,6);w.valid=true;return w;}
   if(!valid_date(year,month,day) || hour<0 || hour>23 || minute<0 || minute>59 || flag<0 || flag>254)return w;
   w.data[0]=3;w.data[1]=minute;w.data[2]=hour;w.data[3]=day;

@@ -9,7 +9,7 @@
 #endif
 namespace esphome::bridgenet {
 // EntityBase clears local state, then native API publishes missing_state=true.
-// Used only for an explicit withdrawal, such as a confirmed holiday stop.
+// Used for explicit withdrawals and rollback to an unobserved holiday state.
 template<typename T> void clear_entity(T *entity) {
   if(!entity || !entity->has_state())return;
   entity->set_has_state(false);
@@ -73,18 +73,23 @@ void AquanextProfile::publish() {
     business_text_[2]->publish_state(clock_value);
     clock_published_observation_=clock.observation;
   }
-  const auto &holiday=broadcast_state_[2];
-  const bool holiday_valid=holiday.seen && holiday.size==7 && (holiday.data[0]==0 || holiday.data[0]==3);
-  binary_value(holidays_,holiday_valid,holiday_valid && holiday.data[0]==3);
+  const auto &observed=broadcast_state_[2];
+  const auto *holiday=holiday_optimistic_?holiday_requested_:observed.data;
+  const bool holiday_valid=holiday_optimistic_ || (observed.seen && observed.size==7);
+  if(holiday_valid)binary_value(holidays_,true,holiday[0]==3);
+  else clear_entity(holidays_);
   std::string end;
-  if(holiday_valid && holiday.data[0]==3)
-    end=local_timestamp(2000+holiday.data[5],holiday.data[4],holiday.data[3],holiday.data[2],holiday.data[1]);
-  text_value(business_text_[3],end);
-  if(holiday_valid && holiday.data[0]==0)clear_entity(business_text_[3]);
+  if(holiday_valid && holiday[0]==3)
+    end=local_timestamp(2000+holiday[5],holiday[4],holiday[3],holiday[2],holiday[1]);
+  if(!end.empty())text_value(business_text_[3],end);
+  else clear_entity(business_text_[3]);
+
 #ifdef USE_DATETIME_DATETIME
-  if(holiday_end_) {
-    if(!end.empty())holiday_end_->observed(2000+holiday.data[5],holiday.data[4],holiday.data[3],holiday.data[2],holiday.data[1]);
-    if(holiday_valid && holiday.data[0]==0)holiday_end_->stopped();
+  // Draft initialization must also use real observations, never optimistic presentation.
+  if(holiday_end_ && observed.seen && observed.size==7) {
+    if(observed.data[0]==3 && !local_timestamp(2000+observed.data[5],observed.data[4],observed.data[3],observed.data[2],observed.data[1]).empty())
+      holiday_end_->observed(2000+observed.data[5],observed.data[4],observed.data[3],observed.data[2],observed.data[1]);
+    if(observed.data[0]==0)holiday_end_->stopped();
   }
 #endif
 

@@ -29,6 +29,8 @@ class AquanextProfile : public Component, public DeviceProfile {
   }
   void frame(const ebus::EBUSDecodedFrame &f,bool response,uint32_t observation) override;
   void publish() override;
+  void write_sent(const WriteCommand &w) override;
+  void write_finished(const WriteCommand &w) override;
   void write_setting(int id,int reg,int value);
   bool control_setting(int reg,int value);
   bool control_holidays(bool active,int year=0,int month=0,int day=0,int hour=0,int minute=0);
@@ -50,11 +52,15 @@ class AquanextProfile : public Component, public DeviceProfile {
   void set_installer(unsigned index,sensor::Sensor *entity) {installer_[index]=entity;}
 #ifdef USE_DATETIME_DATETIME
   void set_holiday_end(HolidayEnd *entity) {holiday_end_=entity;}
+  bool program_holidays() {return holiday_end_ && holiday_end_->program();}
 #endif
 #endif
  protected:
   Research *core_{};
   BroadcastState broadcast_state_[3]{};
+  // HA presentation only. Never insert requested values into observed protocol state.
+  bool holiday_optimistic_{};
+  uint8_t holiday_requested_[7]{};
   uint32_t clock_attempt_{};bool clock_attempted_{};
 #ifdef USE_SENSOR
   sensor::Sensor *temperatures_[14]{};

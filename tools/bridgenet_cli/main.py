@@ -44,7 +44,7 @@ def parser():
     holidays.add_argument("--flag", type=int)
     for writer in (setting, clock, holidays):
         writer.add_argument("--output", type=Path, required=True)
-        writer.add_argument("--timeout", type=float, default=75)
+        writer.add_argument("--timeout", type=float, default=405 if writer is holidays else 75)
     session = sub.add_parser("session"); session.add_argument("seconds", type=int, choices=range(301), metavar="0..300")
     for name in ("read", "scan"):
         r = sub.add_parser(name)

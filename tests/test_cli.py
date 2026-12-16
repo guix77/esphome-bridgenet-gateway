@@ -149,3 +149,10 @@ def test_raw_deferred_selector_must_be_bounded(fake_api):
     with pytest.raises(ValueError,match='bounded nonzero'):
         asyncio.run(live(args))
     assert not client.calls
+
+
+def test_holiday_deadline_covers_queue_and_confirmation():
+    p = parser()
+    assert p.parse_args(['holidays', '--stop', '--output', 'unused.jsonl']).timeout == 405
+    assert p.parse_args(['clock', '2026-12-29T18:30', '--output', 'unused.jsonl']).timeout == 75
+    assert p.parse_args(['write', '0220', '1', '--output', 'unused.jsonl']).timeout == 75

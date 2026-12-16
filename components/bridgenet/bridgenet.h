@@ -80,6 +80,8 @@ class Research : public Component {
   void finish_read(const char *status,bool failed);
   void observe(uint8_t owner,uint8_t source,uint16_t cmd,const Decoded &decoded,const uint8_t *body,uint32_t observation=0);
   void finish_write(const char *status);
+  void finish_confirmation(const char *status);
+  void write_event(const char *kind,const char *status,int id,const WriteCommand &command,const char *detail="");
   void check_write_confirmation(uint16_t cmd);
   void publish_entities();
   DeviceProfile *profile_{nullptr};
@@ -95,7 +97,8 @@ class Research : public Component {
   uint32_t transport_timeout_{10000},write_confirmation_timeout_{30000},last_sent_{0};
   bool sent_{false},allow_writes_{false},config_valid_{true};
   uint32_t write_session_start_{0},write_session_ms_{0},write_sent_{0};
-  struct PendingWrite {WriteCommand command{};int id{-1};bool used{},started{},awaiting{},candidate{},control{};uint32_t queued{},baseline_revision{};} write_;
+  struct PendingWrite {WriteCommand command{};int id{-1};bool used{},started{},awaiting{},candidate{},control{};uint32_t queued{},baseline_revision{};} write_, confirmation_;
+  uint32_t confirmation_sent_{};
   unsigned explicit_streak_{0};
   int control_id_{0x70000000};
   void emit_stats(const Event &event);

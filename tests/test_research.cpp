@@ -14,7 +14,7 @@ struct Probe : Research {
   bool busy(){return busy_;}bool wedged(){return wedged_;}
   unsigned dropped(){return events_.dropped();}
   bool normal(){return normal_acquisition();}bool research(){return armed();}
-  bool writing(){return write_.used;}
+  bool writing(){return write_.used || confirmation_.used;}
   Acquisition &engine(){return acquisition_;}
 };
 void flush(Research &r){for(int i=0;i<100;i++)r.loop();}

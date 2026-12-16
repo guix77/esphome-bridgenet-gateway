@@ -6,10 +6,21 @@ namespace esphome::bridgenet {
 void AquanextProfile::frame(const ebus::EBUSDecodedFrame &f,bool response,uint32_t observation) {
   const uint16_t cmd=(f.pb<<8)|f.sb;
   if(response || f.src!=0x77 || f.dst!=0xfe || (cmd!=0x2004 && cmd!=0x2070 && cmd!=0x2071))return;
+  // Retain the last usable holiday observation for rollback, including during optimism.
+  if(cmd==0x2071 && (f.data_len!=7 || (f.data[0]!=0 && f.data[0]!=3) ||
+     (f.data[0]==3 && (!valid_date(2000+f.data[5],f.data[4],f.data[3]) || f.data[2]>23 || f.data[1]>59))))return;
   auto &state=broadcast_state_[cmd==0x2004?0:cmd==0x2070?1:2];
   state.seen=true;state.received=millis();state.observation=observation;
   state.size=f.data_len<=sizeof(state.data)?f.data_len:0;
   std::copy_n(f.data,state.size,state.data);publish();
+}
+void AquanextProfile::write_sent(const WriteCommand &w) {
+  if(w.raw || w.command!=0x2071 || w.len!=7)return;
+  std::copy_n(w.data,7,holiday_requested_);holiday_optimistic_=true;publish();
+}
+void AquanextProfile::write_finished(const WriteCommand &w) {
+  if(w.raw || w.command!=0x2071)return;
+  holiday_optimistic_=false;publish();
 }
 void AquanextProfile::write_setting(int id,int reg,int value) {
   auto w=encode_setting(reg,value);
@@ -39,8 +50,17 @@ bool AquanextProfile::control_holidays(bool active,int year,int month,int day,in
   return core_->submit_control(this,encode_holidays(active,year,month,day,hour,minute,0));
 }
 bool AquanextProfile::confirms(const WriteCommand &w,const ebus::EBUSDecodedFrame &f) const {
-  return (w.command==0x2070 || w.command==0x2071) && f.src==0x77 && f.dst==0xfe &&
-    ((f.pb<<8)|f.sb)==w.command && f.data_len>=w.len && std::equal(w.data,w.data+w.len,f.data);
+  if(f.src!=0x77 || f.dst!=0xfe || ((f.pb<<8)|f.sb)!=w.command)return false;
+  if(w.command==0x2071) {
+    if(w.len!=7 || f.data_len!=7)return false;
+    if(w.data[0]==0) {
+      const bool zeros=std::all_of(f.data,f.data+7,[](uint8_t v){return v==0;});
+      const bool stopped=f.data[0]==0 && std::all_of(f.data+1,f.data+7,[](uint8_t v){return v==0xff;});
+      return zeros || stopped;
+    }
+    return std::equal(w.data,w.data+7,f.data);
+  }
+  return w.command==0x2070 && f.data_len>=w.len && std::equal(w.data,w.data+w.len,f.data);
 }
 #ifdef USE_TIME
 void AquanextProfile::sync_clock(const ESPTime &now) {

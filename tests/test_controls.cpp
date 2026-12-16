@@ -4,11 +4,144 @@
 #include <cstdlib>
 using namespace esphome;
 using namespace esphome::bridgenet;
-struct End : HolidayEnd {using HolidayEnd::HolidayEnd;using HolidayEnd::control;};
-struct Gateway : Research {bool pending() const {return write_.used;}bool research() const {return armed();}};
+struct End : HolidayEnd {
+  using HolidayEnd::HolidayEnd;using HolidayEnd::control;
+  std::vector<int> prepared() const {return {year_,month_,day_,hour_,minute_};}
+};
+struct Gateway : Research {bool pending() const {return write_.used || confirmation_.used;}bool research() const {return armed();}
+  bool confirming() const {return confirmation_.used;}
+  bool outcome(const char *status) {Event e;bool found=false;while(events_.pop(e))if(std::string(e.kind)=="write_result" && std::string(e.status)==status)found=true;return found;}
+};
 ebus::EBUSDecodedFrame message(uint8_t command,std::initializer_list<uint8_t> data) {
   ebus::EBUSDecodedFrame f;f.src=0x77;f.dst=0xfe;f.pb=0x20;f.sb=command;f.data_len=data.size();
   std::copy(data.begin(),data.end(),f.data);return f;
+}
+struct ObservedProfile : AquanextProfile {
+  const BroadcastState &real_holidays() const {return broadcast_state_[2];}
+};
+void holiday_optimism() {
+  test_now=100;ebus::EBUSHub h;Gateway g;ObservedProfile p;p.set_core(&g);
+  g.set_hub(&h);g.set_allow_active_reads(true);g.set_continuous_acquisition(true);g.set_allow_writes(true);g.setup();
+  g.set_min_request_interval(1);
+  End draft(&p);p.set_holiday_end(&draft);
+  text_sensor::TextSensor actual;binary_sensor::BinarySensor active;
+  p.set_business_text(3,&actual);p.set_holidays(&active);
+  datetime::DateTimeCall date;date.y=2026;date.m=12;date.d=29;date.h=18;date.mi=30;draft.control(date);
+  h.admit=false;assert(p.program_holidays());assert(!g.pending() && !active.has_state());
+  h.admit=true;test_now+=1;assert(p.program_holidays());
+  assert(!active.has_state() && !actual.has_state()); // Admission does not publish optimism.
+  h.done(false,{});assert(!active.has_state() && !g.pending()); // Failed emission does not either.
+  test_now+=1;assert(p.program_holidays());h.done(true,{});
+  assert(active.state && actual.state=="2026-12-29T17:30:00Z" && g.confirming());
+  assert(!p.real_holidays().seen && p.real_holidays().observation==0); // No synthetic protocol sample.
+  auto sends=h.sends;
+  test_now+=359999;g.loop();assert(active.has_state() && active.state && g.confirming());
+  test_now+=1;g.loop();assert(!g.pending() && !active.has_state() && !actual.has_state());
+  assert(!p.real_holidays().seen && h.sends==sends && g.outcome("unconfirmed"));
+  // Late device adoption is processed normally after rollback, with no retry.
+  h.on_frame(message(0x71,{3,30,18,29,12,26,0}));
+  assert(active.state && actual.state=="2026-12-29T17:30:00Z" && h.sends==sends);
+  auto observed=p.real_holidays();
+  test_now+=1;assert(p.control_holidays(false));
+  assert(active.state && actual.has_state());h.done(true,{});
+  assert(active.has_state() && !active.state && !actual.has_state());
+  assert(p.real_holidays().observation==observed.observation && p.real_holidays().data[0]==3);
+  // A contradictory CET date updates rollback state without replacing pending optimism.
+  h.on_frame(message(0x71,{3,45,19,30,12,26,0}));
+  assert(!active.state && !actual.has_state() && p.real_holidays().data[3]==30);
+  observed=p.real_holidays();
+  h.on_frame(message(0x71,{3,45,19,31,2,26,0})); // Invalid date cannot destroy the rollback sample.
+  h.on_frame(message(0x71,{0,0,0}));
+  assert(p.real_holidays().observation==observed.observation);
+  test_now+=360000;g.loop();
+  assert(!g.pending() && active.state && actual.state=="2026-12-30T18:45:00Z");
+  assert(draft.prepared()==std::vector<int>({2026,12,29,18,30}));
+  h.on_frame(message(0x71,{0,0,0,0,0,0,0}));
+  assert(!active.state && !actual.has_state() && draft.has_state());
+  // A newer explicit send supersedes presentation; an older reply cannot confirm it.
+  test_now+=1;assert(p.program_holidays());h.done(true,{});assert(active.state);
+  test_now+=1;assert(p.control_holidays(false));h.done(true,{});
+  assert(!active.state && !actual.has_state() && g.outcome("unconfirmed_superseded"));
+  h.on_frame(message(0x71,{3,30,18,29,12,26,0}));assert(!active.state && g.confirming());
+  h.on_frame(message(0x71,{0,255,255,255,255,255,255}));
+  assert(!active.state && !actual.has_state() && !g.pending() && g.outcome("confirmed"));
+  // Ending authorization also rolls back optimistic state without touching the draft.
+  test_now+=1;assert(p.program_holidays());h.done(true,{});assert(active.state);
+  g.session(0);assert(!active.state && !g.pending() && draft.has_state());
+}
+void holiday_controls() {
+  test_now=100;
+  ebus::EBUSHub h;Gateway g;AquanextProfile p;p.set_core(&g);
+  g.set_hub(&h);g.set_allow_active_reads(true);g.set_continuous_acquisition(true);g.set_allow_writes(true);g.setup();
+  g.set_min_request_interval(1);
+  End end(&p);p.set_holiday_end(&end);
+  text_sensor::TextSensor actual;binary_sensor::BinarySensor active;
+  p.set_business_text(3,&actual);p.set_holidays(&active);
+  assert(!p.program_holidays() && h.sends==0); // No invented date.
+  h.on_frame(message(0x71,{3,0,12,20,12,26,0}));
+  assert(end.prepared()==std::vector<int>({2026,12,20,12,0})); // Unedited input may follow the device.
+  h.on_frame(message(0x71,{0,0,0,0,0,0,0}));assert(!end.has_state());
+  const auto initial_publishes=end.publishes;
+  g.set_allow_writes(false);
+  datetime::DateTimeCall date;date.y=2026;date.m=12;date.d=29;
+  end.control(date);assert(h.sends==0 && end.has_state() && !g.pending());
+  assert(end.prepared()==std::vector<int>({2026,12,29,12,0}));
+  // HA reconstructs each full call from the immediately published draft.
+  datetime::DateTimeCall time=date;time.h=18;time.mi=30;end.control(time);
+  time.mi=35;end.control(time);
+  assert(end.publishes==initial_publishes+3 && end.prepared()==std::vector<int>({2026,12,29,18,35}));
+  assert(h.sends==0 && !actual.has_state() && active.has_state() && !active.state);
+  h.on_frame(message(0x71,{3,0,0,29,12,26,0}));
+  assert(actual.state=="2026-12-28T23:00:00Z" && active.state);
+  assert(end.prepared()==std::vector<int>({2026,12,29,18,35})); // Observations never overwrite an edited draft.
+  assert(!p.program_holidays() && h.sends==0); // Applying still requires write capability.
+  g.set_allow_writes(true);
+  assert(p.program_holidays());assert(h.sends==1);
+  assert(!p.program_holidays() && h.sends==1); // No coalescing/retry queue for button presses.
+  assert(h.last_data==std::vector<uint8_t>({3,35,18,29,12,26,0}));
+  h.done(true,{});assert(g.confirming());
+  // Editing while a command waits only changes the draft, never the sent snapshot.
+  time.d=30;time.h=19;time.mi=45;end.control(time);assert(h.sends==1);
+  h.on_frame(message(0x71,{3,0,0,29,12,26,0}));assert(g.confirming());
+  // A setting can be sent and confirmed during the 360-second holiday wait.
+  test_now+=1;assert(p.control_setting(0x0220,1));assert(h.last_command==0x200e);h.done(true,{});
+  test_now+=1;g.loop();assert(h.last_command==0x2001);h.done(true,{});
+  auto adopted=message(0x0e,{2,0x20,1,0,1});h.on_frame(adopted);assert(g.confirming());
+  test_now+=214129;g.loop();assert(g.confirming());
+  h.on_frame(message(0x71,{3,35,18,29,12,26,0}));assert(!g.pending() && g.outcome("confirmed"));
+  assert(actual.state=="2026-12-29T17:35:00Z");
+  assert(end.prepared()==std::vector<int>({2026,12,30,19,45}));
+  auto writes=h.sends;g.loop();assert(h.sends==writes); // New draft is never applied automatically.
+  // Both established stop replies confirm, but malformed/mixed payloads do not.
+  for(bool zeros:{false,true}) {
+    assert(p.control_holidays(false));h.done(true,{});
+    auto f=message(0x71,{0,255,255,255,255,255,255});
+    if(zeros)std::fill(f.data,f.data+7,0);
+    auto wrong=f;wrong.src=0x70;h.on_frame(wrong);assert(g.confirming());
+    wrong=f;wrong.dst=0x7c;h.on_frame(wrong);assert(g.confirming());
+    wrong=f;wrong.data_len=6;h.on_frame(wrong);assert(g.confirming());
+    wrong=f;wrong.data_len=8;h.on_frame(wrong);assert(g.confirming());
+    wrong=f;wrong.data[2]=1;h.on_frame(wrong);assert(g.confirming());
+    test_now+=269531;g.loop();h.on_frame(f);assert(!g.pending());
+    assert(!active.state && !actual.has_state());
+    assert(end.has_state() && end.prepared()==std::vector<int>({2026,12,30,19,45}));
+    test_now+=1;
+  }
+  assert(p.control_holidays(false));h.done(true,{});auto sends=h.sends;
+  test_now+=359999;g.loop();assert(g.confirming());
+  test_now+=1;g.loop();assert(!g.pending() && g.outcome("unconfirmed") && h.sends==sends);
+  h.on_frame(message(0x71,{0,0,0,0,0,0,0}));assert(!g.pending()); // late adoption never retries
+  // Other commands retain the configured 30-second confirmation deadline.
+  assert(p.control_setting(0x0220,0));h.done(true,{});sends=h.sends;
+  test_now+=30000;g.loop();assert(!g.pending()); // no scheduled read before timeout
+  assert(h.sends==sends && g.outcome("unconfirmed"));
+  // Native holiday confirmation survives research expiry but an advanced one does not.
+  g.session(1);assert(p.control_holidays(false));test_now+=1;g.loop();h.done(true,{});
+  test_now+=1000;g.loop();assert(g.confirming() && !g.research());
+  g.session(0);assert(!g.pending());g.resume_acquisition();
+  g.session(200);g.write_session(200);g.submit_write(42,encode_holidays(false,0,0,0,0,0,0));
+  h.done(true,{});assert(g.confirming());g.write_session(0);assert(!g.pending());
+  g.session(0);g.resume_acquisition();
 }
 int main() {
   setenv("TZ","CET-1CEST,M3.5.0,M10.5.0/3",1);tzset();test_now=100;
@@ -37,12 +170,16 @@ int main() {
   paris.dst_end={10800,0,time::DSTRuleType::MONTH_WEEK_DAY,10,5,0};
   time::set_global_tz(paris);
 #endif
+  holiday_optimism();
+  holiday_controls();
+  test_now=100;
   End end(&p);p.set_holiday_end(&end);
   datetime::DateTimeCall call;call.y=2026;call.m=12;call.d=18;call.h=14;call.mi=37;
-  end.control(call);assert(h.sends==1 && !end.has_state()); // no optimistic state
+  end.control(call);assert(h.sends==0 && end.has_state());
+  assert(p.program_holidays() && h.sends==1);
   assert(h.last_command==0x2071 && h.last_data==std::vector<uint8_t>({3,37,14,18,12,26,0}));
   h.done(true,{});h.on_frame(message(0x71,{3,37,14,18,12,26,0}));assert(end.has_state() && !g.pending());
-  h.on_frame(message(0x71,{0,255,255,255,255,255,255}));assert(!end.has_state());
+  h.on_frame(message(0x71,{0,255,255,255,255,255,255}));assert(end.has_state()); // Prepared date survives stop.
   auto sent=h.sends;call.m=3;call.d=29;call.h=2;end.control(call);assert(h.sends==sent); // DST gap
   call.m=10;call.d=25;end.control(call);assert(h.sends==sent); // ambiguous hour
   call.m=12;call.d=18;call.s=1;end.control(call);assert(h.sends==sent); // minute resolution

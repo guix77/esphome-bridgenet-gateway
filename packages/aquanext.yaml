@@ -212,6 +212,9 @@ bridgenet_aquanext:
       name: "Device clock"
       device_id: aquanext_device
       entity_category: diagnostic
+    holidays_end:
+      name: "Actual holiday end"
+      device_id: aquanext_device
     holiday_end_control:
       name: "Holiday end"
       device_id: aquanext_device
@@ -421,6 +424,13 @@ select:
             if (x == options[i]) id(aquanext_profile).control_setting(0xc028, i + 1);
 
 button:
+  - platform: template
+    name: "Program holidays"
+    device_id: aquanext_device
+    entity_category: config
+    icon: mdi:beach
+    on_press:
+      - lambda: id(aquanext_profile).program_holidays();
   - platform: template
     name: "Stop holidays"
     device_id: aquanext_device

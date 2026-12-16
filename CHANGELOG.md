@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Give holiday writes an independent 360-second confirmation window and accept
+  both established stop broadcasts, without blocking other commands or retrying
+  writes automatically. Make Holiday end a locally published preparation input,
+  add Program holidays for explicit application, and expose Actual holiday end
+  separately from the prepared date. Include native command payloads and rejection
+  reasons in diagnostics. Publish holiday optimism only after successful sending,
+  reconcile on confirmation, and roll back to the latest real observation on
+  expiry without modifying protocol caches. Accept late device observations.
+
 - Separate the permanent generic BridgeNet core from the optional Aquanext profile.
   Keep passive capture unrestricted; add profile-free unknown-register reads and
   bounded raw transactions. Require write authorization for every raw request

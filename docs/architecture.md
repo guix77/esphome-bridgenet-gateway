@@ -161,8 +161,15 @@ Age alone never clears a published measurement, enum, error, date or binary stat
 Failed reads, unavailable/sentinel values, malformed telegrams and incoherent
 composites do not replace a valid publication. Never-observed entities remain
 unknown. An explicit semantic withdrawal still applies: an observed holiday stop
-sets Holidays active to false and clears Holiday end because no end date exists.
-No observation is synthesized, extrapolated or restored from a command intent.
+sets Holidays active to false and clears Actual holiday end because no end date
+exists. Holiday end is a separate, immediately published preparation input;
+editing it never changes the observed equipment state or sends a bus command.
+Program holidays explicitly submits its complete prepared value. After successful
+holiday emission, a separate presentation overlay publishes the requested state;
+protocol observations remain untouched. Confirmation removes the overlay; expiry
+restores the latest real state, including unknown when never observed. Invalid
+holiday frames cannot replace the rollback observation. Late valid frames update
+real state normally. No protocol observation is synthesized from command intent.
 
 Internal cache timestamps, availability, revision, failure status and `fresh()`
 checks remain authoritative for poll scheduling, cache reuse, fresh reported

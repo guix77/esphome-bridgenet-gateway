@@ -96,7 +96,8 @@ Antibacterial enablement `0b20` has
 [ON/OFF/ON validation](../research/hardware-validation.md#antibacterial-enablement-write-validation).
 Holidays `2071` have [IHM activation/stop validation](../research/hardware-validation.md#holiday-write-validation);
 return dates have [bus/API and HA validation](../research/hardware-validation.md#holiday-end-read-publication-15-december-2026).
-Automatic command confirmation remains unqualified.
+The preparation/button flow has [native HA programming and stop adoption evidence](../research/hardware-validation.md#local-holiday-preparation-and-explicit-programming-16-december-2026);
+both device returns exceeded the current confirmation window.
 Do not run a real write without
 explicit owner authorization for that operation.
 The shipped firmware retains both capabilities, with separate read and write
@@ -119,11 +120,40 @@ Successful transport sending is logged as `sent`, not `confirmed`. Supported
 settings schedule a verification read; fresh matching observations can confirm
 the reported value. Write outcomes such as `unconfirmed`, expired authorization,
 transport failure or an API disconnect must not trigger an automatic resend.
-The CLI waits up to `--timeout` (75 seconds by default) and reports anything
+The CLI waits up to `--timeout` (405 seconds for holidays, 75 seconds for other writes) and reports anything
 except confirmed as unsuccessful/uncertain. Clock writes are confirmed by a
 matching post-send device broadcast, including the
 [advanced API and automatic paths](../research/hardware-validation.md#api-and-automatic-clock-confirmation-16-december-2026).
-Holiday confirmation remains unqualified.
+Holiday activation has earlier [native HA confirmation evidence](../research/hardware-validation.md#native-ha-holiday-confirmation-16-december-2026);
+the current preparation/button flow has [adoption and late-return evidence](../research/hardware-validation.md#local-holiday-preparation-and-explicit-programming-16-december-2026),
+with internal confirmation timing still unresolved.
+
+Holiday commands have a separate 360-second confirmation window after `sent`;
+other commands retain `write_confirmation_timeout`. The holiday wait does not
+occupy the transport/write slot or block other commands. Only CRC-valid CET
+`77` → `fe` broadcasts qualify: active dates must match all seven bytes; a stop
+accepts exactly `00 00 00 00 00 00 00` or `00 ff ff ff ff ff ff`.
+Advanced research sessions retain their 300-second maximum; the CLI deadline
+does not extend authorization. Closing or expiring either session can end advanced
+confirmation early, without claiming
+that the device rejected the write; native HA confirmation remains independent
+of research windows. `session 0` cancels unsent commands and stops confirmation.
+
+Holiday end is a locally prepared date/time: editing it publishes the input
+immediately and never sends a bus command. Press Program holidays to apply one
+snapshot of the complete prepared date; press Stop holidays to cancel. Holidays
+active and Actual holiday end show temporary optimism only after successful
+emission, then reconcile with CET confirmation or revert to the latest observation
+at expiration. These requested values never enter the real protocol cache. Bus
+replies and stops never overwrite an edited draft. Further edits during confirmation are
+local preparation for a later explicit press, not another pending bus request.
+There is no edit-coalescing queue. A button press while the shared write slot is
+busy is rejected; it is not retried. When a newer holiday command is sent after
+that slot becomes free, the older observation wait ends `unconfirmed_superseded`;
+a late reply for the older date cannot confirm the newer one. Neither this status
+nor a 360-second `unconfirmed` establishes non-adoption. Native result logs
+include the command and payload; admission rejections also include a reason in
+`detail`.
 
 The command IDs, destinations and value constraints are owned by the original
 [reference](../reference/README.md) and the typed profile, not by CLI arguments.

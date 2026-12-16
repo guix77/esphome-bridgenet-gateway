@@ -18,7 +18,7 @@ def test_entity_contract():
     entities = {k.value: v for k,v in component['entities'].value}
     business = [name for name,node in entities.items()
                 if any(k.value=='device_id' and v.value=='aquanext_device' for k,v in node.value)]
-    assert len(business) == 21
+    assert len(business) == 22
     assert not {'normal_temperature_setpoint','reduced_temperature_setpoint',
                 'anti_legionella_temp','power','boost','preheat','heating_mode',
                 'schedule_mode','anti_legionella','sync_clock'} & entities.keys()
@@ -39,9 +39,11 @@ def test_entity_contract():
     assert {node['name'] for node in controls if node.get('entity_category') != 'config'} == {'Boost','Heating mode','Schedule mode'}
     assert {node['name'] for node in controls if node.get('entity_category') == 'config'} == {
         'Power','Normal temperature setpoint','Reduced temperature setpoint','Holiday end',
-        'Stop holidays','Preheat','Silent','Antibacterial','Sync clock'}
+        'Program holidays','Stop holidays','Preheat','Silent','Antibacterial','Sync clock'}
     assert all(node.get('disabled_by_default','false') == 'false' for node in controls)
-    assert 'holiday_end_control' in entities and 'holidays_end' not in entities
+    assert 'holiday_end_control' in entities
+    assert {k.value:v.value for k,v in entities['holidays_end'].value} == {
+        'name':'Actual holiday end', 'device_id':'aquanext_device'}
     core = {k.value: v for k,v in fields['bridgenet'].value}
     assert core['continuous_acquisition'].value == 'true'
     developer = yaml.safe_load(Path('packages/developer.yaml').read_text())

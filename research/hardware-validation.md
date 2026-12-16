@@ -568,6 +568,73 @@ command. No acquisition interval, allowlist or transport setting changed.
 Minimal frame events and private-source hashes are retained in the
 [capture provenance](captures/README.md#aquanext-holiday-end-publication).
 
+### Native HA holiday confirmation (16 December 2026)
+
+The owner programmed Holiday end in HA for 29 December 2026 at 00:00
+device-local time. The CET's CRC-valid `77` → `fe` broadcast matched the date;
+firmware request 1879048193 reached `confirmed` 25.117 seconds after `sent`.
+HA published the matching end date and Holidays active ON.
+
+The owner reported selecting the date first, then setting 18:30 separately,
+and using Stop holidays. The requested 18:30 was not observed on the bus or in
+the published state. Subsequent native requests 1879048194–1879048196 each
+reached `sent`, then `unconfirmed` after 30 seconds. Offline decoding of UART TX
+and CRC-valid RX echoes identifies all three as `31` → `fe` stop commands with
+`00 ff ff ff ff ff ff`; no 18:30 activation was emitted in this initial window.
+No subsequent CET
+`2071` broadcast was observed, including at least 42 seconds after the last send.
+HA still reported active holidays at the state check after the second stop. The IHM was unavailable for verification, so adoption of the
+time edit and stop remains unknown; neither is qualified. The observer sent no
+writes, opened no research sessions and changed no firmware or acquisition
+settings. Normal acquisition remained enabled with both research sessions closed.
+
+At the owner's request, one subsequent advanced typed write explicitly requested
+29 December 2026 at 18:30 device-local time. Request 548652336 reached `sent`,
+but no matching CET broadcast was observed. It ended `unconfirmed` when the
+bounded write window expired 27.737 seconds after `sent`, before the full
+30-second confirmation deadline. HA reported Holidays active OFF and no end
+date; adoption of 18:30 is not established. No retry was sent. Final diagnostics
+showed normal acquisition enabled and both research sessions closed.
+
+### Post-OTA native HA holiday trial (16 December 2026)
+
+After deploying the 120-second confirmation/coalescing changes, the owner set
+29 December in HA, then separately selected 18:30 and 18:35. Only the midnight
+request reached the native control handler and was emitted (CRC-valid UART RX
+echo); no accepted or rejected time-edit request was logged. It ended
+`unconfirmed` at 120.005 seconds. The CET subsequently broadcast the matching
+midnight date at 138.440 seconds after `sent`, establishing adoption after the
+confirmation deadline; HA also displayed 00:00. The owner's subsequent Stop
+holidays command was emitted with the established stop payload and also ended
+`unconfirmed` at 120.005 seconds. No CET stop broadcast was observed through at
+least 158 seconds after sending; HA still reported active holidays at the final
+state check, so stop adoption remains unknown. Normal acquisition continued,
+both research sessions stayed closed and no observer parameter writes were sent.
+The successive HA time edits and stop confirmation remain unqualified.
+
+### Local holiday preparation and explicit programming (16 December 2026)
+
+After the preparation-only OTA, the owner edited Holiday end to 29 December
+2026, then 18:00 and 18:30. Each edit was immediately published locally; no
+gateway bus write occurred during preparation. Program holidays emitted exactly
+one `31` → `fe` `2071` command with the complete 18:30 date. Its CRC-valid UART
+echo matched the request. Firmware returned `unconfirmed` at 120.003 seconds;
+the CET broadcast the exact date at 214.129 seconds after `sent`. HA then showed
+Holidays active ON and Actual holiday end matching the prepared date. This
+qualifies local preparation, explicit emission, adoption and observed publication,
+but not internal confirmation within the unchanged 120-second window.
+
+The owner's subsequent Stop holidays emitted the existing stop payload once,
+with a CRC-valid UART echo, and ended `unconfirmed` at 120.009 seconds. The owner
+verified holidays stopped on the IHM without changing it. The CET also broadcast
+`00 ff ff ff ff ff ff` at 269.531 seconds after `sent`; HA showed Holidays active
+OFF and Actual holiday end missing, while retaining the prepared 18:30 date.
+Stop adoption is therefore established by both CET and IHM evidence. The two
+post-command returns followed the roughly five-minute spacing already observed
+before programming; neither arrived within the confirmation deadline. No observer
+parameter writes or research-session openings were performed. Normal acquisition
+remained enabled. Payloads, confirmation deadlines and version 0.1.0 were unchanged.
+
 ## Clock write validation
 
 The owner reported an active programmed heating window and authorized exactly one

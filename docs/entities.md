@@ -12,15 +12,16 @@ The original semantic contract remains in [reference](../reference/README.md).
 ## Business entities (Aquanext)
 
 The profile exposes native switches (Power, Boost, Preheat, Silent, Antibacterial), two setpoint
-numbers and Heating mode / Schedule mode selects. States come from the shared bus
-cache, never optimistic command echoes. Limits retain the qualified wire bounds;
+numbers and Heating mode / Schedule mode selects. Equipment states come from the
+shared bus cache, except for the temporary holiday presentation described below.
+Holiday end is a local input for preparing a date, separate from equipment state. Limits retain the qualified wire bounds;
 fresh device-reported limits can further restrict a setpoint write. Boost can
 return to OFF automatically, including when the tank already exceeds its setpoint.
 
 | HA section | Entities |
 |---|---|
 | Controls | Boost, Heating mode, Schedule mode |
-| Configuration | Power, Normal temperature setpoint, Reduced temperature setpoint, Holiday end, Stop holidays, Preheat, Silent, Antibacterial, Sync clock |
+| Configuration | Power, Normal temperature setpoint, Reduced temperature setpoint, Holiday end, Program holidays, Stop holidays, Preheat, Silent, Antibacterial, Sync clock |
 
 All commands are enabled by default in HA. Sync clock remains initially OFF;
 enabling an entity does not turn its switch on. Names, device association and
@@ -37,13 +38,24 @@ update those controls dynamically. No reconnect workaround or new acquisition
 is introduced. Existing encoder bounds and fresh per-register reported-limit
 checks continue to reject invalid writes; P4/P5 remain read-only diagnostics.
 
-Holiday end is a native ESPHome date/time entity in the configured device timezone,
-with minute resolution. Setting a complete date/time programs holidays using the
-validated flag `0`; Stop holidays cancels them. Holidays active and Holiday end
-reflect passive `2071` observations; a confirmed stop clears the date/time state.
-The former timestamp sensor is replaced by this native control: existing HA
-references to that sensor need updating. DST gaps and ambiguous local hours are
-rejected. No default return date is invented.
+Holiday end retains its existing native ESPHome date/time identity. It prepares a
+local date/time with minute resolution and publishes each valid edit immediately,
+so HA can reconstruct successive date and time changes. Editing never writes to
+the bus or changes Holidays active. Program holidays sends one snapshot of the
+complete prepared date using flag `0`; Stop holidays sends the existing cancel
+command. Preparation remains editable during confirmation, without automatically
+sending the new draft. Unedited input may initialize from an observed date; once
+edited, it is retained until reboot and is not overwritten or cleared by bus
+observations. DST gaps, ambiguous local hours and nonzero seconds are rejected;
+no default return date is invented.
+
+After successful holiday emission, Holidays active and Actual holiday end show
+an optimistic activation/date or stop/cleared date. A matching CET observation
+confirms it. If no confirmation arrives within 360 seconds, publication returns
+to the latest real observation, or unknown if none exists. Contradictory CET
+observations update that rollback state; late observations remain usable normally.
+Optimism never changes protocol caches or the prepared Holiday end. The latter
+remains available for another explicit Program holidays action.
 
 | Group | Source | Publication / metadata |
 |---|---|---|
@@ -54,7 +66,7 @@ rejected. No default return date is invented.
 | Current heating mode | Coherent `2010` composite `d69a`/`c29a` | Text on change; preserve the reference layout, no independent subregister interpretation |
 | Error code | Passive `2004` | Raw decimal code; diagnostic |
 | Device clock | Passive `2070`, VTM + HDA | Timestamp on each valid broadcast; diagnostic; unknown until a valid observation |
-| Holiday end / active | Passive `2071` | Native date/time and binary state on change; end is unknown while inactive |
+| Actual holiday end / Holidays active | Passive `2071`, with temporary post-send optimism | Read-only timestamp and binary state on change; end is cleared while inactive |
 
 Outdoor temperature is diagnostic. The four refrigerant and five installer
 entities retain their original disabled-by-default status. These remain Aquanext
@@ -81,9 +93,11 @@ generic OFF → ON → OFF write adoption and independent reads are qualified;
 physical IHM correlation remains pending alongside the HA entity check.
 See the [hardware record](../research/hardware-validation.md#owner-ihm-inventory).
 
-An explicit native entity command authorizes one typed operation through the
-existing scheduler, with a 30-second admission deadline and the existing
-30-second confirmation timeout. It requires enabled write capability and normal
+An explicit native command (including Program holidays or Stop holidays)
+authorizes one typed operation through the existing scheduler, with a 30-second
+admission deadline. Confirmation waits 360 seconds for holidays; other commands
+retain the configured 30-second default. Preparing Holiday end grants no bus
+write authorization. It requires enabled write capability and normal
 acquisition. It does not open or extend either research session. Generic API
 transactions and experimental typed writes retain their separate bounded read /
 write authorization. No parameter writes are sent merely by discovering HA
@@ -153,7 +167,7 @@ state and sent only on initial validity, value change or validity change.
 HA retains the last valid value for every entity in the current gateway boot.
 Age, read failure, unavailable values or malformed observations do not clear a
 valid publication. Never-observed entities remain unknown. A received holiday
-stop explicitly sets Holidays active to false and clears Holiday end; this is a
+stop explicitly sets Holidays active to false and clears Actual holiday end; this is a
 semantic withdrawal, not expiration. Values are not persisted across gateway
 reboots. There is no per-entity `max_age` setting.
 

@@ -10,8 +10,7 @@ Real writes and new active experiments require explicit authorization.
   encoding and scale before exposing energy data. Capture navigation into that
   menu during the next grouped IHM intervention; reuse the
   [bounded read results](research/protocol.md#native-energy-total-research).
-- Complete HA checks of the native holiday date/time and stop action, and
-  installer diagnostics.
+- Complete HA checks of installer diagnostics.
 - Confirm [Silent `0b21`](research/hardware-validation.md#silent-generic-register-trial)
   ON/OFF on the IHM during that intervention; generic write adoption and independent
   read-back are already qualified.
@@ -28,8 +27,9 @@ Real writes and new active experiments require explicit authorization.
 - Qualify firmware read-back confirmation of Boost ON and sustained activation
   during heat demand; reuse the [IHM and HA evidence](research/hardware-validation.md#boost-write-trial),
   including automatic return to OFF after manual activation.
-- Validate typed controls only in specifically authorized experiments; resolve
-  automatic holiday confirmation before claiming complete control coverage.
+- Qualify 360-second holiday confirmation and optimistic reconciliation; reuse the
+  [validated preparation, programming and stop adoption](research/hardware-validation.md#local-holiday-preparation-and-explicit-programming-16-december-2026).
+  Validate typed controls only in specifically authorized experiments.
 - After ebusd functional parity and hardware validation of the Aquanext profile,
   localize the README into FR, IT, ES, PL, DE, PT, RO, HU, NL and CS. Reassess the
   target languages at that time; do not create translations before those gates.

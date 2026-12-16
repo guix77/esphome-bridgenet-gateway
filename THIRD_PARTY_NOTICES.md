@@ -53,6 +53,16 @@ This project is distributed under GPL-3.0 (see LICENSE).
   Copyright (c) 2026 Guillaume Duveau. The permission notice is retained in
   [licenses/Aldes-MIT.txt](licenses/Aldes-MIT.txt).
 
+- Local date/time preparation in `components/bridgenet_aquanext/holiday_end.cpp`
+  adapts [Aldes VacationDateTime](https://github.com/guix77/esphome-aldes-usb-gateway/blob/5754e9e7b8b0bd385dd0b4b77991952f6cc427dd/components/aldes_usb/aldes_usb.cpp),
+  commit `5754e9e7b8b0bd385dd0b4b77991952f6cc427dd`, source blob
+  `df5eff2fb5ffd3afd43dd5996938bb514fe0cd23`.
+  Changes: one holiday end date, BridgeNet minute-resolution validation and an
+  explicit Program holidays button; edited preparation remains independent of
+  observed device state. Original work is MIT licensed,
+  Copyright (c) 2026 Guillaume Duveau. The permission notice is retained in
+  [licenses/Aldes-MIT.txt](licenses/Aldes-MIT.txt).
+
 No original adapter firmware, private configuration, credentials or complete
 private capture is distributed. The supplied historical reference files retain
 original wording and source acknowledgements; their preservation is documented

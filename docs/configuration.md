@@ -144,8 +144,10 @@ Temperature writes use tenths of a degree and the original profile bounds. Fresh
 reported limits (within 60 seconds) further restrict these bounds. They never
 silently expand them. Clock inputs are explicit device-local calendar fields;
 no current timezone offset or automatic time synchronization is inferred.
-Active holidays require an explicit flag because its interpretation is not yet
-validated. Normal/reduced setpoint, antibacterial enablement/temperature, power, Preheat, schedule-mode and
+Advanced holiday writes require an explicit flag because its interpretation is
+not fully established. The native Program holidays button uses the existing flag
+`0`; Holiday end only prepares its input locally. Normal/reduced setpoint,
+antibacterial enablement/temperature, power, Preheat, schedule-mode and
 Green/Comfort/Fast writes have hardware validation;
 [Advanced API and automatic clock confirmation](../research/hardware-validation.md#api-and-automatic-clock-confirmation-16-december-2026)
 have hardware validation. Holiday activation/stop has
@@ -153,7 +155,8 @@ have hardware validation. Holiday activation/stop has
 return dates have [bus/API and HA validation](../research/hardware-validation.md#holiday-end-read-publication-15-december-2026).
 Boost activation has [IHM and owner HA evidence](../research/hardware-validation.md#boost-write-trial),
 including automatic return to OFF with the dome above the setpoint. Firmware
-confirmation of Boost ON and holiday commands remains unqualified. See the [hardware record](../research/hardware-validation.md#schedule-mode-write-validation).
+confirmation of Boost ON and holiday stop remains unqualified. Native HA holiday
+activation has [confirmation evidence](../research/hardware-validation.md#native-ha-holiday-confirmation-16-december-2026). See the [hardware record](../research/hardware-validation.md#schedule-mode-write-validation).
 
 ## Timezone and calendar conversions
 
@@ -217,7 +220,8 @@ and research records are never downsampled to match a future HA update interval.
 ## Entities
 
 `bridgenet.entities` declares gateway diagnostics; `bridgenet_aquanext.entities`
-declares equipment observations and the native Holiday end control. Standard
+declares equipment observations and the native Holiday end preparation input.
+Program holidays and Stop holidays are explicit template buttons. Standard
 ESPHome template switches, numbers and selects in `packages/aquanext.yaml` reuse
 the profile cache and typed commands. They do not poll the bus independently.
 Entity metadata and control policy are described in [entities](entities.md).
