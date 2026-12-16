@@ -2,10 +2,16 @@
 
 ## Unreleased
 
+- Add 29 enabled experimental Aquanext Developer sensors for the 16 December
+  temperature/state and AF/D8 candidates, using periodic shared-cache acquisition
+  and coherent D8 word pairs. Extend the existing read allowlist declaratively
+  for Developer without changing Standard reads, data validation or write policy.
+  Enable Main board firmware version by default in Standard as well as Developer.
+
 - Add the native ESPHome Restart button to the gateway device in the shared base.
 
-- Add Main board firmware version as a diagnostic text sensor, hidden in Standard
-  and enabled in Developer. Use a bounded startup-read list sharing the existing
+- Add Main board firmware version as a diagnostic text sensor, enabled by default in Standard
+  and Developer. Use a bounded startup-read list sharing the existing
   scheduler; read the exact Aquanext identity request once per boot and retain the
   version for HA reconnection without another bus transaction.
 

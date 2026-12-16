@@ -121,12 +121,15 @@ The existing P25/P26 mapping has
 P29's displayed superheat is consistent with their difference in that observation;
 its candidate register remains unconfirmed.
 
+Experimental entities exclusive to Developer are listed in the
+[Developer measurement reference](developer.md#experimental-aquanext-measurements).
+
 ## Main board firmware version
 
 `Main board firmware version` is the Aquanext main-board version (installer menu
 P19), not the gateway's ESPHome version or the HMI version. It is a read-only text
-sensor, diagnostic and disabled by default in Standard; Developer enables it with
-an enablement-only override.
+sensor, diagnostic and enabled by default in both Standard and Developer.
+Existing Home Assistant entity registry choices remain applicable.
 
 The shared startup-read list sends `2002 / 00 00 00` to `7c` once when normal
 acquisition first runs after gateway boot. The profile accepts the known 16-byte

@@ -1,13 +1,47 @@
 # Add alongside base.yaml; model-specific research extends the generic API.
-# Future Developer polls may extend the shared scheduler for HA history.
 packages:
   developer: !include ../developer.yaml
 
-# Metadata-only overrides; definitions and polls stay in the Standard base.
+# Existing Standard entities use metadata-only enablement overrides.
 bridgenet_aquanext:
+  extra_read_registers:
+    - 0x60a0
+    - 0x61a0
+    - 0x63a0
+    - 0x68a0
+    - 0x6ba0
+    - 0x6d13
+    - 0x6f9e
+    - 0x709e
+    - 0x70a0
+    - 0x71a0
+    - 0x72a0
+    - 0x73a0
+    - 0x49ac
+    - 0x4aac
+    - 0x42ae
+    - 0x49ae
+    - 0x62a0
+    - 0xd140
+    - 0x40af
+    - 0x41af
+    - 0x42af
+    - 0x44af
+    - 0x44d8
+    - 0x45d8
+    - 0x46d8
+    - 0x47d8
+    - 0x4cd8
+    - 0x4dd8
+    - 0x4ed8
+    - 0x4fd8
+    - 0x52d8
+    - 0x53d8
+    - 0x54d8
+    - 0x55d8
+    - 0x56d8
+    - 0x57d8
   entities:
-    main_board_firmware_version:
-      disabled_by_default: false
     energy_counter_1:
       disabled_by_default: false
     energy_counter_2:
@@ -72,3 +106,567 @@ api:
         flag: int
       then:
         - lambda: id(aquanext_profile).write_holidays(request_id, active, year, month, day, hour, minute, flag);
+
+# Experimental 16 December candidates; semantics remain unqualified.
+# Shared scheduler: preserve passive preference, spacing and session pause/resume.
+bridgenet:
+  polls:
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x60a0
+      interval: 900s
+      max_age: 900s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x61a0
+      interval: 900s
+      max_age: 900s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x63a0
+      interval: 900s
+      max_age: 900s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x68a0
+      interval: 900s
+      max_age: 900s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x6ba0
+      interval: 900s
+      max_age: 900s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x6d13
+      interval: 900s
+      max_age: 900s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x6f9e
+      interval: 900s
+      max_age: 900s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x709e
+      interval: 900s
+      max_age: 900s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x70a0
+      interval: 900s
+      max_age: 900s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x71a0
+      interval: 900s
+      max_age: 900s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x72a0
+      interval: 900s
+      max_age: 900s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x73a0
+      interval: 900s
+      max_age: 900s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x49ac
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x4aac
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x42ae
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x49ae
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x62a0
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0xd140
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x40af
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x41af
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x42af
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x44af
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      registers: [0x44d8, 0x45d8]
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      registers: [0x46d8, 0x47d8]
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      registers: [0x4cd8, 0x4dd8]
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      registers: [0x4ed8, 0x4fd8]
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      registers: [0x52d8, 0x53d8]
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      registers: [0x54d8, 0x55d8]
+      interval: 3600s
+      max_age: 3600s
+    - destination: 0x7c
+      command: 0x2000
+      registers: [0x56d8, 0x57d8]
+      interval: 3600s
+      max_age: 3600s
+
+sensor:
+  - platform: template
+    id: unknown_60a0
+    name: "unknown_60a0"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 1
+    update_interval: 60s
+    unit_of_measurement: "°C"
+    device_class: temperature
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x60a0);
+      if (!s || !s->fresh(millis(), 1800000) || s->width != 2) return NAN;
+      const int16_t raw = s->raw[0] | (s->raw[1] << 8);
+      return raw == INT16_MIN ? NAN : raw / 10.0f;
+  - platform: template
+    id: unknown_61a0
+    name: "unknown_61a0"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 1
+    update_interval: 60s
+    unit_of_measurement: "°C"
+    device_class: temperature
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x61a0);
+      if (!s || !s->fresh(millis(), 1800000) || s->width != 2) return NAN;
+      const int16_t raw = s->raw[0] | (s->raw[1] << 8);
+      return raw == INT16_MIN ? NAN : raw / 10.0f;
+  - platform: template
+    id: unknown_63a0
+    name: "Ariston NET temperature"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 1
+    update_interval: 60s
+    unit_of_measurement: "°C"
+    device_class: temperature
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x63a0);
+      if (!s || !s->fresh(millis(), 1800000) || s->width != 2) return NAN;
+      const int16_t raw = s->raw[0] | (s->raw[1] << 8);
+      return raw == INT16_MIN ? NAN : raw / 10.0f;
+  - platform: template
+    id: unknown_68a0
+    name: "unknown_68a0"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 1
+    update_interval: 60s
+    unit_of_measurement: "°C"
+    device_class: temperature
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x68a0);
+      if (!s || !s->fresh(millis(), 1800000) || s->width != 2) return NAN;
+      const int16_t raw = s->raw[0] | (s->raw[1] << 8);
+      return raw == INT16_MIN ? NAN : raw / 10.0f;
+  - platform: template
+    id: unknown_6ba0
+    name: "unknown_6ba0"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 1
+    update_interval: 60s
+    unit_of_measurement: "°C"
+    device_class: temperature
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x6ba0);
+      if (!s || !s->fresh(millis(), 1800000) || s->width != 2) return NAN;
+      const int16_t raw = s->raw[0] | (s->raw[1] << 8);
+      return raw == INT16_MIN ? NAN : raw / 10.0f;
+  - platform: template
+    id: unknown_6d13
+    name: "unknown_6d13"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 1
+    update_interval: 60s
+    unit_of_measurement: "°C"
+    device_class: temperature
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x6d13);
+      if (!s || !s->fresh(millis(), 1800000) || s->width != 2) return NAN;
+      const int16_t raw = s->raw[0] | (s->raw[1] << 8);
+      return raw == INT16_MIN ? NAN : raw / 10.0f;
+  - platform: template
+    id: unknown_6f9e
+    name: "unknown_6f9e"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 1
+    update_interval: 60s
+    unit_of_measurement: "°C"
+    device_class: temperature
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x6f9e);
+      if (!s || !s->fresh(millis(), 1800000) || s->width != 2) return NAN;
+      const int16_t raw = s->raw[0] | (s->raw[1] << 8);
+      return raw == INT16_MIN ? NAN : raw / 10.0f;
+  - platform: template
+    id: unknown_709e
+    name: "unknown_709e"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 1
+    update_interval: 60s
+    unit_of_measurement: "°C"
+    device_class: temperature
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x709e);
+      if (!s || !s->fresh(millis(), 1800000) || s->width != 2) return NAN;
+      const int16_t raw = s->raw[0] | (s->raw[1] << 8);
+      return raw == INT16_MIN ? NAN : raw / 10.0f;
+  - platform: template
+    id: unknown_70a0
+    name: "unknown_70a0"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 1
+    update_interval: 60s
+    unit_of_measurement: "°C"
+    device_class: temperature
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x70a0);
+      if (!s || !s->fresh(millis(), 1800000) || s->width != 2) return NAN;
+      const int16_t raw = s->raw[0] | (s->raw[1] << 8);
+      return raw == INT16_MIN ? NAN : raw / 10.0f;
+  - platform: template
+    id: unknown_71a0
+    name: "unknown_71a0"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 1
+    update_interval: 60s
+    unit_of_measurement: "°C"
+    device_class: temperature
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x71a0);
+      if (!s || !s->fresh(millis(), 1800000) || s->width != 2) return NAN;
+      const int16_t raw = s->raw[0] | (s->raw[1] << 8);
+      return raw == INT16_MIN ? NAN : raw / 10.0f;
+  - platform: template
+    id: unknown_72a0
+    name: "unknown_72a0"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 1
+    update_interval: 60s
+    unit_of_measurement: "°C"
+    device_class: temperature
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x72a0);
+      if (!s || !s->fresh(millis(), 1800000) || s->width != 2) return NAN;
+      const int16_t raw = s->raw[0] | (s->raw[1] << 8);
+      return raw == INT16_MIN ? NAN : raw / 10.0f;
+  - platform: template
+    id: unknown_73a0
+    name: "unknown_73a0"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 1
+    update_interval: 60s
+    unit_of_measurement: "°C"
+    device_class: temperature
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x73a0);
+      if (!s || !s->fresh(millis(), 1800000) || s->width != 2) return NAN;
+      const int16_t raw = s->raw[0] | (s->raw[1] << 8);
+      return raw == INT16_MIN ? NAN : raw / 10.0f;
+  - platform: template
+    id: unknown_49ac
+    name: "unknown_49ac"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x49ac);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      return uint16_t(s->raw[0] | (s->raw[1] << 8));
+  - platform: template
+    id: unknown_4aac
+    name: "unknown_4aac"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x4aac);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      return uint16_t(s->raw[0] | (s->raw[1] << 8));
+  - platform: template
+    id: unknown_42ae
+    name: "unknown_42ae"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x42ae);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      return uint16_t(s->raw[0] | (s->raw[1] << 8));
+  - platform: template
+    id: unknown_49ae
+    name: "unknown_49ae"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x49ae);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      return uint16_t(s->raw[0] | (s->raw[1] << 8));
+  - platform: template
+    id: unknown_62a0
+    name: "unknown_62a0"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x62a0);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      return uint16_t(s->raw[0] | (s->raw[1] << 8));
+  - platform: template
+    id: unknown_d140
+    name: "unknown_d140"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0xd140);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 1) return NAN;
+      return s->raw[0];
+  - platform: template
+    id: unknown_40af
+    name: "unknown_40af"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x40af);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      return uint16_t(s->raw[0] | (s->raw[1] << 8));
+  - platform: template
+    id: unknown_41af
+    name: "unknown_41af"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x41af);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      return uint16_t(s->raw[0] | (s->raw[1] << 8));
+  - platform: template
+    id: unknown_42af
+    name: "unknown_42af"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x42af);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      return uint16_t(s->raw[0] | (s->raw[1] << 8));
+  - platform: template
+    id: unknown_44af
+    name: "unknown_44af"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x44af);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      return uint16_t(s->raw[0] | (s->raw[1] << 8));
+  - platform: template
+    id: unknown_44d8_45d8
+    name: "unknown_44d8_45d8"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x44d8);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      auto *h = id(research).cache().get(0x7c, 0x45d8);
+      if (!h || !h->fresh(millis(), 7200000) || h->width != 2 ||
+          !s->observation || s->observation != h->observation) return NAN;
+      return uint32_t(s->raw[0] | (s->raw[1] << 8)) |
+             (uint32_t(h->raw[0] | (h->raw[1] << 8)) << 16);
+  - platform: template
+    id: unknown_46d8_47d8
+    name: "unknown_46d8_47d8"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x46d8);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      auto *h = id(research).cache().get(0x7c, 0x47d8);
+      if (!h || !h->fresh(millis(), 7200000) || h->width != 2 ||
+          !s->observation || s->observation != h->observation) return NAN;
+      return uint32_t(s->raw[0] | (s->raw[1] << 8)) |
+             (uint32_t(h->raw[0] | (h->raw[1] << 8)) << 16);
+  - platform: template
+    id: unknown_4cd8_4dd8
+    name: "unknown_4cd8_4dd8"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x4cd8);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      auto *h = id(research).cache().get(0x7c, 0x4dd8);
+      if (!h || !h->fresh(millis(), 7200000) || h->width != 2 ||
+          !s->observation || s->observation != h->observation) return NAN;
+      return uint32_t(s->raw[0] | (s->raw[1] << 8)) |
+             (uint32_t(h->raw[0] | (h->raw[1] << 8)) << 16);
+  - platform: template
+    id: unknown_4ed8_4fd8
+    name: "unknown_4ed8_4fd8"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x4ed8);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      auto *h = id(research).cache().get(0x7c, 0x4fd8);
+      if (!h || !h->fresh(millis(), 7200000) || h->width != 2 ||
+          !s->observation || s->observation != h->observation) return NAN;
+      return uint32_t(s->raw[0] | (s->raw[1] << 8)) |
+             (uint32_t(h->raw[0] | (h->raw[1] << 8)) << 16);
+  - platform: template
+    id: unknown_52d8_53d8
+    name: "unknown_52d8_53d8"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x52d8);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      auto *h = id(research).cache().get(0x7c, 0x53d8);
+      if (!h || !h->fresh(millis(), 7200000) || h->width != 2 ||
+          !s->observation || s->observation != h->observation) return NAN;
+      return uint32_t(s->raw[0] | (s->raw[1] << 8)) |
+             (uint32_t(h->raw[0] | (h->raw[1] << 8)) << 16);
+  - platform: template
+    id: unknown_54d8_55d8
+    name: "unknown_54d8_55d8"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x54d8);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      auto *h = id(research).cache().get(0x7c, 0x55d8);
+      if (!h || !h->fresh(millis(), 7200000) || h->width != 2 ||
+          !s->observation || s->observation != h->observation) return NAN;
+      return uint32_t(s->raw[0] | (s->raw[1] << 8)) |
+             (uint32_t(h->raw[0] | (h->raw[1] << 8)) << 16);
+  - platform: template
+    id: unknown_56d8_57d8
+    name: "unknown_56d8_57d8"
+    device_id: aquanext_device
+    entity_category: diagnostic
+    disabled_by_default: false
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      auto *s = id(research).cache().get(0x7c, 0x56d8);
+      if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return NAN;
+      auto *h = id(research).cache().get(0x7c, 0x57d8);
+      if (!h || !h->fresh(millis(), 7200000) || h->width != 2 ||
+          !s->observation || s->observation != h->observation) return NAN;
+      return uint32_t(s->raw[0] | (s->raw[1] << 8)) |
+             (uint32_t(h->raw[0] | (h->raw[1] << 8)) << 16);

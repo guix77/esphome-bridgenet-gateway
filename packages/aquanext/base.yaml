@@ -181,7 +181,7 @@ bridgenet_aquanext:
       name: "Main board firmware version"
       device_id: aquanext_device
       entity_category: diagnostic
-      disabled_by_default: true
+      disabled_by_default: false
     total_energy:
       name: "Total energy"
       device_id: aquanext_device

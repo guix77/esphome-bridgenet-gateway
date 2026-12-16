@@ -71,7 +71,9 @@ def standard(data):
         assert parameter['device_class'] == 'temperature' and parameter.get('state_class', '') == ''
     board = data['bridgenet_aquanext']['entities']['main_board_firmware_version']
     assert board['name']=='Main board firmware version'
-    assert board['disabled_by_default'] and board['entity_category']=='diagnostic'
+    assert not board['disabled_by_default'] and board['entity_category']=='diagnostic'
+    assert not data['bridgenet_aquanext']['extra_read_registers']
+    assert not data.get('sensor')
     assert data['bridgenet']['startup_reads']==[{'destination':0x7c,'command':0x2002,'payload':'000000'}]
     energy = data['bridgenet_aquanext']['entities']
     assert energy['total_energy']['state_class'] == 'total'
@@ -115,14 +117,48 @@ def compare_entity_defaults(standard_data, developer_data):
                 yield from options(child, (*path, index))
     standard_entities = dict(options(standard_data))
     developer_entities = dict(options(developer_data))
-    assert set(standard_entities)==set(developer_entities), 'Developer must reuse existing entities'
+    assert set(standard_entities)<=set(developer_entities), 'Developer must reuse existing entities'
     assert any(entity['disabled_by_default'] for entity in standard_entities.values())
     for path, entity in standard_entities.items():
         actual = developer_entities[path]
         expected = dict(entity, disabled_by_default=False)
         assert actual==expected, f'Unexpected Developer entity change: {path}'
-    assert developer_data['bridgenet']['polls']==standard_data['bridgenet']['polls']
+    base_polls = standard_data['bridgenet']['polls']
+    assert developer_data['bridgenet']['polls'][:len(base_polls)]==base_polls
     assert developer_data['bridgenet']['startup_reads']==standard_data['bridgenet']['startup_reads']
+
+
+def experimental(standard_data, data):
+    temperatures = set('60a0 61a0 63a0 68a0 6ba0 6d13 6f9e 709e 70a0 71a0 72a0 73a0'.split())
+    states = set('49ac 4aac 42ae 49ae 62a0 d140'.split())
+    af = set('40af 41af 42af 44af'.split())
+    pairs = set('44d8_45d8 46d8_47d8 4cd8_4dd8 4ed8_4fd8 52d8_53d8 54d8_55d8 56d8_57d8'.split())
+    keys = temperatures | states | af | pairs
+    sensors = {sensor['id'].removeprefix('unknown_'): sensor for sensor in data['sensor']}
+    assert set(sensors)==keys
+    regs = {int(r, 16) for key in keys for r in key.split('_')}
+    assert set(data['bridgenet_aquanext']['extra_read_registers'])==regs
+    extra = data['bridgenet']['polls'][len(standard_data['bridgenet']['polls']):]
+    assert len(extra)==len(keys)
+    assert {r for poll in extra for r in poll.get('registers', [poll.get('register')])}==regs
+    for poll in extra:
+        assert poll['destination']==0x7c and poll['command']==0x2000
+        assert poll['prefer_broadcast'] and poll['retries']==0
+        reg = poll.get('register')
+        expected = '900s' if reg in {int(r,16) for r in temperatures} else '3600s'
+        assert poll['interval']==poll['max_age']==expected
+    assert sum(1/int(p['interval'][:-1]) for p in data['bridgenet']['polls']) < 0.2
+    for key, sensor in sensors.items():
+        assert sensor['device_id']=='aquanext_device' and not sensor['disabled_by_default']
+        assert sensor['entity_category']=='diagnostic'
+        assert sensor['name']==('Ariston NET temperature' if key=='63a0' else f'unknown_{key}')
+        assert not sensor.get('state_class')
+        if key in temperatures:
+            assert sensor['device_class']=='temperature' and sensor['unit_of_measurement']=='°C'
+        else:
+            assert not sensor.get('device_class') and not sensor.get('unit_of_measurement')
+    assert data['bridgenet']['min_request_interval']==standard_data['bridgenet']['min_request_interval']
+    assert data['bridgenet']['group_reads']==standard_data['bridgenet']['group_reads']
 
 
 def main():
@@ -143,7 +179,7 @@ def main():
                                     'developer': 'packages/aquanext/developer.yaml'}, credentials=False)
     developer(local_dev)
     compare_entity_defaults(local, local_dev)
-    assert local_dev['bridgenet']['polls'] == local['bridgenet']['polls']
+    experimental(local, local_dev)
     assert len(local['bridgenet']['polls']) == 29
     generic = resolve('generic', {'gateway': 'packages/base.yaml', 'developer': 'packages/developer.yaml'})
     developer(generic, model=False)
@@ -194,7 +230,7 @@ bridgenet_aquanext:
 """)
     assert personal['bridgenet_aquanext']['entities']['installer_p6_im_tmin']['disabled_by_default']
     assert not personal['bridgenet_aquanext']['entities']['installer_p12_pv_tset']['disabled_by_default']
-    assert personal['bridgenet']['polls']==local['bridgenet']['polls']
+    assert personal['bridgenet']['polls']==local_dev['bridgenet']['polls']
     print('PASS Standard/Developer isolation, profile-free research, periodic extension and Web policy')
 
 

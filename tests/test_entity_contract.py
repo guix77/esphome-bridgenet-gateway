@@ -113,9 +113,8 @@ def test_developer_enablement_overlay_covers_every_hidden_standard_entity():
               if any(k.value=='disabled_by_default' and v.value=='true' for k,v in node.value)}
     root = yaml.compose(Path('packages/aquanext/developer.yaml').read_text())
     developer = {k.value:v for k,v in root.value}
-    assert 'bridgenet' not in developer  # No duplicate acquisition configuration.
     component = {k.value:v for k,v in developer['bridgenet_aquanext'].value}
-    assert set(component)=={'entities'}
+    assert set(component)=={'entities', 'extra_read_registers'}
     overrides = {k.value:v for k,v in component['entities'].value}
     assert set(overrides)==hidden
     for node in overrides.values():
@@ -157,4 +156,4 @@ def test_main_board_version_is_a_single_startup_read_and_read_only_text():
     entities = {k.value:v for k,v in component['entities'].value}
     assert {k.value:v.value for k,v in entities['main_board_firmware_version'].value}=={
         'name':'Main board firmware version', 'device_id':'aquanext_device',
-        'entity_category':'diagnostic','disabled_by_default':'true'}
+        'entity_category':'diagnostic','disabled_by_default':'false'}

@@ -93,7 +93,38 @@ void main_board_version_startup() {
  assert(bad.sends==0);
  view.session(60);view.transaction(5,0x7c,0x2002,"000000",-1,-1,"",0);assert(hub.sends==1);
 }
+void developer_read_extension() {
+ test_now=100;ebus::EBUSHub hub;View view;view.set_hub(&hub);
+ bridgenet::AquanextProfile standard;
+ view.device.add_read_register(0x63a0);
+ view.device.add_read_register(0x44d8);view.device.add_read_register(0x45d8);
+ for(int reg=0;reg<=65535;reg++) {
+   const bool extra=reg==0x63a0 || reg==0x44d8 || reg==0x45d8;
+   assert(view.device.allowed_read(0x7c,0x2000,reg)==(standard.allowed_read(0x7c,0x2000,reg)||extra));
+   assert(view.device.allowed_read(0xfe,0x2001,reg)==standard.allowed_read(0xfe,0x2001,reg));
+   assert(!view.device.allowed_read(0x77,0x2000,reg));
+   assert(!view.device.allowed_read(0x7c,0x200e,reg));
+ }
+ const uint8_t invalid[]={0,0x80};
+ assert(!view.device.valid_value(0x7c,0x6713,invalid,2));
+ assert(!view.device.accepts(0x7c,0x01,0x2000,0x6713));
+ assert(view.device.accepts(0x7c,0x7c,0x2000,0x6713));
+ view.add_pair_poll(0x7c,0x2000,0x44d8,0x45d8,900000,900000,10000,0,true);
+ view.set_allow_active_reads(true);view.set_continuous_acquisition(true);view.setup();
+ view.loop();assert(hub.sends==1);
+ ebus::EBUSResponse response;response.src=0x7c;response.dst=0x31;response.data={3,0xff,0xff,1,0};
+ hub.done(true,response);
+ auto *low=view.cache().get(0x7c,0x44d8), *high=view.cache().get(0x7c,0x45d8);
+ assert(low && high && low->available && high->available);
+ assert(low->observation && low->observation==high->observation);
+ assert(low->raw[0]==0xff && high->raw[0]==1);
+ assert(!view.device.control_setting(0x63a0,500));
+ assert(hub.sends==1); // The read extension authorizes no write.
+ view.session(0);test_now+=900000;view.loop();assert(hub.sends==1);
+ view.resume_acquisition();view.loop();assert(hub.sends==2);
+}
 int main() {
+ developer_read_extension();
  main_board_version_startup();
  installer_p6_p12_publication();
  energy_publication();

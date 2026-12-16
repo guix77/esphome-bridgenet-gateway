@@ -3,6 +3,7 @@
 #include "../bridgenet/bridgenet.h"
 #include "aquanext.h"
 #include "publication.h"
+#include <vector>
 #ifdef USE_TIME
 #include "esphome/core/time.h"
 #endif
@@ -17,7 +18,14 @@ class AquanextProfile : public Component, public DeviceProfile {
     for(auto reg:{0x6147,0xd69a,0xc29a})core_->cache().get(0x77,reg,true);
   }
   float get_setup_priority() const override {return setup_priority::BUS-2;}
-  bool allowed_read(int dst,int cmd,int reg) const override {return bridgenet::allowed_read(dst,cmd,reg);}
+  // Declarative read-only extensions do not change identity, value or write policy.
+  void add_read_register(uint16_t reg) {extra_read_registers_.push_back(reg);}
+  bool allowed_read(int dst,int cmd,int reg) const override {
+    if(bridgenet::allowed_read(dst,cmd,reg))return true;
+    if(dst==0x7c && cmd==0x2000)
+      for(auto extra:extra_read_registers_)if(reg==extra)return true;
+    return false;
+  }
   uint8_t owner_for(uint8_t dst,uint16_t cmd) const override {return bridgenet::owner_for(dst,cmd);}
   uint8_t observation_owner(uint8_t src,uint16_t cmd,uint16_t id) const override {
     return src==0x77 && (cmd==0x2010 || cmd==0x200f || cmd==0x200e) && profile_register(id)?broadcast_owner(id):src;
@@ -69,6 +77,7 @@ class AquanextProfile : public Component, public DeviceProfile {
 #endif
 #endif
  protected:
+  std::vector<uint16_t> extra_read_registers_;
   Research *core_{};
   BroadcastState broadcast_state_[3]{};
   char main_board_version_value_[12]{};

@@ -410,7 +410,7 @@ intermediate values 32.6 °C are particularly interesting for estimating stored 
 two matching values at one instant do not establish that either is a tank-average
 temperature.
 
-Proposed implementation: expose these unknown values in an optional Developer package as
+The [Developer implementation](../docs/developer.md#experimental-aquanext-measurements) exposes these unknown values as
 `unknown_<wire-register>`, retaining the candidate temperature interpretation and scale
 in documentation; the temperature candidates use tenths of a degree without implying
 validated physical semantics. Use neutral names even where a single measurement matches
@@ -441,8 +441,7 @@ independent validation against an AquaNext cloud account.
 Community observations associate `41af`/`42af` with heat runs, and propose duration
 meanings for `40af`/`44af`. Actual units, reset behavior and monotonicity remain open;
 the external time series includes changing/nonmonotonic values. Do not expose them as
-confirmed lifetime counters. Proposed Developer instrumentation should use neutral names
-and compare after normal heating. `43af` was reported externally but not read in this
+confirmed lifetime counters. Implemented Developer instrumentation uses neutral names; compare after normal heating. `43af` was reported externally but not read in this
 test series.
 
 ### `xxd8` family
@@ -459,7 +458,7 @@ test series.
 
 No exact additive relation was found. All high words are zero; pairing as uint32 is a
 candidate based on the register family, not yet demonstrated by rollover. The final
-value might represent a duration. Proposed Developer names: `unknown_44d8_45d8`, etc. No
+value might represent a duration. Implemented Developer names: `unknown_44d8_45d8`, etc. No
 unit or state class implying a confirmed lifetime count until qualified.
 
 Manufacturer's [BridgeNet addendum, page

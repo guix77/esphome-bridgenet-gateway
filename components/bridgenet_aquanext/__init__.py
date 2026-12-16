@@ -43,6 +43,8 @@ for index, key in enumerate(ENERGY):
 CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(AquanextProfile),
     cv.Required("bridgenet_id"): cv.use_id(bridgenet.Research),
+    cv.Optional("extra_read_registers", default=[]): cv.All(
+        cv.ensure_list(cv.hex_uint16_t), cv.Length(max=96)),
     cv.Optional("entities", default={}): cv.Schema(ENTITY_SCHEMA),
 }).extend(cv.COMPONENT_SCHEMA)
 
@@ -50,6 +52,8 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     cg.add(var.set_core(await cg.get_variable(config["bridgenet_id"])))
+    for reg in config["extra_read_registers"]:
+        cg.add(var.add_read_register(reg))
     for index,key in enumerate(TEMPERATURES):
         if key in config["entities"]:
             entry=config["entities"][key]

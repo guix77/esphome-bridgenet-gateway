@@ -61,13 +61,11 @@ Real writes and active experiments require explicit authorization.
   Preserve existing schedule-mode control; schedule editing requires separate
   protocol qualification and write authorization. Recover precise community
   encoding attribution before claiming it.
-- Add optional Developer measurements for the documented
-  [temperature/state candidates](research/protocol.md#installer-parameters-and-temperature-candidates)
-  and [AF/D8 values](research/protocol.md#other-cumulativevariable-registers), with
-  neutral names, raw decoding context and no unqualified lifetime-counter units
-  or state classes. Reuse the generic reader/cache; define sampling without
-  automatically enabling new polls for standard users. Compare deltas and
-  histories during ordinary use to establish units, pairing and reset behavior.
+- Qualify the implemented [Developer experimental measurements](docs/developer.md#experimental-aquanext-measurements)
+  during ordinary use: correlate temperature/state histories and compare AF/D8
+  deltas to establish units, pairing, rollover and reset behavior. The software
+  implementation does not establish hardware qualification; preserve neutral names
+  and avoid unqualified lifetime-counter units or statistics state classes.
 - Investigate the near-identical upper/lower readings (`6313`/`6413`) and correlate
   existing candidate histories for [usable hot water](research/protocol.md#remaining-hot-water-availability),
   including the binary shower and five-level energy-content indicators. Reopen

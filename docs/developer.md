@@ -35,8 +35,8 @@ selection for config, build, verification, logs and authorized OTA, as described
 
 Every entity disabled by default in Standard is enabled by default when the
 matching Developer package is added. This includes the refrigerant temperatures,
-installer diagnostics (including P6/P12), Device clock, Main board firmware version and the two energy
-subcounters. Names, device assignment, units, state classes, read-only status and
+installer diagnostics (including P6/P12), Device clock and the two energy
+subcounters. Main board firmware version is already enabled by default in Standard. Names, device assignment, units, state classes, read-only status and
 acquisition settings are inherited unchanged from Standard.
 
 The Developer overlay changes only `disabled_by_default` for these entities; it
@@ -57,8 +57,49 @@ Device-specific Developer packages may also add their own periodic acquisitions
 and HA entities for history. Use the common reader/cache/scheduler, qualified
 profile rules, bounded capacity and sensible intervals. These normal periodic
 jobs are separate from explicit session-bound research requests. Standard keeps
-its own acquisition list, passive preference and spacing. No additional candidate
-measurements are currently shipped; see [remaining work](../TODO.md#research-implementation-and-qualification).
+its own acquisition list, passive preference and spacing. The Aquanext Developer
+package ships the experimental measurements below.
+
+### Experimental Aquanext measurements
+
+All 29 diagnostic sensors are enabled by default and belong to the Aquanext
+sub-device. Their declarations, acquisitions and additional read-register list live
+only in `packages/aquanext/developer.yaml`; Standard and Web do not include them.
+
+| Sensors | Interpretation | Acquisition |
+|---|---|---|
+| `unknown_60a0`, `unknown_61a0`, `unknown_68a0`, `unknown_6ba0`, `unknown_6d13`, `unknown_6f9e`, `unknown_709e`, `unknown_70a0`, `unknown_71a0`, `unknown_72a0`, `unknown_73a0` | Candidate temperatures, signed 16-bit LE / 10 °C | 15 minutes |
+| Ariston NET temperature (`63a0`) | Same temperature decoding; external app identification, local single-sample dome correlation | 15 minutes |
+| `unknown_49ac`, `unknown_4aac`, `unknown_42ae`, `unknown_49ae`, `unknown_62a0` | Raw unsigned 16-bit LE values; state/configuration roles unconfirmed | 1 hour |
+| `unknown_d140` | Raw unsigned byte; configuration-change counter is a hypothesis | 1 hour |
+| `unknown_40af`, `unknown_41af`, `unknown_42af`, `unknown_44af` | Raw unsigned 16-bit LE values | 1 hour |
+| `unknown_44d8_45d8`, `unknown_46d8_47d8`, `unknown_4cd8_4dd8`, `unknown_4ed8_4fd8`, `unknown_52d8_53d8`, `unknown_54d8_55d8`, `unknown_56d8_57d8` | Candidate unsigned 32-bit values: low word first, each word LE | 1 hour |
+
+The original [16 December research](../research/protocol.md#installer-parameters-and-temperature-candidates)
+owns the observations and hypotheses, including [AF/D8 interpretation limits](../research/protocol.md#other-cumulativevariable-registers).
+No raw state or AF/D8 sensor has a unit, device class or statistics state class.
+Candidate temperatures have no statistics state class either. `63a0` has not been
+independently verified against this installation's cloud account. D8 pairing is a
+candidate interpretation; rollover, lifetime/reset behavior and physical meanings
+remain unqualified. ESPHome sensors use floating point, so large uint32 values may
+be rounded; the generic cache retains the exact raw words.
+
+Polls use `2000` to `7c`, prefer fresh passive observations, add no retry and retain
+the common five-second transaction spacing. Nominal combined demand is below
+the existing 0.2-request/second budget; bus contention may still delay samples.
+D8 words are acquired together and
+published only with the same nonzero observation identifier. Sensors sample the
+cache every minute; missing, unavailable, wrong-width or older-than-two-interval
+values publish unknown. Temperature `8000` is treated as unavailable. Zero remains
+a valid candidate value. Sampling the cache sends no bus request.
+
+The profile's optional `extra_read_registers` list adds only `2000`/`7c` reads to
+the existing allowlist. It defaults to empty. It does not extend register identity,
+source acceptance, validation, startup requests or write permissions. Existing
+Standard acquisitions and enablement-only Developer overrides are preserved.
+Normal Developer polls follow `session 0`/`resume`; they do not arm either research
+session. This implementation has automated validation only, with no new hardware
+compatibility or acquisition observation.
 
 ## Authorization and session lifecycle
 
@@ -79,8 +120,8 @@ its explicit requests without starting the background poll list. Research-sessio
 expiry preserves the prior normal/paused state. In legacy bounded-only
 configuration, periodic reads still require an armed session.
 
-The unchanged allowlist in `components/bridgenet_aquanext/aquanext.h` applies to
-normal Aquanext polls. Typed device commands retain their profile bounds and
+The allowlist in `components/bridgenet_aquanext/aquanext.h` plus the explicit
+Developer-only `extra_read_registers` list applies to normal Aquanext polls. Typed device commands retain their profile bounds and
 explicit owner approval. Generic session reads accept unknown register IDs and
 valid destination addresses using `2000`/`2001`; they bypass this profile policy.
 Other request formats use the [raw transaction API](#generic-research-transactions).
