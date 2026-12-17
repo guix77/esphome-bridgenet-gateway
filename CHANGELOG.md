@@ -15,11 +15,13 @@ package and an optional Developer extension.
   confirm through fresh device observations and restore actual state on failure.
 - Prepare and apply holidays through native date/time input and explicit
   Program holidays / Stop holidays actions, with confirmation and rollback.
+  Keep holiday controls in the ordinary HA section rather than Configuration.
 - Publish the device clock, clock-drift diagnostic and optional synchronization.
 - Display the weekly schedule from complete passive announcements and acquire
   stored error history once at startup.
-- Add total energy and two neutral diagnostic subcounters in kWh, plus the
-  Antibacterial interval diagnostic in days.
+- Add total energy and two neutral subcounters in kWh as ordinary equipment
+  entities with long-term statistics, plus the Antibacterial interval diagnostic
+  in days.
 - Expose main-board firmware version, gateway health diagnostics and Restart.
 
 ### Acquisition and Developer tools

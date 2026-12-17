@@ -40,10 +40,10 @@ def test_entity_contract():
     for domain in ('switch','number','select','button'):
         controls.extend({k.value:v.value for k,v in node.value} for node in fields[domain].value)
     controls.append({k.value:v.value for k,v in entities['holiday_end_control'].value})
-    assert {node['name'] for node in controls if node.get('entity_category') != 'config'} == {'Boost','Heating mode','Schedule mode'}
+    assert {node['name'] for node in controls if node.get('entity_category') != 'config'} == {'Boost','Heating mode','Schedule mode','Holiday end','Program holidays','Stop holidays'}
     assert {node['name'] for node in controls if node.get('entity_category') == 'config'} == {
-        'Power','Normal temperature setpoint','Reduced temperature setpoint','Holiday end',
-        'Program holidays','Stop holidays','Preheat','Silent','Antibacterial','Sync clock'}
+        'Power','Normal temperature setpoint','Reduced temperature setpoint',
+        'Preheat','Silent','Antibacterial','Sync clock'}
     assert all(node.get('disabled_by_default','false') == 'false' for node in controls)
     assert 'holiday_end_control' in entities
     assert {k.value:v.value for k,v in entities['holidays_end'].value} == {

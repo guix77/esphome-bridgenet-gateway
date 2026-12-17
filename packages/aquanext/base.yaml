@@ -361,7 +361,6 @@ bridgenet_aquanext:
       name: "Holiday end"
       device_id: aquanext_device
       time_id: ha_time
-      entity_category: config
     antibacterial_temperature:
       name: "Antibacterial temperature"
       device_id: aquanext_device
@@ -537,14 +536,12 @@ button:
   - platform: template
     name: "Program holidays"
     device_id: aquanext_device
-    entity_category: config
     icon: mdi:beach
     on_press:
       - lambda: id(aquanext_profile).program_holidays();
   - platform: template
     name: "Stop holidays"
     device_id: aquanext_device
-    entity_category: config
     icon: mdi:beach
     on_press:
       - lambda: id(aquanext_profile).control_holidays(false);

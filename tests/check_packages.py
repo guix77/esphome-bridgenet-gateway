@@ -84,14 +84,19 @@ def standard(data):
     history = data['bridgenet_aquanext']['entities']['error_history']
     assert history['name']=='Error history' and history['device_id']=='aquanext_device'
     assert history['entity_category']=='diagnostic' and history['disabled_by_default']
+    for key in ('holiday_end_control', 'holidays_end', 'holidays_active'):
+        assert data['bridgenet_aquanext']['entities'][key].get('entity_category', '') == ''
+    for button in data['button']:
+        if button['name'] in ('Program holidays', 'Stop holidays'):
+            assert button.get('entity_category', '') == ''
     energy = data['bridgenet_aquanext']['entities']
-    assert energy['total_energy']['state_class'] == 'total'
     for key in ('energy_counter_1', 'energy_counter_2'):
         assert energy[key]['disabled_by_default']
-        assert energy[key].get('state_class', '') == ''
     for key in ('total_energy', 'energy_counter_1', 'energy_counter_2'):
         assert energy[key]['unit_of_measurement'] == 'kWh'
         assert energy[key]['device_class'] == 'energy'
+        assert energy[key]['state_class'] == 'total'
+        assert energy[key].get('entity_category', '') == ''
         assert energy[key]['accuracy_decimals'] == 3
     assert data['ebus']['listen_only']
     entities = data['bridgenet_aquanext']['entities']

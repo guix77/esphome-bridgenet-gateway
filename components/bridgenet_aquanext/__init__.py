@@ -39,10 +39,10 @@ ENTITY_SCHEMA[cv.Optional("tank_volume")] = sensor.sensor_schema(unit_of_measure
 ENTITY_SCHEMA[cv.Optional("holiday_end_control")] = datetime.datetime_schema(HolidayEnd)
 
 ENERGY = ["total_energy", "energy_counter_1", "energy_counter_2"]
-for index, key in enumerate(ENERGY):
+for key in ENERGY:
     ENTITY_SCHEMA[cv.Optional(key)] = sensor.sensor_schema(
         unit_of_measurement="kWh", accuracy_decimals=3, device_class="energy",
-        **({"state_class": "total"} if index == 0 else {"entity_category": "diagnostic"}))
+        state_class="total")
 
 CONTROL_SWITCHES = ["power", "preheat", "antibacterial", "silent", "boost"]
 CONTROL_SELECTS = ["heating_mode", "schedule_mode"]

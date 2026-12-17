@@ -29,8 +29,8 @@ return to OFF automatically, including when the tank already exceeds its setpoin
 
 | HA section | Entities |
 |---|---|
-| Controls | Boost, Heating mode, Schedule mode |
-| Configuration | Power, Normal temperature setpoint, Reduced temperature setpoint, Holiday end, Program holidays, Stop holidays, Preheat, Silent, Antibacterial, Sync clock |
+| Controls | Boost, Heating mode, Schedule mode, Holiday end, Program holidays, Stop holidays |
+| Configuration | Power, Normal temperature setpoint, Reduced temperature setpoint, Preheat, Silent, Antibacterial, Sync clock |
 
 All commands are enabled by default in HA. Sync clock remains initially OFF;
 enabling an entity does not turn its switch on. Device association and internal
@@ -241,16 +241,17 @@ All three DA counters belong to Aquanext and use kWh with three decimal places.
 | Entity | Low/high words | HA metadata | Default |
 |---|---|---|---|
 | Total energy | `40da/41da` | `energy`, `state_class: total` | Enabled, ordinary equipment entity |
-| Energy counter 1 | `52da/53da` | `energy`, diagnostic, no state class | Disabled |
-| Energy counter 2 | `54da/55da` | `energy`, diagnostic, no state class | Disabled |
+| Energy counter 1 | `52da/53da` | `energy`, `state_class: total` | Disabled |
+| Energy counter 2 | `54da/55da` | `energy`, `state_class: total` | Disabled |
 
 Total energy represents the heater's U7.1 cumulative index. The conversion is
 `uint32 / 360` kWh (10 kJ per increment). This is a device-reported index, not an
 independently calibrated meter.
 The two subcounter assignments remain unknown: neither is labelled heat pump or
-resistance. They provisionally share the conversion, with no long-term statistical
-state class until their semantics are qualified. HA registry enablement does not
-turn their acquisition on or off.
+resistance. They share the conversion and expose `state_class: total` for
+long-term statistics. All three are ordinary equipment entities, without a
+diagnostic category. HA registry enablement does not turn their acquisition on
+or off.
 
 Each pair is read together every five minutes through the shared scheduler,
 independently of optional opportunistic grouping. Two available unsigned LE words
