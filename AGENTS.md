@@ -59,7 +59,12 @@
   experiments, technical validation and minimal capture evidence with provenance.
   Preserve supplied original data and wording in `reference/`.
 - Keep one authoritative location per fact; consolidate existing material and link
-  to it. TODO holds remaining actionable work; CHANGELOG holds version history.
+  to it. Keep TODO concise: concrete open actions with links to their details.
+  Methods, evidence, unresolved hypotheses and deferred research belong in
+  [research](research/README.md); current behavior belongs in [docs](docs/README.md).
+  Keep organizational and authorization rules here rather than in TODO; moving or
+  listing work never authorizes device experiments or writes.
+  CHANGELOG holds version history.
   Do not persist session summaries, routine test/build reports or detailed untested
   plans. Capture publication follows [provenance rules](research/captures/README.md).
 - Write code, comments, docs, tests, logs, CLI text, commits and technical messages

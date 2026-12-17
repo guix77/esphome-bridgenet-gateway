@@ -1,9 +1,5 @@
 # Remaining work
 
-Concrete open actions only; methods, evidence and unresolved hypotheses live in
-[research](research/README.md). Current behavior is documented in [docs](docs/README.md).
-Device experiments and writes retain their existing authorization requirements.
-
 ## Aquanext qualification
 
 - Complete HA diagnostics checks using the [existing publication evidence](research/topics/aquanext/acquisition.md#remaining-targeted-checks).
