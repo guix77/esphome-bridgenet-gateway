@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add one read-only Weekly schedule text sensor using passive Aquanext 2051
+  announcements. Publish only complete 14-block receptions, group equal days,
+  retain the last complete schedule and truncate long text to 255 characters.
+  Defer editing pending a suitable native ESPHome Schedule/HA integration.
+
 - Skip experimental Developer sensor publication when no usable sample exists,
   instead of publishing NaN. Retain the last valid value after unavailable,
   incoherent or stale samples and avoid empty-value publication logs.

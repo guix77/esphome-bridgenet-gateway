@@ -24,15 +24,16 @@ thread](https://community.home-assistant.io/t/ariston-group-integration-via-ebus
 The snapshot reports an independent local match; the exact community encoding post is
 not identified in the existing repository references, so attribution remains unresolved.
 
-Future: read native schedule, expose it in HA, then consider writes separately after
-qualifying the protocol and complete block semantics. Do not assume a write format from
-a passive broadcast.
+The [read-only HA text sensor](../../../docs/entities.md#weekly-schedule) now
+implements passive display. Production editing is deferred pending a suitable
+native ESPHome Schedule component; the bounded write trial below is separate
+from an implemented scheduling API.
 
 
 ## Research status
 
 Reopened by the owner on 17 December 2026 for the IHM correlation below.
-Passive weekly readout is not implemented. An explicit schedule query and the
+Passive weekly text readout is implemented, without new hardware deployment. An explicit schedule query and the
 meaning of `2050` are still unidentified. The bounded morning-block write trial
 below provides limited write evidence; it does not identify a dedicated All days
 command or qualify every slot/afternoon pattern.

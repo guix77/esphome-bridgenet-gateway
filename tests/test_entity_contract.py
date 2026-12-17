@@ -18,7 +18,7 @@ def test_entity_contract():
     entities = {k.value: v for k,v in component['entities'].value}
     business = [name for name,node in entities.items()
                 if any(k.value=='device_id' and v.value=='aquanext_device' for k,v in node.value)]
-    assert len(business) == 30
+    assert len(business) == 31
     assert {k.value:v.value for k,v in entities['clock'].value}['disabled_by_default'] == 'true'
     diagnostic = {k.value:v.value for k,v in entities['clock_out_of_sync'].value}
     assert diagnostic == {'name':'Clock out of sync', 'device_id':'aquanext_device',

@@ -81,6 +81,7 @@ class AquanextProfile : public Component, public DeviceProfile {
   void set_holidays(binary_sensor::BinarySensor *entity) {holidays_=entity;}
   void set_clock_out_of_sync(binary_sensor::BinarySensor *entity) {clock_out_of_sync_=entity;}
   void set_energy(unsigned index,sensor::Sensor *entity) {energy_[index]=entity;}
+  void set_weekly_schedule(text_sensor::TextSensor *entity) {weekly_schedule_=entity;}
   void set_error_history(text_sensor::TextSensor *entity) {error_history_=entity;}
   void set_main_board_version(text_sensor::TextSensor *entity) {main_board_version_=entity;}
   void set_installer(unsigned index,sensor::Sensor *entity) {installer_[index]=entity;}
@@ -96,6 +97,10 @@ class AquanextProfile : public Component, public DeviceProfile {
   std::vector<uint16_t> extra_read_registers_;
   Research *core_{};
   BroadcastState broadcast_state_[3]{};
+  void observe_schedule(const uint8_t *data,unsigned len);
+  uint64_t schedule_pending_[7]{};
+  uint16_t schedule_seen_{};
+  std::string schedule_value_;
   char main_board_version_value_[12]{};
   struct ErrorRecord {bool seen{};uint16_t code{};uint8_t year{},month{},day{};};
   ErrorRecord error_records_[10]{};
@@ -118,6 +123,7 @@ class AquanextProfile : public Component, public DeviceProfile {
   binary_sensor::BinarySensor *clock_out_of_sync_{};
   text_sensor::TextSensor *main_board_version_{};
   text_sensor::TextSensor *error_history_{};
+  text_sensor::TextSensor *weekly_schedule_{};
   sensor::Sensor *installer_[4]{};
   sensor::Sensor *energy_[3]{};
   uint32_t energy_raw_[3]{};

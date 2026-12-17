@@ -214,6 +214,9 @@ bridgenet_aquanext:
     heating_mode: heating_mode
     schedule_mode: schedule_mode
   entities:
+    weekly_schedule:
+      name: "Weekly schedule"
+      device_id: aquanext_device
     error_history:
       name: "Error history"
       device_id: aquanext_device

@@ -34,8 +34,67 @@ bool AquanextProfile::startup_response(uint8_t dst,uint16_t cmd,const uint8_t *q
                 unsigned(data[3]),unsigned(data[4]),unsigned(data[5]));
   publish();return true;
 }
+namespace {
+std::string schedule_time(unsigned half_hour) {
+  char text[10];
+  if(half_hour%2)std::snprintf(text,sizeof(text),"%uh30",half_hour/2);
+  else std::snprintf(text,sizeof(text),"%uh",half_hour/2);
+  return text;
+}
+std::string schedule_periods(uint64_t bits) {
+  std::string text;
+  for(unsigned i=0;i<48;) {
+    if(!(bits&(uint64_t(1)<<i))){i++;continue;}
+    const unsigned start=i++;
+    while(i<48 && (bits&(uint64_t(1)<<i)))i++;
+    if(!text.empty())text+=", ";
+    text+=schedule_time(start)+"-"+schedule_time(i);
+  }
+  return text.empty()?"None":text;
+}
+}
+void AquanextProfile::observe_schedule(const uint8_t *data,unsigned len) {
+  if(len!=14 || data[1]!=7)return;
+  const unsigned day=data[0]&15,half=data[0]>>4;
+  if(day>6 || half>1)return;
+  uint64_t bits=0;
+  for(unsigned i=0;i<24;i++) {
+    const unsigned value=(data[2+i/2]>>(4*(i%2)))&15;
+    if(value!=0 && value!=5)return;
+    if(value==5)bits|=uint64_t(1)<<(half*24+i);
+  }
+  const uint64_t mask=((uint64_t(1)<<24)-1)<<(half*24);
+  schedule_pending_[day]=(schedule_pending_[day]&~mask)|bits;
+  schedule_seen_|=uint16_t(1)<<(half*7+day);
+  if(schedule_seen_!=0x3fff)return;
+  std::string text;bool used[7]{};
+  const char *names[]={"Mon","Tue","Wed","Thu","Fri","Sat","Sun"};
+  bool identical=true;
+  for(unsigned day=1;day<7;day++)if(schedule_pending_[day]!=schedule_pending_[0])identical=false;
+  if(identical)text="All days: "+schedule_periods(schedule_pending_[0]);
+  else for(unsigned first=0;first<7;first++) {
+    if(used[first])continue;
+    const uint64_t value=schedule_pending_[(first+1)%7];
+    std::string days;
+    for(unsigned i=first;i<7;) {
+      if(used[i] || schedule_pending_[(i+1)%7]!=value){i++;continue;}
+      unsigned end=i;used[i]=true;
+      while(end+1<7 && !used[end+1] && schedule_pending_[(end+2)%7]==value)used[++end]=true;
+      if(!days.empty())days+=",";
+      days+=names[i];if(end>i)days+=std::string("-")+names[end];
+      i=end+1;
+    }
+    if(!text.empty())text+="; ";
+    text+=days+": "+schedule_periods(value);
+  }
+  if(text.size()>255){text.resize(252);text+="...";}
+  schedule_value_=text;schedule_seen_=0;publish();
+}
 void AquanextProfile::frame(const ebus::EBUSDecodedFrame &f,bool response,uint32_t observation) {
   const uint16_t cmd=(f.pb<<8)|f.sb;
+  if(!response && f.src==0x77 && f.dst==0xfe && cmd==0x2051) {
+    observe_schedule(f.data,f.data_len);return;
+  }
   if(response || f.src!=0x77 || f.dst!=0xfe || (cmd!=0x2004 && cmd!=0x2070 && cmd!=0x2071))return;
   // Retain the last usable holiday observation for rollback, including during optimism.
   if(cmd==0x2071 && (f.data_len!=7 || (f.data[0]!=0 && f.data[0]!=3) ||

@@ -164,6 +164,39 @@ retry or invented version. Raw reply interpretation is supported by the existing
 [identity observation](../research/topics/aquanext/identity.md#firmware-identification), not new
 hardware evidence from this implementation.
 
+## Weekly schedule
+
+`Weekly schedule` is one enabled read-only text sensor on Aquanext, shared by
+Standard and Developer. It listens to `77` → `fe` `2051` announcements; no query,
+periodic acquisition or write is added. Only the observed 14-byte layout with
+second byte 07 and half-hour values 0/5 is accepted. Day indices run Sunday–Saturday;
+within each byte the low nibble represents the earlier half-hour.
+
+Examples: `All days: 11h-20h`, `All days: 6h-8h, 11h-20h`, or
+`Mon-Fri: 11h-20h; Sat-Sun: 8h-21h`. Equal day schedules are grouped in
+Monday–Sunday display order and contiguous normal half-hours become time ranges.
+`None` means a fully received day contains no normal-temperature period; it never
+stands for missing data. Times are the heater's local wall-clock program.
+
+Publication waits for all 14 distinct morning/afternoon blocks. After each full
+reception the collection mask resets, and the previous complete text is retained
+until the next full reception. Invalid frames are ignored; startup remains
+unknown until a full set arrives. No empty value or duplicate unchanged text is
+published. These are accumulated announcements, not a transactionally atomic
+snapshot or a guarantee about broadcast timing. Reboot clears this RAM-only state.
+
+The text is truncated to 255 characters, ending in `...` when necessary. Detailed
+weekly programs can therefore be incomplete in this display; the heater's actual
+program is unaffected. No scheduling input, apply button or production schedule
+writer is implemented: editing is deferred pending a suitable native ESPHome
+Schedule component and Home Assistant integration. That future component is not
+assumed to exist. The existing Schedule mode control is unchanged, and the heater
+continues executing its own program independently of HA.
+
+[Research and IHM/bus trials](../research/topics/aquanext/schedule.md) own the
+protocol evidence. Synthetic tests cover rendering and collection; this new
+sensor has not been deployed or verified in HA on hardware.
+
 ## Error history
 
 `Error history` is one read-only Aquanext diagnostic text sensor, disabled by

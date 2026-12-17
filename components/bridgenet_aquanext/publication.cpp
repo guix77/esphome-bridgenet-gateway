@@ -49,6 +49,7 @@ void AquanextProfile::publish() {
     else if(!entity->has_state() || entity->active_index().value_or(99)!=unsigned(v)-offset)
       entity->publish_state(size_t(unsigned(v)-offset));
   }
+  text_value(weekly_schedule_,schedule_value_);
   text_value(main_board_version_,main_board_version_value_);
   if(error_history_ && core_->startup_reads_complete())text_value(error_history_,error_history_value_);
   for(unsigned i=0;i<14;i++) {

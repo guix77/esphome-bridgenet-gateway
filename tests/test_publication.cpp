@@ -17,6 +17,42 @@ ebus::EBUSDecodedFrame frame(uint8_t command,std::initializer_list<uint8_t> byte
  ebus::EBUSDecodedFrame f;f.src=0x77;f.dst=0xfe;f.pb=0x20;f.sb=command;f.data_len=bytes.size();
  std::copy(bytes.begin(),bytes.end(),f.data);return f;
 }
+void weekly_schedule_publication() {
+ test_now=100;ebus::EBUSHub hub;View view;view.set_hub(&hub);view.setup();
+ text_sensor::TextSensor sensor;view.device.set_weekly_schedule(&sensor);
+ auto block=[](unsigned day,unsigned half,uint64_t bits) {
+   ebus::EBUSDecodedFrame f;f.src=0x77;f.dst=0xfe;f.pb=0x20;f.sb=0x51;f.data_len=14;
+   f.data[0]=day|(half<<4);f.data[1]=7;
+   for(unsigned i=0;i<24;i++)if(bits&(uint64_t(1)<<(half*24+i)))f.data[2+i/2]|=5<<(4*(i%2));
+   return f;
+ };
+ auto range=[](unsigned first,unsigned end){return ((uint64_t(1)<<end)-1)^((uint64_t(1)<<first)-1);};
+ const auto normal=range(22,40),late=range(23,40);
+ auto bad=block(0,0,normal);bad.src=0x31;hub.on_frame(bad);
+ bad=block(0,0,normal);bad.data[2]=1;hub.on_frame(bad);
+ for(unsigned day=0;day<7;day++)for(unsigned half=0;half<2;half++) {
+   if(day==0 && half==0)continue;
+   hub.on_frame(block(day,half,normal));view.publish();assert(!sensor.has_state());
+ }
+ hub.on_frame(block(0,0,normal));assert(sensor.state=="All days: 11h-20h" && sensor.publishes==1);
+ hub.on_frame(block(0,0,late));view.publish();assert(sensor.state=="All days: 11h-20h");
+ for(unsigned day=0;day<7;day++)for(unsigned half=0;half<2;half++)hub.on_frame(block(day,half,late));
+ assert(sensor.state=="All days: 11h30-20h");
+ for(unsigned day=0;day<7;day++)for(unsigned half=0;half<2;half++)hub.on_frame(block(day,half,late));
+ assert(sensor.publishes==2);
+ for(unsigned day=0;day<7;day++)for(unsigned half=0;half<2;half++)hub.on_frame(block(day,half,day==0 || day==6?late:normal));
+ assert(sensor.state=="Mon-Fri: 11h-20h; Sat-Sun: 11h30-20h");
+ const auto multi=range(12,16)|normal;
+ for(unsigned day=0;day<7;day++)for(unsigned half=0;half<2;half++)hub.on_frame(block(day,half,multi));
+ assert(sensor.state=="All days: 6h-8h, 11h-20h");
+ for(unsigned day=0;day<7;day++)for(unsigned half=0;half<2;half++)hub.on_frame(block(day,half,0));
+ assert(sensor.state=="All days: None");
+ for(unsigned day=0;day<7;day++)for(unsigned half=0;half<2;half++)hub.on_frame(block(day,half,range(0,48)));
+ assert(sensor.state=="All days: 0h-24h");
+ for(unsigned day=0;day<7;day++)for(unsigned half=0;half<2;half++)hub.on_frame(block(day,half,0x555555555555ULL^(uint64_t(1)<<(day*2))));
+ assert(sensor.state.size()==255 && sensor.state.substr(252)=="...");
+ assert(hub.sends==0);
+}
 void energy_publication() {
  test_now=100;ebus::EBUSHub hub;View view;view.set_hub(&hub);view.setup();
  sensor::Sensor total,one,two;view.device.set_energy(0,&total);view.device.set_energy(1,&one);view.device.set_energy(2,&two);
@@ -195,6 +231,7 @@ void developer_read_extension() {
  view.resume_acquisition();view.loop();assert(hub.sends==2);
 }
 int main() {
+ weekly_schedule_publication();
  error_history_startup();
  developer_read_extension();
  main_board_version_startup();
