@@ -1,42 +1,37 @@
 # ESPHome BridgeNet gateway
 
-**Connect a Chaffoteaux Aquanext water heater to Home Assistant locally through
-BridgeNet/eBUS, using an ESPHome gateway.** Read temperatures, cumulative energy and operating states,
-change user settings and prepare holidays without ebusd, MQTT, cloud or Nestor.
+Connect BridgeNet/eBUS equipment to Home Assistant through an ESPHome gateway.
+Read measurements and operating states, and control supported equipment locally
+without ebusd, MQTT or a cloud service.
 
-Version **0.1.0** provides a Standard package for normal operation and an optional
-Developer extension for capture and bounded protocol research. Standard exposes
-no research API. The gateway and Aquanext equipment appear as separate ESPHome
-devices linked with `relation: via`.
+## Get started
 
-## Verified compatibility and hardware
+1. Check the supported device and adapter below.
+2. Follow the [installation guide](docs/installation.md) to install the ESPHome package.
+3. Add the gateway to Home Assistant and see the [daily-use guide](docs/usage.md).
 
-Hardware validation covers one **Chaffoteaux Aquanext Split Inverter 270 L** with
-an **ebusd Adapter v5 C6 Stick** (ESP32-C6FH4 revision 0.2, 4 MiB flash).
-Other BridgeNet equipment and adapter revisions are unverified. Historical Nimbus
-replays are protocol evidence, not hardware compatibility.
-See the [qualification summary and evidence](research/topics/aquanext/README.md#qualification-summary)
-for the tested functions and limits.
+Version **0.1.0** is installed through ESPHome packages. A Web installer is not
+available yet. See [configuration](docs/configuration.md) and
+[Home Assistant entities](docs/entities.md) for available settings and controls.
 
-## Installation and use
+## Supported devices
 
-- **[Install with ESPHome packages](docs/installation.md#esphome-packages-installation)**:
-  Standard and the optional Developer extension are available at `v0.1.0`.
-- **Web installation is coming later**; no browser installer is provided yet.
-- [Daily use](docs/usage.md), [configuration](docs/configuration.md) and
-  [Home Assistant entities](docs/entities.md).
-- [Developer extension](docs/developer.md): explicit research tools and authorization.
+### Chaffoteaux Aquanext Split Inverter
 
-You need the Stick, access to eBUS, Wi-Fi/LAN, a USB data cable for the first
-installation and an ESPHome build environment. Follow the
-[installation prerequisites and recovery procedure](docs/installation.md) before
-connecting hardware. Ordinary updates use encrypted OTA.
+Tested on the **270 L** model with an **ebusd Adapter v5 C6 Stick**.
+The gateway and water heater appear as separate devices in Home Assistant.
 
-## Documentation and development
+Available features include temperatures, energy counters, heating modes, Boost,
+setpoints, weekly schedule display, holidays and diagnostics. See the
+[entity reference](docs/entities.md) for defaults and limitations.
 
-- [Documentation index](docs/README.md), [architecture](docs/architecture.md) and
-  [local development](docs/development.md).
-- [Research](research/README.md): protocol evidence, hypotheses, captures and
-  technical validations; [original functional reference](reference/README.md).
-- [Remaining work](TODO.md), [changelog](CHANGELOG.md), [GPL v3](LICENSE) and
-  [third-party notices](THIRD_PARTY_NOTICES.md).
+## Advanced use and contributions
+
+- [Documentation](docs/README.md) — user guides and developer references.
+- [Developer extension](docs/developer.md) — optional diagnostics and protocol tools.
+- [Contribute](docs/development.md) — local development and contribution guidance.
+- [Research](research/README.md) — protocol findings, device observations and open questions.
+- [Remaining work](TODO.md) and [changelog](CHANGELOG.md).
+
+Licensed under [GPL v3](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md)
+for attribution.

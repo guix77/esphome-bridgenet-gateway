@@ -102,23 +102,23 @@ global context. Do not install a permanent service or expose container ports.
 Deployment is a separate, authorized action following [installation](installation.md).
 No new stage, experiment, register search or write is implied by documentation work.
 
-## Future Web distribution
+## Distribution packages
 
-Package installation is already available; the Web installer, release artifacts
-and public manifests remain to be delivered and hardware-qualified. The existing
-`packages/distribution.yaml` supplies the common provisioning, adoption and stock
-update policy. `packages/aquanext/distribution.yaml` assembles Standard with that
-layer; `firmware/aquanext.yaml` supplies its versioned public/adoption reference.
+`packages/distribution.yaml` defines provisioning, adoption and stock update
+policy. `packages/aquanext/distribution.yaml` assembles Standard with that layer;
+`firmware/aquanext.yaml` supplies its versioned public/adoption reference.
 Developer is excluded from this assembly and remains a personal package addition.
 
-The Web contract provisions Wi-Fi and a per-device API key instead of compiling
-credentials into public images. Native OTA must require encryption using that
-key. HTTPS updates use the variant-specific manifest URL declared by the common
-package. Device Builder's non-empty `name` substitution suppresses stock update
-offers after adoption, including when Developer is subsequently added; personal
-configurations use their own builds. These declarations do not establish C6 USB
-provisioning, actual Device Builder adoption, factory size or hardware behavior.
-See the [remaining distribution work](../TODO.md#distribution-and-localization).
+The distribution configuration uses Wi-Fi provisioning and a per-device API key.
+Native OTA requires encryption using that key. HTTPS updates use the
+variant-specific manifest URL declared by the common package. Device Builder's
+non-empty `name` substitution suppresses stock update offers after adoption,
+including when Developer is subsequently added; personal configurations use their
+own builds. This configuration is separate from the currently available
+[package installation](installation.md#esphome-packages-installation).
+
+Release readiness and remaining validation are tracked in
+[distribution research](../research/distribution.md).
 
 ## Maintaining evidence and contributions
 

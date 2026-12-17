@@ -38,8 +38,7 @@ Web provisioning is required for a personal ESPHome package configuration.
 
 The Web installer remains future work. `packages/distribution.yaml`, its Aquanext
 assembly and `firmware/aquanext.yaml` prepare that separate distribution path;
-they are not needed for package installation. The existing contract and remaining
-qualification are described in [development](development.md#future-web-distribution).
+they are not needed for package installation. The existing configuration is described in [development](development.md#distribution-packages).
 
 ## Identity, encryption and network
 
@@ -136,7 +135,7 @@ poll does not disable passive cache updates for that register.
 The five-second `min_request_interval` default is provisional and configurable,
 not an architectural lower bound. It also sets the upstream startup/steady rate
 ceiling through the existing hub API; there is no second fixed five-second
-ceiling. Hardware trials will determine an appropriate cadence. A startup warning
+ceiling. A startup warning
 identifies polling intervals whose theoretical demand exceeds the request budget;
 actual scheduling also depends on responses, priorities and fresh observations.
 
@@ -149,9 +148,7 @@ repeated for queued polls before grouping and dispatch. Without this preference,
 are attempted regardless of cache freshness. No universal broadcast period is
 assumed. Freshness of limits is independent of value freshness.
 
-`group_reads` remains false by default: only the `6313`/`6413` pair has hardware
-validation; broader groups are still experimental. It
-combines compatible periodic `2000` reads only, up to eight IDs; it never batches
+`group_reads` is false by default. When enabled, it combines compatible periodic `2000` reads only, up to eight IDs; it never batches
 writes or `2001` requests. A grouped failure disables grouping for that boot and
 returns those polls to individual scheduling without an immediate retry burst.
 
@@ -214,8 +211,8 @@ This is already included; do not append it again. Startup requests use the same
 bounded scheduler, transaction spacing and transport as normal polls, with no
 second queue. They are admitted only with normal acquisition enabled, once per
 boot, not on HA connection. Unsent work paused by `session 0` can resume; attempted
-or expired requests are not automatically repeated. Related future initial reads
-can share this list, while distinct commands remain separate bus transactions.
+or expired requests are not automatically repeated. Distinct commands remain
+separate bus transactions.
 Standard and Developer inherit the same list.
 
 ## Standard acquisition intervals
@@ -224,8 +221,7 @@ The Standard energy counters add three explicit uint32 pair reads every five
 minutes with passive preference. This adds at most 36 scheduled requests per hour
 without changing the original acquisition intervals or five-second transaction
 spacing. A passive pair suppresses its poll only when both words are valid and
-fresh in the same observation. Initial grouped DA reads have a
-[short hardware observation](../research/topics/aquanext/energy.md#standard-da-energy-acquisition-after-ota).
+fresh in the same observation.
 
 The shipped YAML defines temperature reads every 60 seconds (tank/dome and
 refrigerant circuit), user parameters every five minutes when no sufficiently
@@ -239,8 +235,7 @@ as soon as possible within the common configurable transaction spacing.
 The application queue deadline is 180 seconds in the common base package to
 accommodate initial acquisition of the full profile at the provisional five-second spacing.
 Intervals are targets, not simultaneous sampling guarantees; actual attempts can
-be delayed by outstanding transactions and explicit requests. Hourly/five-minute
-configuration does not claim a hardware observation of a whole such cycle.
+be delayed by outstanding transactions and explicit requests.
 
 These are YAML settings, not firmware presets or dynamic API configuration.
 Cache `max_age` expresses whether an observation is usable internally, independently

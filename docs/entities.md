@@ -59,8 +59,7 @@ usable after timeout. Invalid values and untrusted sources retain the existing
 rejection rules. Protocol caches are never populated with requested values.
 The existing single write slot and verification read are unchanged; there is no
 automatic command resend. Setpoint numbers and holiday behavior are
-unchanged. This behavior has automated coverage; a new hardware trial is still
-needed to qualify the HA presentation on the installation.
+unchanged.
 
 Holiday end retains its existing native ESPHome date/time identity. It prepares a
 local date/time with minute resolution and publishes each valid edit immediately,
@@ -101,9 +100,8 @@ decimal. Byte `0xff` remains the UCH replacement value and preserves the last va
 state. Hybrid/Nimbus labels are no longer applied to Aquanext. No Aquanext-specific
 runtime labels or no-fault byte are qualified: `No error` awaits a documented
 no-fault indication; neither silence nor `0` is assumed to mean no fault. Raw
-payloads remain available independently. The [open research](../research/topics/aquanext/error/README.md)
-records the negative capture search and the absence of an identified active-error
-read request. Do not provoke faults for qualification.
+payloads remain available through the Developer extension. Protocol interpretation
+is maintained in [error research](../research/topics/aquanext/error/README.md).
 
 All names are English, with stable semantic keys. Native ESPHome identity is not
 the old MQTT unique ID: automatic history/entity-ID migration is not assumed.
@@ -145,11 +143,6 @@ observed upper-range code 28860 as 30 days. Unexpected codes clear the sensor
 state; missing readings retain the last valid state. Before the first valid
 reading the state is unknown. See the [owner IHM/bus qualification](../research/topics/aquanext/measurements.md#p32-multi-value-qualification-17-december-2026).
 
-The existing P25/P26 mapping has
-[owner IHM/HA correlation during heat-pump operation](../research/topics/aquanext/measurements.md#p25p26-owner-ihm-and-ha-correlation-16-december-2026).
-P29's displayed superheat is consistent with their difference in that observation;
-its candidate register remains unconfirmed.
-
 Experimental entities exclusive to Developer are listed in the
 [Developer measurement reference](developer.md#experimental-aquanext-measurements).
 
@@ -169,9 +162,7 @@ The sensor retains its last valid text in RAM and publishes only valid changes.
 HA receives that retained state on reconnection without another bus request.
 A gateway reboot clears it and permits a new initial read. Before a valid reply,
 or if the single attempt fails, the state stays unknown; there is no periodic
-retry or invented version. Raw reply interpretation is supported by the existing
-[identity observation](../research/topics/aquanext/identity.md#firmware-identification), not new
-hardware evidence from this implementation.
+retry or invented version.
 
 ## Weekly schedule
 
@@ -197,14 +188,11 @@ snapshot or a guarantee about broadcast timing. Reboot clears this RAM-only stat
 The text is truncated to 255 characters, ending in `...` when necessary. Detailed
 weekly programs can therefore be incomplete in this display; the heater's actual
 program is unaffected. No scheduling input, apply button or production schedule
-writer is implemented: editing is deferred pending a suitable native ESPHome
-Schedule component and Home Assistant integration. That future component is not
-assumed to exist. The existing Schedule mode control is unchanged, and the heater
-continues executing its own program independently of HA.
+writer is implemented. Use the heater IHM to edit its program. The existing
+Schedule mode control is unchanged, and the heater continues executing its own
+program independently of HA.
 
-[Research and IHM/bus trials](../research/topics/aquanext/schedule.md) own the
-protocol evidence. Synthetic tests cover rendering and collection; this new
-sensor has not been deployed or verified in HA on hardware.
+Protocol findings and validation are kept in [schedule research](../research/topics/aquanext/schedule.md).
 
 ## Error history
 
@@ -244,8 +232,7 @@ acquisition. Unreceived, failed or malformed entries appear as `?` in that final
 aggregate; if none is usable, the whole sensor remains unknown. The final result
 is retained in RAM for HA reconnection. Missing data does not mean an empty history or no active fault.
 All ten entries fit HA's 255-character state limit, including raw IDs and dates.
-Interpretation follows the [existing P30 observations](../research/topics/aquanext/error/README.md#error-history-p30);
-this implementation adds automated coverage, not new hardware qualification.
+Protocol interpretation is documented in [error research](../research/topics/aquanext/error/README.md#error-history-p30).
 
 ## Energy counters
 
@@ -258,8 +245,8 @@ All three DA counters belong to Aquanext and use kWh with three decimal places.
 | Energy counter 2 | `54da/55da` | `energy`, diagnostic, no state class | Disabled |
 
 Total energy represents the heater's U7.1 cumulative index. The conversion is
-`uint32 / 360` kWh (10 kJ per increment), strongly supported by the recorded IHM
-comparison. This is a device-reported index, not an independently calibrated meter.
+`uint32 / 360` kWh (10 kJ per increment). This is a device-reported index, not an
+independently calibrated meter.
 The two subcounter assignments remain unknown: neither is labelled heat pump or
 resistance. They provisionally share the conversion, with no long-term statistical
 state class until their semantics are qualified. HA registry enablement does not
@@ -277,9 +264,7 @@ flash-based accumulation or write command is added.
 
 The observed scale, additive identity and qualification limits are in
 [energy research](../research/topics/aquanext/energy.md#native-lifetime-energy-candidates).
-[Initial grouped DA reads and API publication](../research/topics/aquanext/energy.md#standard-da-energy-acquisition-after-ota)
-have a short hardware observation. Differential scale, source assignment and reset
-behavior remain to qualify. No meter reset behavior is inferred from a decrease.
+No meter reset behavior is inferred from a decrease.
 
 ## Control exposure policy
 
@@ -287,10 +272,8 @@ Installer-only parameters are read-only diagnostics, disabled by default in the
 standard Aquanext package: P3, P4, P5, P6, P7, P8, P9, P10 and P12. Antibacterial
 enablement is a writable configuration switch by owner decision; its temperature
 (P3) remains read-only. The experimental bounded write API retains the qualified
-P3 writing capability. Functions
-also accessible in the user interface remain controllable. Silent uses `0b21`:
-its remaining qualification limits are indexed in the
-[hardware summary](../research/topics/aquanext/README.md#qualification-summary).
+P3 writing capability. Functions also accessible in the user interface remain
+controllable. Silent uses `0b21`.
 
 An explicit native command (including Program holidays or Stop holidays)
 authorizes one typed operation through the existing scheduler, with a 30-second

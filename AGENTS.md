@@ -54,19 +54,28 @@
 
 ## Information ownership and communication
 
-- README: concise introduction, verified compatibility and entry points.
-  `docs/`: current user/reference documentation. `research/`: protocol, hypotheses,
-  experiments, technical validation and minimal capture evidence with provenance.
-  Preserve supplied original data and wording in `reference/`.
-- Keep one authoritative location per fact; consolidate existing material and link
-  to it. Keep TODO concise: concrete open actions with links to their details.
-  Methods, evidence, unresolved hypotheses and deferred research belong in
-  [research](research/README.md); current behavior belongs in [docs](docs/README.md).
-  Keep organizational and authorization rules here rather than in TODO; moving or
-  listing work never authorizes device experiments or writes.
-  CHANGELOG holds version history.
-  Do not persist session summaries, routine test/build reports or detailed untested
-  plans. Capture publication follows [provenance rules](research/captures/README.md).
+Each type of information has one destination. Apply this table when adding or
+editing content; move misplaced information instead of duplicating it.
+
+| Information | Authoritative destination |
+|---|---|
+| Gateway introduction, installation/use entry points | `README.md`: short and user-facing; advanced links near the end |
+| Supported models, tested adapter and feature overview | Supported-device sections in `README.md`; no device-specific framing in the gateway introduction |
+| Current use, settings, entities, developer tools, architecture and contribution workflow | `docs/`; no experiment results, hypotheses or future validation plans |
+| Protocol findings, observations, experiments, validation results/limits, hypotheses and deferred investigation | Existing relevant topic in `research/` |
+| Supplied original data and wording | `reference/`; preserve originals |
+| Concrete remaining actions | `TODO.md`: brief task links to their details; no evidence, methods or exploratory backlog |
+| Version history | `CHANGELOG.md` |
+| Agent organization and authorization rules | This file |
+
+Before finishing a documentation change, check every changed paragraph against
+this table and check its relative links. Keep one authoritative statement of each
+fact; other locations link to it. Correct misplaced content at its source rather
+than appending organizational rules. Do not persist session
+summaries, routine test/build reports or detailed untested plans. Capture
+publication follows [provenance rules](research/captures/README.md).
+Moving or listing work never authorizes device experiments or writes.
+
 - Write code, comments, docs, tests, logs, CLI text, commits and technical messages
   in English; converse with the owner in French. Preserve evidence wording when
   translation is unsafe. README localization gates remain in TODO.

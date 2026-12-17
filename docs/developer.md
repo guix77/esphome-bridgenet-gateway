@@ -66,23 +66,21 @@ All 29 diagnostic sensors are enabled by default and belong to the Aquanext
 sub-device. Their declarations, acquisitions and additional read-register list live
 only in `packages/aquanext/developer.yaml`; Standard and Web do not include them.
 
-| Sensors | Interpretation | Acquisition |
+| Sensors | Published representation | Acquisition |
 |---|---|---|
-| `unknown_60a0`, `unknown_61a0`, `unknown_68a0`, `unknown_6ba0`, `unknown_6d13`, `unknown_6f9e`, `unknown_709e`, `unknown_70a0`, `unknown_71a0`, `unknown_72a0`, `unknown_73a0` | Candidate temperatures, signed 16-bit LE / 10 °C | 15 minutes |
-| Ariston NET temperature (`63a0`) | Same temperature decoding; external app identification, local single-sample dome correlation | 15 minutes |
-| `unknown_49ac`, `unknown_4aac`, `unknown_42ae`, `unknown_49ae`, `unknown_62a0` | Raw unsigned 16-bit LE values; state/configuration roles unconfirmed | 1 hour |
-| `unknown_d140` | Raw unsigned byte; configuration-change counter is a hypothesis | 1 hour |
+| `unknown_60a0`, `unknown_61a0`, `unknown_68a0`, `unknown_6ba0`, `unknown_6d13`, `unknown_6f9e`, `unknown_709e`, `unknown_70a0`, `unknown_71a0`, `unknown_72a0`, `unknown_73a0` | Signed 16-bit LE / 10 °C | 15 minutes |
+| Ariston NET temperature (`63a0`) | Signed 16-bit LE / 10 °C | 15 minutes |
+| `unknown_49ac`, `unknown_4aac`, `unknown_42ae`, `unknown_49ae`, `unknown_62a0` | Raw unsigned 16-bit LE values | 1 hour |
+| `unknown_d140` | Raw unsigned byte | 1 hour |
 | `unknown_40af`, `unknown_41af`, `unknown_42af`, `unknown_44af` | Raw unsigned 16-bit LE values | 1 hour |
-| `unknown_44d8_45d8`, `unknown_46d8_47d8`, `unknown_4cd8_4dd8`, `unknown_4ed8_4fd8`, `unknown_52d8_53d8`, `unknown_54d8_55d8`, `unknown_56d8_57d8` | Candidate unsigned 32-bit values: low word first, each word LE | 1 hour |
+| `unknown_44d8_45d8`, `unknown_46d8_47d8`, `unknown_4cd8_4dd8`, `unknown_4ed8_4fd8`, `unknown_52d8_53d8`, `unknown_54d8_55d8`, `unknown_56d8_57d8` | Unsigned 32-bit values: low word first, each word LE | 1 hour |
 
-The original [16 December research](../research/topics/aquanext/measurements.md#installer-parameters-and-temperature-candidates)
-owns the observations and hypotheses, including [AF/D8 interpretation limits](../research/topics/aquanext/measurements.md#other-cumulativevariable-registers).
-No raw state or AF/D8 sensor has a unit, device class or statistics state class.
-Candidate temperatures have no statistics state class either. `63a0` has not been
-independently verified against this installation's cloud account. D8 pairing is a
-candidate interpretation; rollover, lifetime/reset behavior and physical meanings
-remain unqualified. ESPHome sensors use floating point, so large uint32 values may
-be rounded; the generic cache retains the exact raw words.
+Register meanings, hypotheses and device observations are maintained in
+[measurement research](../research/topics/aquanext/measurements.md).
+Raw state and AF/D8 sensors have no unit, device class or statistics state class.
+Temperature instrumentation has no statistics state class. ESPHome sensors use
+floating point, so large uint32 values may be rounded; the generic cache retains
+the exact raw words.
 
 Polls use `2000` to `7c`, prefer fresh passive observations, add no retry and retain
 the common five-second transaction spacing. Nominal combined demand is below

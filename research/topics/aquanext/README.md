@@ -141,7 +141,7 @@ recorded there; no schedule write format or authorization is inferred.
 Ordinary Developer histories can qualify the temperature and counter candidates;
 there is no need to exhaust the speculative register list.
 
-Implementation priorities belong in [TODO](../../../TODO.md#aquanext-analysis-awaiting-data).
+Implementation priorities belong in [TODO](../../../TODO.md#aquanext).
 The [Developer guide](../../../docs/developer.md#profile-free-research-and-periodic-measurements)
 describes how future sampled entities reuse the generic reader/cache. These
 research criteria do not change any acquisition allowlist, interval or load policy.

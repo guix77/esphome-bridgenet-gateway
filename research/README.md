@@ -2,6 +2,7 @@
 
 - [BridgeNet protocol](protocol.md): framing, structural decoding and transport limits.
 - [Gateway validation](gateway-validation.md): reference-board, transport and decoder evidence.
+- [Distribution readiness](distribution.md): package resolution and Web release qualification.
 - [Sources and provenance](sources.md): revisions, attribution and consolidation history.
 - [Aquanext research](topics/aquanext/README.md): the only installation currently studied locally.
 - [Capture evidence](captures/README.md): selected original bytes and publication provenance.
