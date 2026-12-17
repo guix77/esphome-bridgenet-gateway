@@ -47,11 +47,11 @@ class Research : public Component {
   void set_write_confirmation_timeout(uint32_t value) { write_confirmation_timeout_=value; }
   void set_allow_writes(bool value) { allow_writes_=value; }
   void set_group_reads(bool value) { acquisition_.grouping=value; }
-  void add_poll(int dst,int cmd,int reg,uint32_t interval,uint32_t max_age,uint32_t timeout,int retries,bool prefer) {
-    if(!acquisition_.add_poll(dst,cmd,reg,interval,max_age,timeout,retries,prefer))config_valid_=false;
+  void add_poll(int dst,int cmd,int reg,uint32_t interval,uint32_t max_age,uint32_t timeout,int retries,bool prefer,bool after_startup=false) {
+    if(!acquisition_.add_poll(dst,cmd,reg,interval,max_age,timeout,retries,prefer,after_startup))config_valid_=false;
   }
-  void add_pair_poll(int dst,int cmd,int reg,int second,uint32_t interval,uint32_t max_age,uint32_t timeout,int retries,bool prefer) {
-    if(!acquisition_.add_pair_poll(dst,cmd,reg,second,interval,max_age,timeout,retries,prefer))config_valid_=false;
+  void add_pair_poll(int dst,int cmd,int reg,int second,uint32_t interval,uint32_t max_age,uint32_t timeout,int retries,bool prefer,bool after_startup=false) {
+    if(!acquisition_.add_pair_poll(dst,cmd,reg,second,interval,max_age,timeout,retries,prefer,after_startup))config_valid_=false;
   }
 #ifdef USE_SENSOR
   void set_gateway_sensor(unsigned index,sensor::Sensor *entity) {gateway_sensors_[index]=entity;}

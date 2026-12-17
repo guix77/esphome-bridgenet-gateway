@@ -153,6 +153,7 @@ def experimental(standard_data, data):
     for poll in extra:
         assert poll['destination']==0x7c and poll['command']==0x2000
         assert poll['prefer_broadcast'] and poll['retries']==0
+        assert poll['after_startup']
         reg = poll.get('register')
         expected = '900s' if reg in {int(r,16) for r in temperatures} else '3600s'
         assert poll['interval']==poll['max_age']==expected

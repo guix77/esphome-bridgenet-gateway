@@ -71,6 +71,23 @@ void cache_and_scheduler() {
   ordered.release(selected,2,false);
   selected=ordered.select(2);assert(ordered.jobs[selected].startup_index==0);
 
+  // Experimental reads wait for startup diagnostics, even if an attempt fails.
+  Acquisition deferred;
+  deferred.add_poll(0x7c,0x2000,0x1a21,300000,300000,10000,0,true);
+  deferred.add_poll(0x7c,0x2000,0x60a0,900000,900000,10000,0,true,true);
+  deferred.add_startup_read(0x7c,0x2002,identity,3);
+  deferred.schedule(0,true);
+  selected=deferred.select(0);assert(deferred.jobs[selected].ids[0]==0x1a21);
+  deferred.release(selected,1,false);deferred.schedule(1,true);
+  selected=deferred.select(1);assert(deferred.jobs[selected].startup_index==0);
+  assert(!deferred.polls[1].scheduled);
+  deferred.release(selected,2,true);deferred.schedule(2,true);
+  selected=deferred.select(2);assert(deferred.jobs[selected].ids[0]==0x60a0);
+  // Profile-free Developer without startup reads must still acquire experiments.
+  Acquisition generic;
+  generic.add_poll(0x7c,0x2000,0x60a0,900000,900000,10000,0,true,true);
+  generic.schedule(0,true);assert(generic.select(0)>=0);
+
 }
 void encoders() {
   auto w=encode_setting(0x6126,550);assert(w.valid && w.command==0x200e && w.len==4);

@@ -260,7 +260,10 @@ opens research authorization.
 The Aquanext package lists control states (including Boost, Heating mode and
 Schedule mode) first, then energy, temperatures and installer diagnostics.
 Normal poll jobs are admitted before one-time main-board identity and error
-history reads. Equal-time jobs retain their admission order. Fresh passive
+history reads. Developer experimental polls set `after_startup: true` and wait
+until those startup attempts have completed or failed, so unknown-register reads
+come last. This does not block passive observations or explicit research requests.
+Equal-time jobs retain their admission order. Fresh passive
 observations can satisfy a poll without a request. Configured intervals and
 transaction spacing still apply; this ordering does not guarantee a fixed
 startup delay or recover a stopped transport.

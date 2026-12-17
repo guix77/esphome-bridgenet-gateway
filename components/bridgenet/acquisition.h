@@ -51,7 +51,7 @@ class RegisterCache {
 struct Poll {
   uint8_t dst{},count{1};uint16_t command{},reg{},second{};
   uint32_t interval{},max_age{},timeout{10000},next{};
-  uint8_t retries{};bool prefer_broadcast{true},used{},scheduled{};
+  uint8_t retries{};bool prefer_broadcast{true},used{},scheduled{},after_startup{};
 };
 struct StartupRead {
   uint8_t dst{},len{},data[32]{};uint16_t command{};
@@ -76,18 +76,18 @@ class Acquisition {
   uint32_t min_interval{5000},queue_timeout{30000};
   bool grouping{false};
   bool add_poll(uint8_t dst,uint16_t command,uint16_t reg,uint32_t interval,uint32_t age,
-                uint32_t timeout,uint8_t retries,bool prefer) {
-    return add_pair_poll(dst,command,reg,reg,interval,age,timeout,retries,prefer);
+                uint32_t timeout,uint8_t retries,bool prefer,bool after_startup=false) {
+    return add_pair_poll(dst,command,reg,reg,interval,age,timeout,retries,prefer,after_startup);
   }
   bool add_pair_poll(uint8_t dst,uint16_t command,uint16_t reg,uint16_t second,uint32_t interval,
-                     uint32_t age,uint32_t timeout,uint8_t retries,bool prefer) {
+                     uint32_t age,uint32_t timeout,uint8_t retries,bool prefer,bool after_startup=false) {
     if(!structured_read(dst,command,reg) || !structured_read(dst,command,second) ||
        (reg!=second && command!=0x2000))return false;
     for(const auto &p:polls)if(p.used && p.dst==dst && p.command==command &&
       (p.reg==reg || p.reg==second || (p.count==2 && (p.second==reg || p.second==second))))return false;
     for(auto &p:polls)if(!p.used){p.used=true;p.dst=dst;p.command=command;p.reg=reg;
       p.second=second;p.count=reg==second?1:2;
-      p.interval=interval;p.max_age=age;p.timeout=timeout;p.retries=retries;p.prefer_broadcast=prefer;return true;}
+      p.interval=interval;p.max_age=age;p.timeout=timeout;p.retries=retries;p.prefer_broadcast=prefer;p.after_startup=after_startup;return true;}
     return false;
   }
   bool add_startup_read(uint8_t dst,uint16_t command,const uint8_t *data,unsigned len) {
@@ -129,8 +129,11 @@ class Acquisition {
     return "queue_full";
   }
   void schedule(uint32_t now,bool include_startup=false) {
+    bool startup_pending=false;
+    if(include_startup)for(const auto &s:startup_reads)if(s.used && !s.done)startup_pending=true;
     for(unsigned i=0;i<polls.size();i++) {
-      auto &p=polls[i];if(!p.used || !p.interval || p.scheduled || !due(now,p.next))continue;
+      auto &p=polls[i];if(!p.used || !p.interval || p.scheduled || !due(now,p.next) ||
+                           (p.after_startup && startup_pending))continue;
       uint32_t next{};
       if(p.prefer_broadcast && fresh_poll(p,now,next)) {p.next=next;continue;}
       bool duplicate=false;

@@ -82,6 +82,10 @@ Temperature instrumentation has no statistics state class. ESPHome sensors use
 floating point, so large uint32 values may be rounded; the generic cache retains
 the exact raw words.
 
+Experimental polls use `after_startup: true` so they wait for main-board identity
+and Error history acquisition to finish before entering the normal read queue.
+Passive observations remain usable during that wait.
+
 Polls use `2000` to `7c`, prefer fresh passive observations, add no retry and retain
 the common five-second transaction spacing. Nominal combined demand is below
 the existing 0.2-request/second budget; bus contention may still delay samples.

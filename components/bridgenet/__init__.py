@@ -38,6 +38,7 @@ POLL_SCHEMA = cv.Schema({
     cv.Optional("response_timeout", default="10s"): duration,
     cv.Optional("retries", default=0): cv.int_range(min=0, max=3),
     cv.Optional("prefer_broadcast", default=True): cv.boolean,
+    cv.Optional("after_startup", default=False): cv.boolean,
 })
 def startup_payload(value):
     value = cv.string_strict(value)
@@ -108,7 +109,7 @@ async def to_code(config):
         regs = poll.get("registers", [poll.get("register")])
         cg.add(var.add_pair_poll(poll["destination"], poll["command"], regs[0], regs[-1], interval,
                             poll["max_age"].total_milliseconds, poll["response_timeout"].total_milliseconds,
-                            poll["retries"], poll["prefer_broadcast"]))
+                            poll["retries"], poll["prefer_broadcast"], poll["after_startup"]))
     for read in config["startup_reads"]:
         cg.add(var.add_startup_read(read["destination"], read["command"], read["payload"]))
     cg.add(var.set_hub(await cg.get_variable(config["ebus_id"])))

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Defer Developer experimental polls until one-time identity and error-history
+  attempts finish. Keep unknown-register acquisition behind Standard data and
+  startup diagnostics without changing intervals or transaction spacing.
+
 - Extend confirmed optimistic presentation to Boost: display the requested state
   after transmission, then reconcile with fresh device observations or roll back
   on failure/timeout through the existing control path.
