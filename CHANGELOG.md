@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add Antibacterial interval as an enabled read-only diagnostic in Standard and
+  Developer, with native duration units in days. Decode locally qualified P32
+  values from `712b`, including the distinct 30-day code, through shared hourly
+  acquisition. Record owner-confirmed Home Assistant publication and the
+  17 December IHM comparisons; keep exploratory follow-up in research.
+
 - Add one read-only Weekly schedule text sensor using passive Aquanext 2051
   announcements. Publish only complete 14-block receptions, group equal days,
   retain the last complete schedule and truncate long text to 255 characters.

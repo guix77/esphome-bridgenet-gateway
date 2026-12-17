@@ -4,12 +4,9 @@
 
 ### Aquanext
 
-- Compare P29 with `unknown_68a0` during normal heating; distinguish [P32 candidates](research/topics/aquanext/README.md#qualification-boundaries) in the same visit if a temporary change is authorized.
 - Check [Boost ON under heat demand](research/topics/aquanext/controls.md#boost-write-trial), restoring the initial state.
-- Characterize [startup latency, steady cadence and remaining read groups](research/topics/aquanext/acquisition.md#active-acquisition-validation-stage-5).
 - Qualify [one-time Error history acquisition](research/topics/aquanext/error/README.md#error-history-p30).
 - Calibrate and assign [DA energy counters after a full day, ideally including an antibacterial cycle](research/topics/aquanext/energy.md#evidence-currently-awaited).
-- Correlate [experimental temperature/state measurements and AF/D8 values](research/topics/aquanext/measurements.md).
 
 ## Distribution and localization
 

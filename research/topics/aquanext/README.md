@@ -9,7 +9,7 @@ original records; historical descriptions do not redefine current behavior in
 
 | Topic | Status / next evidence |
 |---|---|
-| [Acquisition and publication](acquisition.md) | Implemented; qualify startup backlog, steady cadence and broader groups. |
+| [Acquisition and publication](acquisition.md) | Implemented; detailed timing and broader-group experiments are deferred. |
 | [Controls](controls.md) | Existing adoption evidence; [Silent IHM correlation is observed](controls.md#silent-haihm-correlation-17-december-2026); Boost sustained ON remains open. Six-control optimistic presentation accepted by owner. |
 | [Clock](clock.md) | Local synchronization and publication observed; untested transitions remain scoped in the evidence. |
 | [Holidays](holidays.md) | [Accepted by owner based on IHM programming/stop](holidays.md#owner-acceptance-17-december-2026); task closed. |
@@ -31,9 +31,10 @@ in [user documentation](../../../docs/entities.md), and open work belongs in [TO
 | Area | Qualified observations and limits |
 |---|---|
 | Transport and decoding | Passive reception, synchronous `2000`, deferred `2001`/`200e`, encrypted API/OTA and generic decoding; see [stages 2–4](../../gateway-validation.md#passive-reception-stage-2). Software pad checks are not physical electrical measurements. |
-| Acquisition | [Individual reads and one two-register group](acquisition.md#active-acquisition-validation-stage-5), [corrected Standard publication](clock.md#corrected-publication-and-standard-acquisition) and [continuous acquisition lifecycle](acquisition.md#continuous-normal-acquisition). Full-profile startup lateness, steady cadence and broader groups remain to qualify. |
+| Acquisition | [Individual reads and one two-register group](acquisition.md#active-acquisition-validation-stage-5), [corrected Standard publication](clock.md#corrected-publication-and-standard-acquisition) and [continuous acquisition lifecycle](acquisition.md#continuous-normal-acquisition). Detailed startup timing, steady cadence and broader groups remain unmeasured; further characterization is deferred. |
 | Setpoints and operating modes | [Normal](controls.md#normal-setpoint-write-validation), [reduced](controls.md#reduced-setpoint-write-validation), [schedule mode](controls.md#schedule-mode-write-validation) and [Green/Comfort/Fast](controls.md#heating-mode-write-validation) have bounded write/read-back evidence. |
 | Power, Preheat and antibacterial | [Power](controls.md#power-write-validation), [Preheat](controls.md#preheat-write-validation), [antibacterial enablement](controls.md#antibacterial-enablement-write-validation) and [P3 temperature](controls.md#antibacterial-temperature-write-validation) have bounded adoption evidence; installer P3 remains read-only in Standard. |
+| Antibacterial interval | [P32 multi-value IHM/bus correlation and owner-confirmed HA display of 30 days](measurements.md#p32-multi-value-qualification-17-december-2026). Read-only diagnostic enabled in Standard and Developer. |
 | Silent and tank volume | [Silent generic write/read-back](controls.md#silent-generic-register-trial) and [TANKVOL read](measurements.md#tank-volume-read) are qualified. [Silent IHM correlation](controls.md#silent-haihm-correlation-17-december-2026) is now owner-confirmed; the broad HA diagnostics task was removed by the owner. |
 | Boost | [Owner HA/IHM observations](controls.md#boost-write-trial) include transient ON and automatic OFF, including manual activation. Firmware confirmation of ON and sustained activation during heat demand remain unqualified. |
 | Clock | [Advanced API and automatic correction](clock.md#api-and-automatic-clock-confirmation-16-december-2026) reached firmware `confirmed`, with matching independent broadcasts and owner IHM verification. This does not qualify every error path or a physical DST transition. |
@@ -83,10 +84,10 @@ numbered IHM entry against bus traffic; P3 has the linked IHM/bus trial.
 | P26 T SUCT | Not recorded | Reference `6c13`, `refrigerant_suction_temp`; [later heating correlation](measurements.md#p25p26-owner-ihm-and-ha-correlation-16-december-2026) |
 | P27 T COND | Not recorded | Candidate `7cfa`, reference `refrigerant_condenser_temp` |
 | P28 T DISC | Not recorded | Candidate `7bfa`, reference `refrigerant_hot_gas_temp` |
-| P29 T SH | 5 °C | Later `68a0` candidate is a separate 3.4 °C observation; [semantics pending](measurements.md#installer-parameters-and-temperature-candidates) |
+| P29 T SH | 5 °C | [Later comparisons](measurements.md#owner-ihmha-comparisons-17-december-2026) rule out direct `68a0` mapping; P26 − P25 remains a hypothesis |
 | P30 ERRORS | History below | [History response correlations](error/README.md#error-history-p30) through `2002 / 04 xx`; distinct from passive `2004` Error code |
 | P31 WI-FI SET | OFF/ON | Not mapped |
-| P32 F ANTB | 30 DAYS | Four [register candidates](measurements.md#installer-parameters-and-temperature-candidates), individual roles/units pending |
+| P32 F ANTB | 30 DAYS | [Multi-value qualification](measurements.md#p32-multi-value-qualification-17-december-2026): `712b`, minutes through 20 days and code 28860 for 30 days |
 | P33 POWER | ON/OFF | Reference `0220`, `power`; [write evidence](controls.md#power-write-validation) |
 | P34 HP TYPE | MASt (probable display reading) | Not mapped |
 
@@ -125,13 +126,13 @@ Experimental write results remain in their existing validation sections.
 
 ## Qualification boundaries
 
-The snapshot's proposed grouped checks remain future owner-maintained work:
-use an ordinary heating cycle for energy/AF/D8 deltas and, when convenient,
-remaining P29 register correlation during compressor operation; the existing
-P25/P26 mapping now has the linked owner IHM/HA observation. For P32, an explicitly
-authorized IHM change from 30 to 29 days (if supported), rereading `49ac`, `4aac`,
-`42ae`, `49ae` and `d140`, then restoring 30 would distinguish candidate roles;
-allow for delayed changes. P6/P12 checks can share a convenient IHM visit.
+Use an ordinary heating cycle for energy/AF/D8 deltas and further
+[P29 calculated-superheat correlation](measurements.md#owner-ihmha-comparisons-17-december-2026).
+The P25/P26 assignments and P6/P12 values have owner IHM corroboration. The
+[P32 IHM trial](measurements.md#p32-owner-ihm-change-17-december-2026) found no direct
+match among the initial candidates. [Passive reanalysis](measurements.md#p32-passive-ihm-trial-17-december-2026)
+was followed by [multi-value qualification](measurements.md#p32-multi-value-qualification-17-december-2026),
+establishing `712b` and its 30-day code on this installation.
 
 The [subsequent schedule trial](schedule.md#ihm-and-bus-correlation-17-december-2026)
 correlates two day edits, all 14 blocks and restoration through All days. Other

@@ -136,6 +136,15 @@ parameters. Only valid changes publish; missing or invalid values retain the las
 valid state, with unknown state before the first valid reading. Successful reads
 do not add installer-write support.
 
+`Antibacterial interval` (installer P32, `712b`) is a read-only diagnostic,
+enabled by default in Standard and Developer. Its unit is days (`d`), device
+class duration, with no decimals or measurement state class. The shared scheduler
+reads `fe/2001` at startup and hourly with passive preference. It adds no write
+support. Publication decodes integer days 1–20 from minute values, and the
+observed upper-range code 28860 as 30 days. Unexpected codes clear the sensor
+state; missing readings retain the last valid state. Before the first valid
+reading the state is unknown. See the [owner IHM/bus qualification](../research/topics/aquanext/measurements.md#p32-multi-value-qualification-17-december-2026).
+
 The existing P25/P26 mapping has
 [owner IHM/HA correlation during heat-pump operation](../research/topics/aquanext/measurements.md#p25p26-owner-ihm-and-ha-correlation-16-december-2026).
 P29's displayed superheat is consistent with their difference in that observation;

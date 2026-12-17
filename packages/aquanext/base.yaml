@@ -186,6 +186,11 @@ bridgenet:
       register: 0x6e8b
       interval: 3600s
       max_age: 3600s
+    - destination: 0xfe
+      command: 0x2001
+      register: 0x712b
+      interval: 3600s
+      max_age: 3600s
     # Explicit coherent uint32 pairs; independent of opportunistic group_reads.
     - destination: 0x7c
       command: 0x2000
@@ -289,6 +294,11 @@ bridgenet_aquanext:
       device_id: aquanext_device
       entity_category: diagnostic
       disabled_by_default: true
+    installer_p32_antibacterial_interval:
+      name: "Antibacterial interval"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: false
     installer_p12_pv_tset:
       name: "PV TSET"
       device_id: aquanext_device

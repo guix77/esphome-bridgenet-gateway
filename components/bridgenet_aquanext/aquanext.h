@@ -19,7 +19,7 @@ inline bool allowed_read(int destination, int command, int reg) {
     for (int id : ids) if (reg == id) return true;
   }
   if (command == 0x2001 && destination == 0xfe) {
-    constexpr int ids[] = {0x0220,0x6126,0x6226,0x0b20,0x7d26,0xc028};
+    constexpr int ids[] = {0x0220,0x6126,0x6226,0x0b20,0x7d26,0xc028,0x712b};
     for (int id : ids) if (reg == id) return true;
   }
   return false;

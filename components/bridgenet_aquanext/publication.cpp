@@ -76,11 +76,18 @@ void AquanextProfile::publish() {
       entity->publish_state(float(double(raw)/360.0));
     }
   }
-  const uint16_t installer_ids[]={0x7d26,0x4c2d,0x738e,0x6e8b};
-  for(unsigned i=0;i<4;i++) {
+  const uint16_t installer_ids[]={0x7d26,0x4c2d,0x738e,0x6e8b,0x712b};
+  for(unsigned i=0;i<5;i++) {
     const float raw=value(installer_ids[i]);
     if(installer_[i] && !std::isnan(raw)) {
-      const float v=i==1?raw:raw/10.0f;
+      float v=i==1?raw:raw/10.0f;
+      if(i==4) {
+        // P32 offers 1..20 days, then 30 days via a distinct upper-range code.
+        const unsigned minutes=unsigned(raw);
+        if(minutes==28860)v=30;
+        else if(minutes>=1440 && minutes<=28800 && minutes%1440==0)v=minutes/1440;
+        else {clear_entity(installer_[i]);continue;}
+      }
       if(!installer_[i]->has_state() || installer_[i]->state!=v)installer_[i]->publish_state(v);
     }
   }

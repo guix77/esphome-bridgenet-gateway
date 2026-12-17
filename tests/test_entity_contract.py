@@ -18,7 +18,7 @@ def test_entity_contract():
     entities = {k.value: v for k,v in component['entities'].value}
     business = [name for name,node in entities.items()
                 if any(k.value=='device_id' and v.value=='aquanext_device' for k,v in node.value)]
-    assert len(business) == 31
+    assert len(business) == 32
     assert {k.value:v.value for k,v in entities['clock'].value}['disabled_by_default'] == 'true'
     diagnostic = {k.value:v.value for k,v in entities['clock_out_of_sync'].value}
     assert diagnostic == {'name':'Clock out of sync', 'device_id':'aquanext_device',
@@ -180,3 +180,18 @@ def test_optimistic_controls_share_profile_presentation_without_template_optimis
                 assert options.get('optimistic', 'false') == 'false'
             elif key == 'boost':
                 assert '.value(0x1a21)' in options['lambda']
+
+
+def test_antibacterial_interval_enabled_diagnostic():
+    root = yaml.compose(Path('packages/aquanext/base.yaml').read_text())
+    fields = {k.value: v for k,v in root.value}
+    component = {k.value: v for k,v in fields['bridgenet_aquanext'].value}
+    entities = {k.value: v for k,v in component['entities'].value}
+    entry = {k.value:v.value for k,v in entities['installer_p32_antibacterial_interval'].value}
+    assert entry == {'name':'Antibacterial interval', 'device_id':'aquanext_device',
+                     'entity_category':'diagnostic', 'disabled_by_default':'false'}
+    core = {k.value: v for k,v in fields['bridgenet'].value}
+    polls = [{k.value:v.value for k,v in node.value} for node in core['polls'].value]
+    poll = next(p for p in polls if p.get('register')=='0x712b')
+    assert poll['destination']=='0xfe' and poll['command']=='0x2001'
+    assert poll['interval']==poll['max_age']=='3600s'

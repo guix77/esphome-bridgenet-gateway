@@ -33,6 +33,8 @@ for key in ("installer_p6_im_tmin", "installer_p12_pv_tset"):
     ENTITY_SCHEMA[cv.Optional(key)] = sensor.sensor_schema(
         unit_of_measurement="°C", accuracy_decimals=1, device_class="temperature",
         entity_category="diagnostic")
+ENTITY_SCHEMA[cv.Optional("installer_p32_antibacterial_interval")] = sensor.sensor_schema(
+    unit_of_measurement="d", accuracy_decimals=0, device_class="duration", entity_category="diagnostic")
 ENTITY_SCHEMA[cv.Optional("tank_volume")] = sensor.sensor_schema(unit_of_measurement="L", accuracy_decimals=0)
 ENTITY_SCHEMA[cv.Optional("holiday_end_control")] = datetime.datetime_schema(HolidayEnd)
 
@@ -98,7 +100,7 @@ async def to_code(config):
         if key in config["entities"]:
             entity=await sensor.new_sensor(config["entities"][key])
             cg.add(var.set_energy(index,entity))
-    for index,key in enumerate(("antibacterial_temperature", "tank_volume", "installer_p6_im_tmin", "installer_p12_pv_tset")):
+    for index,key in enumerate(("antibacterial_temperature", "tank_volume", "installer_p6_im_tmin", "installer_p12_pv_tset", "installer_p32_antibacterial_interval")):
         if key in config["entities"]:
             entity=await sensor.new_sensor(config["entities"][key])
             cg.add(var.set_installer(index,entity))

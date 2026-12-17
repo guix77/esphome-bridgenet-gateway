@@ -30,7 +30,9 @@ The `63a0` dome match is a single-sample correlation, while sensor position and
 cloud equivalence remain unknown. P29's 5 °C inventory value and the later 3.4 °C
 reading are not simultaneous. The P22/P23 numbering remains open; a later
 [owner heating observation](topics/aquanext/measurements.md#p25p26-owner-ihm-and-ha-correlation-16-december-2026)
-supports the existing P25/P26 assignments without confirming P29’s register. The extra history response is not a displayed tenth slot,
+supports the existing P25/P26 assignments. The [17 December follow-up](topics/aquanext/measurements.md#owner-ihmha-comparisons-17-december-2026)
+rules out a direct P29/`68a0` match and retains calculated superheat as a hypothesis.
+The extra history response is not a displayed tenth slot,
 and its identifier is distinct from active-error encoding. Earlier clock claims
 are qualified by the later successful API/automatic-sync confirmation trials.
 Holiday optimism is already implemented; its remaining hardware checks and the

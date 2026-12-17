@@ -14,8 +14,8 @@ The original local note records one `2000` read per register for `63a0`,
 |---|---|---|
 | `738e` | `01 f4 01` = 50.0 °C | Strong match P6 I-M TMIN |
 | `6e8b` | `01 6c 02` = 62.0 °C | Strong match P12 PV TSET |
-| `49ac`, `4aac`, `42ae`, `49ae` | all `01 1e 00` = 30 | Candidates P32 antibacterial interval; units/roles not established individually |
-| `68a0` | `01 22 00` = 3.4 °C | Candidate P29 superheat |
+| `49ac`, `4aac`, `42ae`, `49ae` | all `01 1e 00` = 30 | Initial P32 candidates; [later IHM change](#p32-owner-ihm-change-17-december-2026) found no direct match |
+| `68a0` | `01 22 00` = 3.4 °C | Unknown; [later simultaneous comparisons](#owner-ihmha-comparisons-17-december-2026) rule out a direct P29 match |
 | `63a0` | `01 f5 01` = 50.1 °C | App temperature on external Nuos Split; matched local dome at this reading; expose separately |
 | `62a0` | `01 00 00` = 0 | Unknown; Nuos Split reports bit 15 during heating |
 | `6d13` | `01 d9 00` = 21.7 °C | Unknown temperature candidate |
@@ -25,13 +25,13 @@ Existing P4/P5/P7–P10, P16 and P21–P28 register correspondences remain in th
 inventory](README.md#owner-ihm-inventory). P25/P26 ordering was disputed
 in external sources. The [owner's 16 December heating observation](#p25p26-owner-ihm-and-ha-correlation-16-december-2026)
 correlates P25/`6613` and P26/`6c13` between IHM and HA, supporting the existing
-reference order. P29's displayed value matched their difference, but no
-simultaneous `68a0` reading was supplied, so its mapping remains unconfirmed.
-P29's recorded IHM value of 5 °C and the later 3.4 °C candidate are separate
-observations, not a simultaneous match. P3 antibacterial setpoint has [independent
+reference order. P29's displayed value matched their difference. The [17 December comparisons](#owner-ihmha-comparisons-17-december-2026)
+further support that hypothesis and rule out `68a0` as a direct P29 match; its
+physical meaning remains unknown. P3 antibacterial setpoint has [independent
 write/IHM evidence](controls.md#antibacterial-temperature-write-validation).
 P6/P12 are implemented as Standard read-only installer diagnostics; the snapshot
-matches above remain their interpretation evidence, not differential validation.
+matches above and the later owner IHM comparisons remain correlation evidence,
+not differential validation.
 Do not introduce writable installer entities solely from successful reads.
 
 ### Additional temperature candidates (idle snapshot)
@@ -155,7 +155,7 @@ started at **15:45**, the owner supplied simultaneous heater IHM and HA readings
 |---|---|---:|---:|
 | P25 T EVAP | `6613` | 4 °C | 4 °C |
 | P26 T SUCT | `6c13` | 12 °C | 12 °C |
-| P29 T SH | `68a0` remains a candidate | 8 °C | Not supplied |
+| P29 T SH | Unconfirmed (`68a0` was a candidate at that date) | 8 °C | Not supplied |
 
 This owner-reported comparison confirms the existing P25/`6613` and P26/`6c13`
 assignments under the observed heating conditions. P29 is consistent with the
@@ -163,6 +163,188 @@ assignments under the observed heating conditions. P29 is consistent with the
 its register mapping is not confirmed. This is IHM/HA evidence supplied by the
 owner, not a new observer read, capture or physical sensor measurement. Earlier
 idle readings and the P29 inventory remain separate observations.
+
+## Owner IHM/HA comparisons (17 December 2026)
+
+The owner reported another confirmation of P25 evaporation / `6613` and P26
+suction / `6c13` during normal heating. Successive paired P29 IHM and HA
+`unknown_68a0` readings were:
+
+| Observation | P29 IHM | HA `68a0` |
+|---|---:|---:|
+| 1 | 5 °C | 3.7 °C |
+| 2 | 4 °C | 3.7 °C |
+| 3 | 6 °C | 3.7 °C |
+| 4 | 9 °C | 3.7 °C |
+
+The last reported IHM readings, after a gateway restart, were P25 = 1 °C,
+P26 = 10 °C and P29 = 9 °C. These observations rule out `68a0` as a direct
+correspondence of P29; retain its unknown status. P29 is consistent with
+calculated refrigerant superheat P26 − P25 (10 − 1 = 9 °C here), also consistent
+with the previous day's comparison. This remains a hypothesis, without a new
+calculated entity or an identified P29 register.
+
+The owner also reported P6 = 50 °C and P12 = 62 °C on the IHM, consistent with
+`738e` and `6e8b`, respectively. These corroborate the existing assignments at
+those values; no differential parameter validation is established.
+
+Source: owner-supplied IHM/HA observations on 17 December 2026, not an independently
+replayed bus capture. Exact observation times and installed source revision were
+not supplied for these comparisons. The reported restart was of the gateway,
+not the Aquanext equipment.
+
+## P32 owner IHM change (17 December 2026)
+
+The owner changed P32 antibacterial frequency on the IHM from 30 to 20 days and
+reported the following register readings:
+
+| Register | Initial | After IHM change | After gateway restart |
+|---|---:|---:|---:|
+| `49ac` | 30 | 30 | 30 |
+| `4aac` | 30 | 0 | 0 |
+| `42ae` | 30 | 30 | 30 |
+| `49ae` | 30 | 30 | 0 |
+| `d140` | 55 | 57 | 58 |
+
+No direct P32 correspondence was identified. In particular, none of these
+reported readings follows the displayed 30 → 20 days change directly. Zeroes do
+not establish absence of support or a particular role. The changes in `d140`
+do not establish a configuration-change counter, and the post-restart values do
+not establish a device reset or causal effect of the gateway restart.
+
+P32 was restored to 30 days on the IHM. This is owner-reported evidence; raw bytes,
+exact timings, acquisition freshness and installed revision were not supplied.
+A passive observation of a further manual IHM change is still needed to inspect
+writes and possible encoded values; no register mapping or encoding is inferred
+from this table.
+
+## P32 passive IHM trial (17 December 2026)
+
+The owner activated the installer menu, navigated to P32, changed it and
+returned to the home screen. The requested sequence was 30 → 20 → 30 days.
+A 180-second UART capture was collected by a listening API client. Normal
+acquisition was initially running, so the bus was not strictly passive. No new
+research read or write was initiated by the collector. The owner later clarified that restoration to 30 days probably had not been
+performed during this first capture. Individual edit timestamps were not supplied.
+
+RX replay yielded 88 CRC-valid telegrams and one noise item. Reanalysis found a
+strong P32 lead in `712b`, missed in the initial interpretation:
+
+| RX completion time (UTC) | Command / register | Observation |
+|---|---|---|
+| 12:43:30.901 | `2001 / 712b` | IHM-side limits request (`77` → `fe`) |
+| 12:43:30.920 | `200e / 712b` | LE value/min/max = 28860 / 1440 / 28860 |
+| 12:43:33.154 | `2020 / 712b` | Value bytes `80 70`, LE uint16 = 28800 |
+
+**28800 minutes is exactly 20 days**, making `712b` a strong candidate for P32
+with minute encoding. The single-value `2020` broadcast is consistent with the
+manual edit. Its broadcast destination does not rule out a setting update.
+The preceding `200e` carries value and limits, rather than a single-value write.
+The same initial `200e` value/limits occurs in earlier private captures and the
+supplied reference, independently of this menu navigation.
+
+The initial/maximum 28860 would mean 20 days plus one hour under that encoding,
+while the minimum 1440 would mean one day. Thus the initial value does **not**
+explain the reported 30-day IHM setting. No `712b` return to 43200 minutes
+(30 days, LE `c0 a8`) or to the initial value was observed. A search of complete
+RX telegram data for direct integer days, hours, minutes and seconds in LE/BE
+1-, 2- and 4-byte forms found only the 20-day minute match. This does not exclude
+other encodings. Exact P32 semantics, range and restoration remain unqualified;
+no entity or write implementation is justified yet.
+
+Later `6126` and `6226` traffic concerns known setpoints and is compatible with
+returning to the home screen. It does not explain the earlier `712b` change.
+No export sequence gap was recorded, but this does not prove lossless physical
+capture. At 12:44:11, the gateway reported `transport_deadline_reboot_required`;
+subsequent statistics show `wedged: true` and normal acquisition stopped. Passive
+RX telegrams continued. No causal link to the P32 edit is established, and the
+capture does not establish a current device fault.
+
+Private source: `captures/raw/p32-passive-20261217-02.private.jsonl`, SHA-256
+`e4ce353c23e779a1849d296bc9a1f64fad6e9cd2ad9980c55b86a5e0f5e1b8d1`.
+No capture excerpt is published.
+
+## P32 restoration capture (17 December 2026)
+
+The owner reported restoring 30 days. The second 180-second capture contains
+`200e/712b` with LE value/min/max 28800/1440/28860, followed at 12:49:24 UTC by
+`2020/712b` with value 28860 (`bc 70`). This reverses the earlier observed
+28860 → 28800 change. RX replay found 115 valid telegrams and no export gaps.
+
+Joint reanalysis of both captures establishes the following owner-IHM/bus
+correlation:
+
+| Owner-reported P32 change | `712b` before (`200e` value) | `712b` after (`2020` value) |
+|---|---|---|
+| 30 → 20 days | `bc 70` = 28860 | `80 70` = 28800 |
+| 20 → 30 days | `80 70` = 28800 | `bc 70` = 28860 |
+
+The second limits response independently retains the first edit's resulting
+value. Of the structurally decoded registers in these captures, only `712b`
+changes its value during both operations; other decoded setpoints/states retain
+their values. This makes `712b` the strongest P32 candidate. Repeated menu
+navigation remains a possible confounder because individual edits were not
+separately timestamped. No independent post-restoration limits response was
+captured.
+
+The minimum is 1440 and the maximum is 28860 in both limits responses. Exact
+minute encoding fits the 20-day value and a one-day minimum, but fails for the
+reported 30-day value: 28860 is 20 days plus one hour. LE 30-day minutes would be
+`c0 a8`, absent from `712b` traffic. Byte reversal gives 32880 and 48240, which
+also fail to represent 20 and 30 days directly in minutes. Packed decimal cannot
+explain the `bc` byte. No single linear minute scale explains both values.
+
+An upper-range sentinel or clamped/exported value could explain the maximum
+28860, but neither mechanism is demonstrated. Two points also cannot establish
+a custom conversion. Retain the empirical 20/30-day correlation and qualify the
+encoding separately. No general days conversion or writable entity is justified.
+Both original private capture hashes are unchanged. The restoration capture
+also reports the existing wedged state with normal acquisition stopped; it is
+not evidence of recovery.
+
+Private source: `captures/raw/p32-restore-20261217-02.private.jsonl`, SHA-256
+`8915a261eaefeb4185a25d5772995377f4e3db0043fcbdb9ba8cb9377d20abde`.
+No capture excerpt is published.
+
+## P32 multi-value qualification (17 December 2026)
+
+The owner reported each manual IHM change separately while a listening API client
+captured UART traffic. RX replay confirms the following `77` → `fe` `2020/712b`
+updates, with subsequent `200e` value/limits observations confirming each of the
+first five changed values before the next edit:
+
+| RX completion time (approximately UTC) | Owner IHM days | Value bytes | LE uint16 |
+|---|---:|---|---:|
+| 12:55:28 | 1 | `a0 05` | 1440 |
+| 12:55:40 | 2 | `40 0b` | 2880 |
+| 12:55:49 | 5 | `20 1c` | 7200 |
+| 12:56:02 | 10 | `40 38` | 14400 |
+| 12:56:20 | 15 | `60 54` | 21600 |
+| 12:56:39 | 30 (restored) | `bc 70` | 28860 |
+
+Combined with the earlier 20-day observation (28800), these repeated changes
+establish the local P32 mapping to `712b`. The owner further confirmed that the
+IHM offers no settings between 20 and 30 days. Values through 20 days use minutes;
+28860 is the observed code for 30 days, not a literal minute duration. The tested
+points establish 1, 2, 5, 10, 15, 20 and 30 days. Other integer choices within
+1–20 are inferred from the scale and owner-reported range rather than individually
+tested. No real gateway write was performed or qualified.
+
+The Standard diagnostic `Antibacterial interval` uses these semantics. The prior
+qualification limits above describe the earlier evidence and are superseded by
+this multi-value trial. General behavior of upper-range codes on other models
+remains unknown.
+
+The owner stopped the capture early. Replay found 118 valid telegrams, no export
+gaps and no unfinished RX fragment. Private source:
+`captures/raw/p32-multi-20261217-01.private.jsonl`, SHA-256
+`41891e5d3c647076cfe071d4b7c2492d1440c4c77ad7db8b1c47f07ecd6200a8`.
+No capture excerpt is published. Capture success alone does not qualify installed sensor publication.
+
+After deployment, the owner confirmed that Home Assistant displayed
+`Antibacterial interval` as 30 days on 17 December 2026. This is owner-reported
+HA validation and closes the sensor task. Hourly timing was not independently
+measured; no further timing qualification is required for this accepted feature.
 
 ## P6/P12 Standard acquisition after OTA
 

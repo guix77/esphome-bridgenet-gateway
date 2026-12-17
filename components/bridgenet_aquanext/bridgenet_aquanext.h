@@ -124,7 +124,7 @@ class AquanextProfile : public Component, public DeviceProfile {
   text_sensor::TextSensor *main_board_version_{};
   text_sensor::TextSensor *error_history_{};
   text_sensor::TextSensor *weekly_schedule_{};
-  sensor::Sensor *installer_[4]{};
+  sensor::Sensor *installer_[5]{};
   sensor::Sensor *energy_[3]{};
   uint32_t energy_raw_[3]{};
   bool energy_seen_[3]{};

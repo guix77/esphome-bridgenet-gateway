@@ -69,6 +69,11 @@ def standard(data):
         assert parameter['disabled_by_default'] and parameter['entity_category'] == 'diagnostic'
         assert parameter['unit_of_measurement'] == '°C' and parameter['accuracy_decimals'] == 1
         assert parameter['device_class'] == 'temperature' and parameter.get('state_class', '') == ''
+    interval = data['bridgenet_aquanext']['entities']['installer_p32_antibacterial_interval']
+    assert interval['name']=='Antibacterial interval' and not interval['disabled_by_default']
+    assert interval['unit_of_measurement']=='d' and interval['device_class']=='duration'
+    assert interval['entity_category']=='diagnostic' and interval['accuracy_decimals']==0
+    assert interval.get('state_class', '')==''
     board = data['bridgenet_aquanext']['entities']['main_board_firmware_version']
     assert board['name']=='Main board firmware version'
     assert not board['disabled_by_default'] and board['entity_category']=='diagnostic'
@@ -184,7 +189,7 @@ def main():
     developer(local_dev)
     compare_entity_defaults(local, local_dev)
     experimental(local, local_dev)
-    assert len(local['bridgenet']['polls']) == 29
+    assert len(local['bridgenet']['polls']) == 30
     generic = resolve('generic', {'gateway': 'packages/base.yaml', 'developer': 'packages/developer.yaml'})
     developer(generic, model=False)
     assert 'bridgenet_aquanext' not in generic and not generic['bridgenet']['polls']

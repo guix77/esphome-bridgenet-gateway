@@ -95,6 +95,24 @@ void installer_p6_p12_publication() {
  test_now+=7200000;view.publish();assert(p6.state==50.5f && p12.state==62);
  assert(p6.publishes==2 && p12.publishes==1 && hub.sends==0);
 }
+void antibacterial_interval_publication() {
+ test_now=100;ebus::EBUSHub hub;View view;view.set_hub(&hub);view.setup();
+ sensor::Sensor interval;view.device.set_installer(4,&interval);
+ view.publish();assert(!interval.has_state());
+ assert(bridgenet::allowed_read(0xfe,0x2001,0x712b));
+ assert(!bridgenet::encode_setting(0x712b,1440).valid);
+ auto observe=[&](uint16_t raw) {
+   hub.on_frame(frame(0x0e,{0x71,0x2b,uint8_t(raw),uint8_t(raw>>8),0xa0,0x05,0xbc,0x70}));view.publish();
+ };
+ for(unsigned days : {1,2,5,10,15,20}) {
+   observe(days*1440);assert(interval.has_state() && interval.state==days);
+ }
+ observe(28860);assert(interval.state==30);
+ auto count=interval.publishes;observe(28860);assert(interval.publishes==count);
+ observe(30000);assert(!interval.has_state()); // Never guess an unqualified code.
+ observe(28860);assert(interval.has_state() && interval.state==30);
+ assert(hub.sends==0);
+}
 void main_board_version_startup() {
  test_now=100;ebus::EBUSHub hub;View view;view.set_hub(&hub);
  text_sensor::TextSensor version;view.device.set_main_board_version(&version);
@@ -236,6 +254,7 @@ int main() {
  developer_read_extension();
  main_board_version_startup();
  installer_p6_p12_publication();
+ antibacterial_interval_publication();
  energy_publication();
 #ifdef BRIDGENET_REAL_TIMEZONE
  // Match embedded setup: libc stays in UTC, ESPHome owns the Paris timezone.
