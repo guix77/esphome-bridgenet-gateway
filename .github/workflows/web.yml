@@ -9,15 +9,30 @@ concurrency:
   group: web
   cancel-in-progress: false
 jobs:
-  checks:
-    uses: ./.github/workflows/checks.yml
-  packages:
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: checks
-    uses: ./.github/workflows/packages.yml
+  validation:
+    runs-on: ubuntu-24.04-arm
+    env:
+      BRIDGENET_DOCKER_CONTEXT: default
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install host tools
+        run: pipx install uv==0.11.7
+      - name: Native tests
+        run: python3 tools/dev.py test
+      - name: Package schemas and distribution policy
+        run: |
+          uv run --locked python tests/check_packages.py
+          uv run --locked python tools/dev.py web-config
+      - name: Check release tag version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          uv run --locked python - <<'PYTHON'
+          import os, runpy
+          version = runpy.run_path('tools/web.py')['VERSION']
+          assert os.environ['GITHUB_REF'] == f'refs/tags/v{version}', 'Tag must match the firmware version'
+          PYTHON
   firmware:
-    needs: [checks, packages]
-    if: ${{ !cancelled() && needs.checks.result == 'success' && (needs.packages.result == 'success' || needs.packages.result == 'skipped') }}
+    needs: validation
     runs-on: ubuntu-24.04-arm
     env:
       BRIDGENET_DOCKER_CONTEXT: default

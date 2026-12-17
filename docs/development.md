@@ -134,13 +134,14 @@ merged USB images are separate artifacts.
 
 Three GitHub workflows separate validation and publication:
 
-- **Checks** (`checks.yml`): host tests and package schemas on pushes to main and
+- **Checks** (`checks.yml`): host tests and package schemas on pushes and
   pull requests, without firmware compilation. It can also be run manually.
 - **Packages** (`packages.yml`): resolve Standard and Standard + Developer from
   separate empty caches, requiring the published version tag to match the checkout.
-  Run it manually on the tag, or let Web call it during tag publication.
-- **Web** (`web.yml`): on version tags, reuse Checks,
-  require Packages to succeed, then build Standard Aquanext once and publish Pages.
+  It runs independently on version-tag pushes and can be run manually on a tag.
+- **Web** (`web.yml`): on version tags, run its own tests, package schemas and
+  version check, then build Standard Aquanext once and publish Pages. It does not
+  call or wait for the other workflows.
   A manual run on a branch validates and builds without publishing or checking an
   unpublished tag; a manual run on a version tag includes publication.
 
