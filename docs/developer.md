@@ -75,8 +75,8 @@ only in `packages/aquanext/developer.yaml`; Standard and Web do not include them
 | `unknown_40af`, `unknown_41af`, `unknown_42af`, `unknown_44af` | Raw unsigned 16-bit LE values | 1 hour |
 | `unknown_44d8_45d8`, `unknown_46d8_47d8`, `unknown_4cd8_4dd8`, `unknown_4ed8_4fd8`, `unknown_52d8_53d8`, `unknown_54d8_55d8`, `unknown_56d8_57d8` | Candidate unsigned 32-bit values: low word first, each word LE | 1 hour |
 
-The original [16 December research](../research/protocol.md#installer-parameters-and-temperature-candidates)
-owns the observations and hypotheses, including [AF/D8 interpretation limits](../research/protocol.md#other-cumulativevariable-registers).
+The original [16 December research](../research/topics/aquanext/measurements.md#installer-parameters-and-temperature-candidates)
+owns the observations and hypotheses, including [AF/D8 interpretation limits](../research/topics/aquanext/measurements.md#other-cumulativevariable-registers).
 No raw state or AF/D8 sensor has a unit, device class or statistics state class.
 Candidate temperatures have no statistics state class either. `63a0` has not been
 independently verified against this installation's cloud account. D8 pairing is a
@@ -232,7 +232,7 @@ Advanced holiday writes require an explicit flag because its interpretation is
 not fully established. The normal Program holidays button uses flag `0`.
 
 For per-path adoption, confirmation and limitations, see the
-[hardware qualification summary](../research/hardware-validation.md#qualification-summary).
+[hardware qualification summary](../research/topics/aquanext/README.md#qualification-summary).
 Native HA commands and holiday preparation are documented in
 [entities](entities.md#control-exposure-policy) and [daily use](usage.md#holidays).
 
@@ -325,7 +325,7 @@ zero passive responses does not mean an active read had no answer.
 - Capture gaps, disconnects or reboot: pending bytes become fragments and replay
   synchronizes again at SYN. No reconnection silently retries reads or rearms.
 - A callback without a complete raw counterpart can occur at capture boundaries;
-  see the [hardware record](../research/hardware-validation.md#decoder-validation-stage-4).
+  see the [hardware record](../research/gateway-validation.md#decoder-validation-stage-4).
 
 Logs are an instrumented export, not proof of lossless physical capture. RX also
 contains local TX echoes; replay uses RX only. Upstream DEBUG logs may help explain

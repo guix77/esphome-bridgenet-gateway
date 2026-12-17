@@ -118,7 +118,7 @@ package. Device Builder's non-empty `name` substitution suppresses stock update
 offers after adoption, including when Developer is subsequently added; personal
 configurations use their own builds. These declarations do not establish C6 USB
 provisioning, actual Device Builder adoption, factory size or hardware behavior.
-See the [remaining distribution work](../TODO.md#distribution-after-profile-validation).
+See the [remaining distribution work](../TODO.md#distribution-and-localization).
 
 ## Maintaining evidence and contributions
 

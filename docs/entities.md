@@ -101,7 +101,7 @@ decimal. Byte `0xff` remains the UCH replacement value and preserves the last va
 state. Hybrid/Nimbus labels are no longer applied to Aquanext. No Aquanext-specific
 runtime labels or no-fault byte are qualified: `No error` awaits a documented
 no-fault indication; neither silence nor `0` is assumed to mean no fault. Raw
-payloads remain available independently. The [open research](../research/topics/error/README.md)
+payloads remain available independently. The [open research](../research/topics/aquanext/error/README.md)
 records the negative capture search and the absence of an identified active-error
 read request. Do not provoke faults for qualification.
 
@@ -137,7 +137,7 @@ valid state, with unknown state before the first valid reading. Successful reads
 do not add installer-write support.
 
 The existing P25/P26 mapping has
-[owner IHM/HA correlation during heat-pump operation](../research/hardware-validation.md#p25p26-owner-ihm-and-ha-correlation-16-december-2026).
+[owner IHM/HA correlation during heat-pump operation](../research/topics/aquanext/measurements.md#p25p26-owner-ihm-and-ha-correlation-16-december-2026).
 P29's displayed superheat is consistent with their difference in that observation;
 its candidate register remains unconfirmed.
 
@@ -161,7 +161,7 @@ HA receives that retained state on reconnection without another bus request.
 A gateway reboot clears it and permits a new initial read. Before a valid reply,
 or if the single attempt fails, the state stays unknown; there is no periodic
 retry or invented version. Raw reply interpretation is supported by the existing
-[identity observation](../research/protocol.md#firmware-identification), not new
+[identity observation](../research/topics/aquanext/identity.md#firmware-identification), not new
 hardware evidence from this implementation.
 
 ## Error history
@@ -202,7 +202,7 @@ acquisition. Unreceived, failed or malformed entries appear as `?` in that final
 aggregate; if none is usable, the whole sensor remains unknown. The final result
 is retained in RAM for HA reconnection. Missing data does not mean an empty history or no active fault.
 All ten entries fit HA's 255-character state limit, including raw IDs and dates.
-Interpretation follows the [existing P30 observations](../research/protocol.md#error-history-p30);
+Interpretation follows the [existing P30 observations](../research/topics/aquanext/error/README.md#error-history-p30);
 this implementation adds automated coverage, not new hardware qualification.
 
 ## Energy counters
@@ -234,8 +234,8 @@ ESPHome floating-point values. No derived power integration, software reset,
 flash-based accumulation or write command is added.
 
 The observed scale, additive identity and qualification limits are in
-[energy research](../research/protocol.md#native-lifetime-energy-candidates).
-[Initial grouped DA reads and API publication](../research/hardware-validation.md#standard-da-energy-acquisition-after-ota)
+[energy research](../research/topics/aquanext/energy.md#native-lifetime-energy-candidates).
+[Initial grouped DA reads and API publication](../research/topics/aquanext/energy.md#standard-da-energy-acquisition-after-ota)
 have a short hardware observation. Differential scale, source assignment and reset
 behavior remain to qualify. No meter reset behavior is inferred from a decrease.
 
@@ -248,7 +248,7 @@ enablement is a writable configuration switch by owner decision; its temperature
 P3 writing capability. Functions
 also accessible in the user interface remain controllable. Silent uses `0b21`:
 its remaining qualification limits are indexed in the
-[hardware summary](../research/hardware-validation.md#qualification-summary).
+[hardware summary](../research/topics/aquanext/README.md#qualification-summary).
 
 An explicit native command (including Program holidays or Stop holidays)
 authorizes one typed operation through the existing scheduler, with a 30-second
@@ -281,7 +281,7 @@ by at least five minutes and use the same bounded command slot; a matching
 post-send `77` → `fe` `2070` observation confirms the write. Holidays use the same
 confirmation mechanism for `2071`. A missing confirmation remains `unconfirmed`;
 transport success alone is not device adoption. See the
-[clock confirmation validation](../research/hardware-validation.md#api-and-automatic-clock-confirmation-16-december-2026).
+[clock confirmation validation](../research/topics/aquanext/clock.md#api-and-automatic-clock-confirmation-16-december-2026).
 
 ## Enumerated state labels
 

@@ -1,7 +1,7 @@
 # Minimal capture evidence
 
 These excerpts are selected from the owner's Aquanext captures recorded on
-15 December 2026 with the Stick described in the [hardware record](../hardware-validation.md).
+15 December 2026 with the Stick described in the [hardware record](../gateway-validation.md).
 They are original escaped UART RX wire bytes, not reconstructed telegrams.
 Source captures remain private under ignored captures/raw/. No MAC address, LAN IP,
 Wi-Fi/API key, boot ID or identifying connection metadata is included.
@@ -90,7 +90,7 @@ Source: private `captures/raw/stage5-group-01.jsonl`, SHA-256
 
 The complete telegrams are CRC-valid; the short noise item is not a device or
 register value. The grouped mask is full. Values and arbitration limitations are
-interpreted only in the [hardware record](../hardware-validation.md).
+interpreted only in the [hardware record](../gateway-validation.md).
 
 ## Normal setpoint writes
 
@@ -108,7 +108,7 @@ Source: `captures/raw/stage5-normal-write-01.jsonl`, SHA-256
 The outbound command has one value, while the received reply has value/min/max.
 The generic read-payload decoder must not interpret the outgoing write as a
 three-value observation. All six telegrams are CRC-valid wire evidence, not
-instructions to replay writes. See the [hardware results](../hardware-validation.md#normal-setpoint-write-validation).
+instructions to replay writes. See the [hardware results](../topics/aquanext/controls.md#normal-setpoint-write-validation).
 
 ## Reduced setpoint writes
 
@@ -134,7 +134,7 @@ establish exclusive causality.
 
 Source: `captures/raw/stage5-schedule-write-01.jsonl`, SHA-256
 `ec3b6809a87f56581f4722db4172d72f1ffd4182db2279d4ea4ad9e40373b2a5`.
-See the [hardware interpretation](../hardware-validation.md#schedule-mode-write-validation).
+See the [hardware interpretation](../topics/aquanext/controls.md#schedule-mode-write-validation).
 
 ## Heating mode writes
 
@@ -148,7 +148,7 @@ reads remain in the private source.
 
 Source: `captures/raw/stage5-heating-mode-write-01.jsonl`, SHA-256
 `ebcbffb154c964ede2dd42a66719831ff7ec7349d70c85ee13a99fa7fe2ff9a2`.
-See [hardware interpretation](../hardware-validation.md#heating-mode-write-validation).
+See [hardware interpretation](../topics/aquanext/controls.md#heating-mode-write-validation).
 
 ## Clock write
 
@@ -164,7 +164,7 @@ timestamp; these are software export timings, not electrical measurements.
 Source: private `captures/raw/stage5-clock-write-01.jsonl`, SHA-256
 `58cc6fc791ef8fb585efe67dc524f93d77b16b0a6fd91e3eb0bb037b62836c0b`.
 These excerpts are evidence, not instructions to transmit. See
-[hardware interpretation](../hardware-validation.md#clock-write-validation).
+[hardware interpretation](../topics/aquanext/clock.md#clock-write-validation).
 
 ## Clock confirmation
 
@@ -187,7 +187,7 @@ Private sources:
   `73cbb4e68ee635e85f48393dd1338b1947b2d53db5a20d95d76f294627ed7eb1`.
 
 These excerpts are evidence, not instructions to transmit. See
-[hardware interpretation](../hardware-validation.md#api-and-automatic-clock-confirmation-16-december-2026).
+[hardware interpretation](../topics/aquanext/clock.md#api-and-automatic-clock-confirmation-16-december-2026).
 
 ## Corrected passive clock publication
 
@@ -205,13 +205,13 @@ records, not complete wire telegrams or the complete capture.
 The seventh clock byte is retained. Each API timestamp matches the local device
 fields converted with the configured Paris timezone, including repeated fields.
 Software timestamps do not measure electrical bus timing. Hardware interpretation
-and the observed cadence are in the [validation record](../hardware-validation.md#corrected-publication-and-standard-acquisition).
+and the observed cadence are in the [validation record](../topics/aquanext/clock.md#corrected-publication-and-standard-acquisition).
 
 ## Continuous acquisition lifecycle
 
 [continuous-acquisition-lifecycle.jsonl](continuous-acquisition-lifecycle.jsonl)
 selects seven diagnostic snapshots from the two private continuous-acquisition
-captures identified in the [hardware record](../hardware-validation.md#continuous-normal-acquisition).
+captures identified in the [hardware record](../topics/aquanext/acquisition.md#continuous-normal-acquisition).
 Original uptime, state/authorization booleans and selected counters are unchanged;
 identifying boot IDs, sequence numbers, absolute timestamps, memory diagnostics
 and unrelated traffic are omitted. `phase` names are added editorial labels, not
@@ -236,7 +236,7 @@ Aquanext clock capture. Original source SHA-256:
 | 3 | `2026-10-07T20:15:21.329000+02:00` |
 
 The complete 35-message cadence analysis is in
-[protocol research](../protocol.md#clock-broadcast-history). These selected
+[protocol research](../topics/aquanext/clock.md#clock-broadcast-history). These selected
 telegrams alone do not establish all conditions or transfer Nimbus behavior to
 Aquanext. No bytes are instructions to transmit.
 
@@ -262,7 +262,7 @@ boot/sequence metadata, absolute timestamps and unrelated traffic are omitted;
 `phase` is editorial. These are decoded frame events, not a wire replay or a
 complete capture. The inactive event preceded the IHM activation; it alone does
 not establish exclusive causality for the earlier stop command. Native API and
-owner HA observations are recorded in the [hardware evidence](../hardware-validation.md#holiday-end-read-publication-15-december-2026).
+owner HA observations are recorded in the [hardware evidence](../topics/aquanext/holidays.md#holiday-end-read-publication-15-december-2026).
 
 | Private source under `captures/raw/` | SHA-256 |
 |---|---|

@@ -15,7 +15,7 @@ Hardware validation covers one **Chaffoteaux Aquanext Split Inverter 270 L** wit
 an **ebusd Adapter v5 C6 Stick** (ESP32-C6FH4 revision 0.2, 4 MiB flash).
 Other BridgeNet equipment and adapter revisions are unverified. Historical Nimbus
 replays are protocol evidence, not hardware compatibility.
-See the [qualification summary and evidence](research/hardware-validation.md#qualification-summary)
+See the [qualification summary and evidence](research/topics/aquanext/README.md#qualification-summary)
 for the tested functions and limits.
 
 ## Installation and use

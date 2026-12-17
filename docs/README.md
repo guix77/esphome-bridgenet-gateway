@@ -12,6 +12,6 @@
 
 [Research](../research/README.md) holds protocol analyses, hypotheses, capture
 provenance and technical validation, including the
-[hardware qualification summary](../research/hardware-validation.md#qualification-summary).
+[hardware qualification summary](../research/topics/aquanext/README.md#qualification-summary).
 [Reference](../reference/README.md) preserves the original ebusd/HA contract;
 [TODO](../TODO.md) lists remaining work.

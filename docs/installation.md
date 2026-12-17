@@ -9,7 +9,7 @@ ESPHome YAML rather than the future Web/adoption reference under `firmware/`.
 The supported reference hardware is the **ebusd Adapter v5 C6 Stick** and the
 currently qualified equipment is the **Chaffoteaux Aquanext Split Inverter 270 L**.
 Other adapters and equipment are unverified; see the
-[hardware qualification record](../research/hardware-validation.md#qualification-summary).
+[hardware qualification record](../research/topics/aquanext/README.md#qualification-summary).
 You need an eBUS connection, Wi-Fi/LAN access, a USB data cable for initial
 installation/recovery and ESPHome **2026.11.0**. The component requires ESP-IDF
 and the board/framework settings supplied by the package.

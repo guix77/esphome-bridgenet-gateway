@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Separate common gateway/protocol research from Aquanext topics, rename the
+  gateway validation record, preserve dated evidence and provenance, and reduce
+  TODO to linked concrete actions with deferred research indexed by device.
+
 - Publish Error history only once after startup reads finish, including failed
   attempts, instead of exposing intermediate aggregates. Keep the ten established
   individual P30 requests; no grouped `2002` syntax is assumed.
@@ -107,4 +111,4 @@
   and a small separate Aquanext validation profile.
 
 Hardware coverage and qualifications are recorded in
-[research](research/hardware-validation.md), not implied for other devices.
+[research](research/gateway-validation.md), not implied for other devices.
