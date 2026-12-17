@@ -11,8 +11,6 @@ concurrency:
 jobs:
   checks:
     uses: ./.github/workflows/checks.yml
-    with:
-      skip_compile: true
   packages:
     if: startsWith(github.ref, 'refs/tags/')
     needs: checks

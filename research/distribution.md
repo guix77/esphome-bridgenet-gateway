@@ -10,8 +10,7 @@ commands and publishing behavior are described in the
 The owner requested comparison with the local Aldes project. Its 13-variant
 release matrix and repeated build/validation jobs are unnecessary here. BridgeNet
 uses a single Standard Web image. Developer remains a package extension and is
-covered by schema checks and public-tag package resolution. Documentation/site
-changes do not trigger firmware compilation. Release checks retain encryption,
+covered by schema checks and public-tag package resolution. Checks does not compile firmware; compilation belongs exclusively to Web. Release checks retain encryption,
 slot headroom, public references, manifests and dependency notices.
 
 ## Remaining work

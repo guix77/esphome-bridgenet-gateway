@@ -5,10 +5,6 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
-    inputs:
-      skip_compile:
-        type: boolean
-        default: false
 permissions:
   contents: read
 concurrency:
@@ -19,47 +15,13 @@ jobs:
     runs-on: ubuntu-24.04-arm
     env:
       BRIDGENET_DOCKER_CONTEXT: default
-    outputs:
-      compile: ${{ steps.changes.outputs.compile }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - name: Install host tools
         run: pipx install uv==0.11.7
-      - name: Select firmware validation
-        id: changes
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          compile=true
-          if [[ "$EVENT" != workflow_dispatch && "$GITHUB_REF" != refs/tags/* && -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            if ! git diff --name-only "$BASE" HEAD | grep -Eq '^(components/|packages/|firmware/|dependencies/|tools/|compose.yaml|uv.lock|pyproject.toml|.github/workflows/)'; then
-              compile=false
-            fi
-          fi
-          echo "compile=$compile" >> "$GITHUB_OUTPUT"
       - name: Native tests
         run: python3 tools/dev.py test
       - name: Package schemas and distribution policy
         run: |
           uv run --locked python tests/check_packages.py
           uv run --locked python tools/dev.py web-config
-  firmware:
-    needs: checks
-    if: needs.checks.outputs.compile == 'true' && inputs.skip_compile != true
-    runs-on: ubuntu-24.04-arm
-    env:
-      BRIDGENET_DOCKER_CONTEXT: default
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: pipx install uv==0.11.7
-      - name: Build Standard Aquanext and verify artifacts
-        run: uv run --locked python tools/dev.py web-build
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: aquanext-web
-          path: .esphome/web/public/
-          if-no-files-found: error
-          include-hidden-files: true
