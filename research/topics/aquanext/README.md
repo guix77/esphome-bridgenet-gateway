@@ -10,7 +10,7 @@ original records; historical descriptions do not redefine current behavior in
 | Topic | Status / next evidence |
 |---|---|
 | [Acquisition and publication](acquisition.md) | Implemented; detailed timing and broader-group experiments are deferred. |
-| [Controls](controls.md) | Existing adoption evidence; [Silent IHM correlation is observed](controls.md#silent-haihm-correlation-17-december-2026); Boost sustained ON remains open. Six-control optimistic presentation accepted by owner. |
+| [Controls](controls.md) | Existing adoption evidence; [Silent IHM correlation is observed](controls.md#silent-haihm-correlation-17-december-2026); [Boost sustained ON during heat demand is owner-confirmed](controls.md#sustained-boost-during-heat-demand-17-december-2026). Six-control optimistic presentation accepted by owner. |
 | [Clock](clock.md) | Local synchronization and publication observed; untested transitions remain scoped in the evidence. |
 | [Holidays](holidays.md) | [Accepted by owner based on IHM programming/stop](holidays.md#owner-acceptance-17-december-2026); task closed. |
 | [Energy](energy.md) | Waiting for at least one full day of ordinary data, ideally including an antibacterial cycle. |

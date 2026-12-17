@@ -258,3 +258,14 @@ Entity metadata and control policy are described in [entities](entities.md).
 Silent uses a five-minute poll and TANKVOL an hourly poll. The profile enables
 normal read/write capability independently of Developer; capability alone never
 opens research authorization.
+
+
+### Initial acquisition order
+
+The Aquanext package lists control states (including Boost, Heating mode and
+Schedule mode) first, then energy, temperatures and installer diagnostics.
+Normal poll jobs are admitted before one-time main-board identity and error
+history reads. Equal-time jobs retain their admission order. Fresh passive
+observations can satisfy a poll without a request. Configured intervals and
+transaction spacing still apply; this ordering does not guarantee a fixed
+startup delay or recover a stopped transport.

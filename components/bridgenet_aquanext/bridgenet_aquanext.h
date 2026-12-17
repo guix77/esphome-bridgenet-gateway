@@ -15,7 +15,7 @@
 #include "holiday_end.h"
 #endif
 namespace esphome::bridgenet {
-constexpr uint16_t OPTIMISTIC_CONTROL_IDS[]={0x0220,0x0c88,0x0b20,0x0b21,0xde89,0xc028};
+constexpr uint16_t OPTIMISTIC_CONTROL_IDS[]={0x0220,0x0c88,0x0b20,0x0b21,0x1a21,0xde89,0xc028};
 class AquanextProfile : public Component, public DeviceProfile {
  public:
   void setup() override {await_homeassistant_timezone();}
@@ -113,7 +113,7 @@ class AquanextProfile : public Component, public DeviceProfile {
   bool clock_drift(const ESPTime &now,int64_t &drift) const;
 #endif
 #ifdef USE_SENSOR
-  switch_::Switch *control_switches_[4]{};
+  switch_::Switch *control_switches_[5]{};
   select::Select *control_selects_[2]{};
   sensor::Sensor *temperatures_[14]{};
   uint32_t temperature_published_[14]{};

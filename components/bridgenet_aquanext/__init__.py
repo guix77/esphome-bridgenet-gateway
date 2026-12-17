@@ -44,7 +44,7 @@ for index, key in enumerate(ENERGY):
         unit_of_measurement="kWh", accuracy_decimals=3, device_class="energy",
         **({"state_class": "total"} if index == 0 else {"entity_category": "diagnostic"}))
 
-CONTROL_SWITCHES = ["power", "preheat", "antibacterial", "silent"]
+CONTROL_SWITCHES = ["power", "preheat", "antibacterial", "silent", "boost"]
 CONTROL_SELECTS = ["heating_mode", "schedule_mode"]
 CONTROL_SCHEMA = {cv.Optional(key): cv.use_id(switch.Switch) for key in CONTROL_SWITCHES}
 CONTROL_SCHEMA.update({cv.Optional(key): cv.use_id(select.Select) for key in CONTROL_SELECTS})

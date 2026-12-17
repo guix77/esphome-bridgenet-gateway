@@ -4,7 +4,6 @@
 
 ### Aquanext
 
-- Check [Boost ON under heat demand](research/topics/aquanext/controls.md#boost-write-trial), restoring the initial state.
 - Qualify [one-time Error history acquisition](research/topics/aquanext/error/README.md#error-history-p30).
 - Calibrate and assign [DA energy counters after a full day, ideally including an antibacterial cycle](research/topics/aquanext/energy.md#evidence-currently-awaited).
 

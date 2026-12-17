@@ -44,7 +44,7 @@ Device-reported limits observed within 60 seconds can further restrict accepted
 writes without updating the displayed controls or expanding the profile bounds. P4/P5 remain read-only diagnostics. See the
 [API trait limitation](architecture.md#entity-publication).
 
-Power, Heating mode, Schedule mode, Preheat, Antibacterial and Silent publish
+Power, Boost, Heating mode, Schedule mode, Preheat, Antibacterial and Silent publish
 the requested value only after successful transmission. Admission or queuing
 alone does not change the displayed state. While confirmation is pending, their
 regular template updates use that presentation value rather than the old cache
@@ -58,7 +58,7 @@ rollback state without replacing the pending display; late observations remain
 usable after timeout. Invalid values and untrusted sources retain the existing
 rejection rules. Protocol caches are never populated with requested values.
 The existing single write slot and verification read are unchanged; there is no
-automatic command resend. Boost, setpoint numbers and holiday behavior are
+automatic command resend. Setpoint numbers and holiday behavior are
 unchanged. This behavior has automated coverage; a new hardware trial is still
 needed to qualify the HA presentation on the installation.
 

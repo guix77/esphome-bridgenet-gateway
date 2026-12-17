@@ -35,7 +35,7 @@ void binary_value(binary_sensor::BinarySensor *entity,bool valid,bool value) {
 }
 void AquanextProfile::publish() {
   const uint32_t now=millis();
-  for(unsigned i=0;i<4;i++) {
+  for(unsigned i=0;i<5;i++) {
     auto *entity=control_switches_[i];if(!entity)continue;
     const float v=control_value(OPTIMISTIC_CONTROL_IDS[i]);
     if(std::isnan(v))clear_entity(entity);
@@ -43,7 +43,7 @@ void AquanextProfile::publish() {
   }
   for(unsigned i=0;i<2;i++) {
     auto *entity=control_selects_[i];if(!entity)continue;
-    const float v=control_value(OPTIMISTIC_CONTROL_IDS[4+i]);
+    const float v=control_value(OPTIMISTIC_CONTROL_IDS[5+i]);
     const unsigned offset=i; // Heating: 0..2; schedule: 1..2.
     if(std::isnan(v) || v<offset || v>=3)clear_entity(entity);
     else if(!entity->has_state() || entity->active_index().value_or(99)!=unsigned(v)-offset)

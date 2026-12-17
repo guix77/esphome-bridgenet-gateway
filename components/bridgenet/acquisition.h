@@ -129,14 +129,6 @@ class Acquisition {
     return "queue_full";
   }
   void schedule(uint32_t now,bool include_startup=false) {
-    if(include_startup)for(unsigned i=0;i<startup_reads.size();i++) {
-      auto &s=startup_reads[i];if(!s.used || s.scheduled || s.done)continue;
-      for(auto &j:jobs)if(!j.used) {
-        j=ReadJob{};j.used=j.periodic=true;j.count=0;j.dst=s.dst;j.command=s.command;
-        j.created=j.ready=now;j.deadline=now+queue_timeout;j.startup_index=i;
-        s.scheduled=true;break;
-      }
-    }
     for(unsigned i=0;i<polls.size();i++) {
       auto &p=polls[i];if(!p.used || !p.interval || p.scheduled || !due(now,p.next))continue;
       uint32_t next{};
@@ -152,13 +144,23 @@ class Acquisition {
         j.poll_index=i;p.scheduled=true;break;
       }
     }
+    // Admit normal measurements before one-time identity/history diagnostics.
+    if(include_startup)for(unsigned i=0;i<startup_reads.size();i++) {
+      auto &s=startup_reads[i];if(!s.used || s.scheduled || s.done)continue;
+      for(auto &j:jobs)if(!j.used) {
+        j=ReadJob{};j.used=j.periodic=true;j.count=0;j.dst=s.dst;j.command=s.command;
+        j.created=j.ready=now;j.deadline=now+queue_timeout;j.startup_index=i;
+        s.scheduled=true;break;
+      }
+    }
   }
   int select(uint32_t now) {
     int explicit_job=-1,periodic_job=-1;
     for(unsigned i=0;i<jobs.size();i++) {
       const auto &j=jobs[i];if(!j.used || j.started || !due(now,j.ready) || due(now,j.deadline))continue;
       int &slot=j.waiter_count?explicit_job:periodic_job;
-      if(slot<0 || due(jobs[slot].created,j.created))slot=i;
+      // Preserve admission order when jobs share a creation timestamp.
+      if(slot<0 || int32_t(jobs[slot].created-j.created)>0)slot=i;
     }
     if(explicit_job>=0 && (periodic_job<0 || streak_<3)){streak_++;return explicit_job;}
     if(periodic_job>=0){streak_=0;return periodic_job;}

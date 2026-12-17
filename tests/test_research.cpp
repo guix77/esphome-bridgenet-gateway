@@ -59,6 +59,18 @@ void cache_and_scheduler() {
   // Use distinct allowed IDs, with explicit work continuously present.
   for(int n=0;n<3;n++){auto pick=fair.select(0);assert(fair.jobs[pick].waiter_count);fair.release(pick,0,false);}
   assert(fair.jobs[fair.select(0)].periodic);
+  // Equal-time jobs follow configuration order; startup diagnostics wait behind polls.
+  Acquisition ordered;
+  ordered.add_poll(0x7c,0x2000,0x1a21,300000,300000,10000,0,true);
+  ordered.add_pair_poll(0x7c,0x2000,0x40da,0x41da,300000,300000,10000,0,true);
+  const uint8_t identity[]={0,0,0};ordered.add_startup_read(0x7c,0x2002,identity,3);
+  ordered.schedule(0,true);
+  auto selected=ordered.select(0);assert(ordered.jobs[selected].ids[0]==0x1a21);
+  ordered.release(selected,1,false);
+  selected=ordered.select(1);assert(ordered.jobs[selected].ids[0]==0x40da);
+  ordered.release(selected,2,false);
+  selected=ordered.select(2);assert(ordered.jobs[selected].startup_index==0);
+
 }
 void encoders() {
   auto w=encode_setting(0x6126,550);assert(w.valid && w.command==0x200e && w.len==4);

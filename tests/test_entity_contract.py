@@ -169,7 +169,7 @@ def test_optimistic_controls_share_profile_presentation_without_template_optimis
     component = {k.value: v for k, v in fields['bridgenet_aquanext'].value}
     controls = {k.value: v.value for k, v in component['controls'].value}
     expected = {'power':'0220', 'heating_mode':'de89', 'schedule_mode':'c028',
-                'preheat':'0c88', 'antibacterial':'0b20', 'silent':'0b21'}
+                'preheat':'0c88', 'antibacterial':'0b20', 'silent':'0b21', 'boost':'1a21'}
     assert controls == {key:key for key in expected}
     for domain in ('switch', 'select'):
         for entry in fields[domain].value:
@@ -178,8 +178,6 @@ def test_optimistic_controls_share_profile_presentation_without_template_optimis
             if key in expected:
                 assert f'.control_value(0x{expected[key]})' in options['lambda']
                 assert options.get('optimistic', 'false') == 'false'
-            elif key == 'boost':
-                assert '.value(0x1a21)' in options['lambda']
 
 
 def test_antibacterial_interval_enabled_diagnostic():
@@ -195,3 +193,14 @@ def test_antibacterial_interval_enabled_diagnostic():
     poll = next(p for p in polls if p.get('register')=='0x712b')
     assert poll['destination']=='0xfe' and poll['command']=='0x2001'
     assert poll['interval']==poll['max_age']=='3600s'
+
+
+def test_control_and_energy_reads_precede_installer_diagnostics():
+    root = yaml.compose(Path('packages/aquanext/base.yaml').read_text())
+    fields = {k.value: v for k,v in root.value}
+    core = {k.value: v for k,v in fields['bridgenet'].value}
+    polls = [{k.value:v for k,v in node.value} for node in core['polls'].value]
+    ids = [int(p['register'].value,0) if 'register' in p else
+           int(p['registers'].value[0].value,0) for p in polls]
+    assert max(ids.index(r) for r in (0x1a21,0xde89,0xc028)) < ids.index(0x40da)
+    assert max(ids.index(r) for r in (0x40da,0x52da,0x54da)) < ids.index(0x6b2d)

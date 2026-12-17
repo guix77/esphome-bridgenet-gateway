@@ -246,6 +246,24 @@ observations above; no new Boost write was made during the clock-confirmation
 trial. It does not establish firmware read-back confirmation of ON or sustained
 activation during heat demand.
 
+### Sustained Boost during heat demand (17 December 2026)
+
+The owner activated Boost from Home Assistant during a heating run. Current
+heating mode immediately changed to `Heat pump + elements 1 & 2`. Boost remained
+active beyond five minutes and after a gateway restart, with the owner confirming
+ON and the resistance indication on the heater IHM. This establishes sustained
+ON under the observed heat demand, resolving the earlier transient-activation
+question. It does not measure electrical power or establish a universal cutoff
+rule. After the energy reading below, the owner switched Boost off and reported that
+both the HA switch and heater IHM changed to OFF after approximately five seconds.
+This confirms restoration to OFF for this trial. The installed Boost implementation used observed state during this trial.
+The subsequent implementation extends the existing optimistic presentation to
+Boost as requested by the owner; that presentation change has not been deployed
+or hardware-validated in this record.
+
+The owner-reported [energy deltas](energy.md#boost-energy-observation-17-december-2026)
+are retained separately from the control observation.
+
 ## Power write validation
 
 Power `0220` was initially read as ON (`1`). Exactly two writes tested OFF (`0`)

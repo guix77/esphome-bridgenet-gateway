@@ -20,23 +20,23 @@ struct ObservedProfile : AquanextProfile {
   const BroadcastState &real_holidays() const {return broadcast_state_[2];}
 };
 void setting_optimism() {
-  for(unsigned index=0;index<6;index++)for(int direction=0;direction<2;direction++)for(int outcome=0;outcome<5;outcome++) {
+  for(unsigned index=0;index<7;index++)for(int direction=0;direction<2;direction++)for(int outcome=0;outcome<5;outcome++) {
     test_now=100;ebus::EBUSHub h;Gateway g;AquanextProfile p;p.set_core(&g);
     g.set_hub(&h);g.set_allow_active_reads(true);g.set_continuous_acquisition(true);
     g.set_allow_writes(true);g.setup();g.set_min_request_interval(1);
     switch_::Switch sw;select::Select sel;
-    if(index<4)p.set_control_switch(index,&sw);else p.set_control_select(index-4,&sel);
+    if(index<5)p.set_control_switch(index,&sw);else p.set_control_select(index-5,&sel);
     const auto reg=OPTIMISTIC_CONTROL_IDS[index];
-    const uint8_t low=index==5?1:0,high=index>=4?2:1;
+    const uint8_t low=index==6?1:0,high=index>=5?2:1;
     const uint8_t old=direction?high:low,requested=direction?low:high;
     auto sample=[&](uint8_t value) {
       return message(0x0f,{uint8_t(reg>>8),uint8_t(reg),value,0});
     };
     auto shown=[&](int value) {
-      if(index<4)return sw.has_state() && sw.state==bool(value);
-      return sel.has_state() && sel.active_index().value_or(99)==unsigned(value)-(index==5?1:0);
+      if(index<5)return sw.has_state() && sw.state==bool(value);
+      return sel.has_state() && sel.active_index().value_or(99)==unsigned(value)-(index==6?1:0);
     };
-    auto unknown=[&]() {return index<4?!sw.has_state():!sel.has_state();};
+    auto unknown=[&]() {return index<5?!sw.has_state():!sel.has_state();};
     const bool observed=outcome!=3;
     if(observed){h.on_frame(sample(old));p.publish();assert(shown(old));}
     else assert(unknown());

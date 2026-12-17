@@ -151,3 +151,24 @@ this expectation is not independent electrical evidence or an assignment of
 DA subcounters. Compare the same periods against heating-source history and the
 independent electrical meter using the differential criteria above. No cycle is
 to be forced as part of this wait.
+
+
+## Boost energy observation (17 December 2026)
+
+Owner-reported Home Assistant values during a manual Boost trial:
+
+| Reading | Total energy (kWh) | Counter 1 (kWh) | Counter 2 (kWh) |
+|---|---:|---:|---:|
+| Before activation, 14:12 local | 4235.550 | 2542.050 | 1693.500 |
+| Subsequent reading after gateway restart | 4237.050 | 2542.050 | 1695.000 |
+| Difference | +1.500 | 0.000 | +1.500 |
+
+Current heating mode immediately indicated heat pump plus elements 1 and 2, and
+the owner confirmed the resistance indication on the heater IHM. These deltas
+support an association of counter 2 with resistance use. The initial entities
+had not refreshed for more than fifteen minutes when checked after five minutes
+of Boost; the owner restarted the gateway to obtain the subsequent values.
+Consequently the 1.500 kWh cannot be assigned precisely to the five-minute Boost
+window or used as a power measurement. Counter 1 remaining unchanged does not
+establish zero compressor consumption. Counter update granularity, latency and
+the attribution of both subtotals still need ordinary-use comparison.

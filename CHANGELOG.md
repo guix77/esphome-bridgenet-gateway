@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Extend confirmed optimistic presentation to Boost: display the requested state
+  after transmission, then reconcile with fresh device observations or roll back
+  on failure/timeout through the existing control path.
+
+- Populate Aquanext control states, including Boost, before energy, temperatures
+  and installer diagnostics. Admit normal polls before one-time identity/history
+  reads and preserve admission order for equal-time jobs, without changing
+  polling intervals, passive preference or transaction spacing.
+
 - Add Antibacterial interval as an enabled read-only diagnostic in Standard and
   Developer, with native duration units in days. Decode locally qualified P32
   values from `712b`, including the distinct 30-day code, through shared hourly
