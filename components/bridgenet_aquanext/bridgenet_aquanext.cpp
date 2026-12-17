@@ -36,10 +36,7 @@ bool AquanextProfile::startup_response(uint8_t dst,uint16_t cmd,const uint8_t *q
 }
 namespace {
 std::string schedule_time(unsigned half_hour) {
-  char text[10];
-  if(half_hour%2)std::snprintf(text,sizeof(text),"%uh30",half_hour/2);
-  else std::snprintf(text,sizeof(text),"%uh",half_hour/2);
-  return text;
+  return std::to_string(half_hour/2)+(half_hour%2?"h30":"h");
 }
 std::string schedule_periods(uint64_t bits) {
   std::string text;

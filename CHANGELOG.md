@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Avoid a fixed-size buffer when formatting weekly schedule times, fixing the
+  GCC format-truncation error in native CI without changing the displayed times.
+
 - Add a Standard Aquanext ESP32-C6 Web installer and a single-image GitHub
   Actions build/Pages workflow. Preserve Standard + Developer package installation.
   Isolate public builds from personal configuration, check provisioned encryption
