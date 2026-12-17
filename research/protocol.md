@@ -342,7 +342,9 @@ one startup acquisition and one aggregate field with raw identifier fallback and
 valid observed dates. Time decoding and descriptive labels remain unimplemented
 until qualified. Keep current/active error
 handling (`2004`) separate from stored history; no-fault representation and mapping of
-spontaneous events are not yet established. No need to provoke faults.
+spontaneous events are not yet established. The [active-error research topic](topics/error/README.md)
+tracks these questions separately; no active-error read request is identified.
+No need to provoke faults.
 
 ## Firmware identification
 

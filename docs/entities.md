@@ -101,7 +101,9 @@ decimal. Byte `0xff` remains the UCH replacement value and preserves the last va
 state. Hybrid/Nimbus labels are no longer applied to Aquanext. No Aquanext-specific
 runtime labels or no-fault byte are qualified: `No error` awaits a documented
 no-fault indication; neither silence nor `0` is assumed to mean no fault. Raw
-payloads remain available independently. Do not provoke faults for qualification.
+payloads remain available independently. The [open research](../research/topics/error/README.md)
+records the negative capture search and the absence of an identified active-error
+read request. Do not provoke faults for qualification.
 
 All names are English, with stable semantic keys. Native ESPHome identity is not
 the old MQTT unique ID: automatic history/entity-ID migration is not assumed.

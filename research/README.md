@@ -6,6 +6,8 @@
   passive reception, active-read/write experiments and publication checks. The
   [owner IHM inventory](hardware-validation.md#owner-ihm-inventory) records menu
   observations, heater software versions and register-mapping confidence.
+- [Active error research](topics/error/README.md): no active-error read request
+  identified; no-fault indication and `2004` event semantics remain open.
 - [Capture excerpts](captures/README.md): minimal reproducible public evidence.
 
 These are evidence records, not deployment instructions. Use [docs](../docs/README.md)

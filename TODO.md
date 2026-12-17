@@ -15,11 +15,8 @@ Real writes and active experiments require explicit authorization.
   ON/OFF on the IHM during that intervention.
 - Qualify still-unobserved error paths and other untested state transitions on
   Aquanext. Reuse the [validated read publication](research/hardware-validation.md#corrected-publication-and-standard-acquisition).
-- Complete the [Error code display](docs/entities.md#business-entities-aquanext)
-  after documenting the Aquanext no-fault indication and any applicable labels;
-  preserve raw codes and do not provoke faults for qualification.
 - Resolve profile-specific unknowns needed for parity: current-mode decomposition,
-  error-code applicability, remaining clock/holiday semantics, per-register
+  remaining clock/holiday semantics, per-register
   missing/invalid values and device-reported limits. See [protocol questions](research/protocol.md#open-questions).
 - Resolve full-profile startup lateness and characterize steady-state cadence;
   qualify groups beyond the validated two-register pair. See [hardware evidence](research/hardware-validation.md#active-acquisition-validation-stage-5).
