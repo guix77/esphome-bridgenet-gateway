@@ -10,14 +10,14 @@ original records; historical descriptions do not redefine current behavior in
 | Topic | Status / next evidence |
 |---|---|
 | [Acquisition and publication](acquisition.md) | Implemented; qualify startup backlog, steady cadence and broader groups. |
-| [Controls](controls.md) | Existing adoption evidence; Silent IHM correlation and Boost sustained ON remain open. Six-control optimistic presentation accepted by owner. |
+| [Controls](controls.md) | Existing adoption evidence; [Silent IHM correlation is observed](controls.md#silent-haihm-correlation-17-december-2026); Boost sustained ON remains open. Six-control optimistic presentation accepted by owner. |
 | [Clock](clock.md) | Local synchronization and publication observed; untested transitions remain scoped in the evidence. |
-| [Holidays](holidays.md) | Programming/stop observed; current 360-second reconciliation still needs qualification. |
+| [Holidays](holidays.md) | [Accepted by owner based on IHM programming/stop](holidays.md#owner-acceptance-17-december-2026); task closed. |
 | [Energy](energy.md) | Waiting for at least one full day of ordinary data, ideally including an antibacterial cycle. |
 | [Experimental measurements](measurements.md) | Instrumentation available; physical meanings, units and correlations remain candidates. |
 | [Identification](identity.md) | Main-board diagnostic implemented; no established HMI identification path. |
 | [Errors](error/README.md) | History implemented, startup qualification pending; no concrete active-error read lead. |
-| [Weekly schedule](schedule.md) | Deferred by owner; day and complete-block semantics unresolved. |
+| [Weekly schedule](schedule.md) | [IHM/bus correlation](schedule.md#ihm-and-bus-correlation-17-december-2026) covers Sunday/Saturday, all 14 blocks, half-hour ordering and All days restoration; [morning-block writes and restoration](schedule.md#bounded-morning-block-writes-and-restoration-17-december-2026) have Sunday/Saturday IHM confirmation; passive readout remains to implement. |
 | [Hot-water availability](hot-water.md) | Exploratory; external API/app/firmware leads archived pending concrete evidence. |
 
 ## Qualification summary
@@ -34,10 +34,10 @@ in [user documentation](../../../docs/entities.md), and open work belongs in [TO
 | Acquisition | [Individual reads and one two-register group](acquisition.md#active-acquisition-validation-stage-5), [corrected Standard publication](clock.md#corrected-publication-and-standard-acquisition) and [continuous acquisition lifecycle](acquisition.md#continuous-normal-acquisition). Full-profile startup lateness, steady cadence and broader groups remain to qualify. |
 | Setpoints and operating modes | [Normal](controls.md#normal-setpoint-write-validation), [reduced](controls.md#reduced-setpoint-write-validation), [schedule mode](controls.md#schedule-mode-write-validation) and [Green/Comfort/Fast](controls.md#heating-mode-write-validation) have bounded write/read-back evidence. |
 | Power, Preheat and antibacterial | [Power](controls.md#power-write-validation), [Preheat](controls.md#preheat-write-validation), [antibacterial enablement](controls.md#antibacterial-enablement-write-validation) and [P3 temperature](controls.md#antibacterial-temperature-write-validation) have bounded adoption evidence; installer P3 remains read-only in Standard. |
-| Silent and tank volume | [Silent generic write/read-back](controls.md#silent-generic-register-trial) and [TANKVOL read](measurements.md#tank-volume-read) are qualified. Silent IHM correlation and HA installer-diagnostic checks remain pending. |
+| Silent and tank volume | [Silent generic write/read-back](controls.md#silent-generic-register-trial) and [TANKVOL read](measurements.md#tank-volume-read) are qualified. [Silent IHM correlation](controls.md#silent-haihm-correlation-17-december-2026) is now owner-confirmed; the broad HA diagnostics task was removed by the owner. |
 | Boost | [Owner HA/IHM observations](controls.md#boost-write-trial) include transient ON and automatic OFF, including manual activation. Firmware confirmation of ON and sustained activation during heat demand remain unqualified. |
 | Clock | [Advanced API and automatic correction](clock.md#api-and-automatic-clock-confirmation-16-december-2026) reached firmware `confirmed`, with matching independent broadcasts and owner IHM verification. This does not qualify every error path or a physical DST transition. |
-| Holidays | [IHM activation/stop](holidays.md#holiday-write-validation), [bus/API end-date publication](holidays.md#holiday-end-read-publication-15-december-2026) and [local preparation/programming/stop adoption](holidays.md#local-holiday-preparation-and-explicit-programming-16-december-2026) are observed. Earlier [native confirmation](holidays.md#native-ha-holiday-confirmation-16-december-2026) used another flow; the current 360-second window and optimistic reconciliation still need hardware qualification. |
+| Holidays | [IHM activation/stop](holidays.md#holiday-write-validation), [bus/API end-date publication](holidays.md#holiday-end-read-publication-15-december-2026) and [local preparation/programming/stop adoption](holidays.md#local-holiday-preparation-and-explicit-programming-16-december-2026) are observed. Earlier [native confirmation](holidays.md#native-ha-holiday-confirmation-16-december-2026) used another flow; [owner acceptance](holidays.md#owner-acceptance-17-december-2026) closes the task on IHM evidence, without adding a current-window timing trial. |
 | Publication and errors | [Read-only native API publication](acquisition.md#read-only-native-api-publication-stage-6) is observed. Aquanext no-fault encoding and applicable error labels remain unresolved; do not provoke faults. |
 
 ## Owner IHM inventory
@@ -133,10 +133,10 @@ authorized IHM change from 30 to 29 days (if supported), rereading `49ac`, `4aac
 `42ae`, `49ae` and `d140`, then restoring 30 would distinguish candidate roles;
 allow for delayed changes. P6/P12 checks can share a convenient IHM visit.
 
-Schedule qualification would temporarily switch common-day to individual-day
-mode, vary one known day, observe `2051`/`2050` and restore the original schedule.
-Day-name and complete-block semantics must precede schedule writes. These are
-validation criteria, not authorization or instructions to run trials now.
+The [subsequent schedule trial](schedule.md#ihm-and-bus-correlation-17-december-2026)
+correlates two day edits, all 14 blocks and restoration through All days. Other
+slot patterns, intermediate-day mapping and `2050` semantics retain the limits
+recorded there; no schedule write format or authorization is inferred.
 Ordinary Developer histories can qualify the temperature and counter candidates;
 there is no need to exhaust the speculative register list.
 

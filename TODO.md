@@ -1,17 +1,20 @@
 # Remaining work
 
+## Aquanext IHM checks
+
+- Compare P29 with `unknown_68a0` during normal heating; distinguish [P32 candidates](research/topics/aquanext/README.md#qualification-boundaries) in the same visit if a temporary change is authorized.
+- Check [Boost ON under heat demand](research/topics/aquanext/controls.md#boost-write-trial), restoring the initial state.
+
 ## Aquanext qualification
 
-- Confirm [Silent ON/OFF on the IHM](research/topics/aquanext/controls.md#silent-generic-register-trial).
-- Qualify [Boost ON confirmation and sustained activation under demand](research/topics/aquanext/controls.md#boost-write-trial).
+- Implement passive [weekly schedule readout](research/topics/aquanext/schedule.md#ihm-and-bus-correlation-17-december-2026) with explicit handling of incomplete blocks.
 - Characterize [startup latency, steady cadence and remaining read groups](research/topics/aquanext/acquisition.md#active-acquisition-validation-stage-5).
-- Qualify [holiday confirmation and reconciliation](research/topics/aquanext/holidays.md#local-holiday-preparation-and-explicit-programming-16-december-2026).
 - Qualify [one-time Error history acquisition](research/topics/aquanext/error/README.md#error-history-p30).
 
 ## Aquanext analysis awaiting data
 
 - Calibrate and assign [DA energy counters after a full day, ideally including an antibacterial cycle](research/topics/aquanext/energy.md#evidence-currently-awaited).
-- Correlate [experimental measurements, P29/P32 and AF/D8 values](research/topics/aquanext/measurements.md).
+- Correlate [experimental temperature/state measurements and AF/D8 values](research/topics/aquanext/measurements.md).
 
 ## Distribution and localization
 

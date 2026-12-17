@@ -110,3 +110,11 @@ post-command returns followed the roughly five-minute spacing already observed
 before programming; neither arrived within the confirmation deadline. No observer
 parameter writes or research-session openings were performed. Normal acquisition
 remained enabled. Payloads, confirmation deadlines and version 0.1.0 were unchanged.
+
+## Owner acceptance (17 December 2026)
+
+The owner closed the holiday qualification task based on the already observed
+IHM adoption of programming and stop. The firmware confirmation timeout in those
+trials did not establish command failure. This acceptance adds no new trial or
+measurement of the current 360-second window; the dated observations above retain
+their original outcomes and limitations. No further holiday trial is requested.

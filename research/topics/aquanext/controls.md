@@ -298,3 +298,13 @@ validated. This is owner acceptance, not a new instrumented bus trial and not
 additional evidence for every timeout/error path. Existing automated checks and
 prior write/read-back observations remain distinct. Current presentation behavior
 is documented in [entities](../../../docs/entities.md#business-entities-aquanext).
+
+## Silent HA/IHM correlation (17 December 2026)
+
+The owner reported P16/U8 SILENT OFF before the trial. One native HA ON command
+was sent, and the owner confirmed ON on the heater IHM. One native HA OFF command
+then restored the initial state, and the owner confirmed OFF on the IHM. This
+qualifies the existing Silent control's IHM correlation alongside the prior
+register read/write evidence. No additional read-back capture or firmware
+confirmation timing is claimed; neither command was resent. No research or write
+session was opened for these explicitly owner-authorized native HA controls.

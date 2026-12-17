@@ -31,5 +31,78 @@ a passive broadcast.
 
 ## Research status
 
-Deferred by the owner on 17 December 2026. Preserve the observed blocks and
-qualification boundaries; this is not current implementation work.
+Reopened by the owner on 17 December 2026 for the IHM correlation below.
+Passive weekly readout is not implemented. An explicit schedule query and the
+meaning of `2050` are still unidentified. The bounded morning-block write trial
+below provides limited write evidence; it does not identify a dedicated All days
+command or qualify every slot/afternoon pattern.
+
+## IHM and bus correlation (17 December 2026)
+
+The owner reported U2.1 All days, then U2.2 Sunday through U2.8 Saturday
+(displayed SAT--DAY), with a common 11:00–20:00 program. The editor offers four
+START/END pairs; unused pairs are left at 00:00 and final OK saves the program.
+These are owner IHM observations, not proof that a prefilled edit is already saved.
+
+During a five-minute passive API/log observation, the owner saved Sunday at
+11:30–20:00, then Saturday at 11:30–20:00, leaving other pairs unused. Sunday
+changed the `2051` morning block with day index 0; Saturday changed day index 6.
+The afternoon blocks remained consistent with noon–20:00. Endpoint day mapping
+is directly correlated; Monday–Friday indices 1–5 follow the IHM order and the
+observed sequential blocks, without separate edits of each intermediate day.
+
+The changed morning half-hour identifies low-nibble-first time ordering within
+each byte: the low nibble represents the earlier half-hour. Earlier whole-hour
+boundaries had not distinguished nibble order. With 11:30 as the start, only the
+last morning half-hour is normal. The high nibble of the first payload byte
+selects morning (0) or afternoon (1); the second byte remains 07 with unknown
+meaning. All 14 distinct day/half-day blocks were received.
+
+The owner then saved All days 11:00–20:00. Later Sunday and Saturday morning
+blocks both returned to 11:00, and the latest full set of 14 blocks matched
+11:00–20:00 for every day. This demonstrates that saving All days replaced the
+tested individual-day times on this installation, without establishing internal
+storage layout or an independent common/individual mode flag. Original operation
+was restored; no heating-demand experiment was needed.
+
+No gateway schedule query, parameter write, scan/reset or research/write session
+was used. The observer requested local statistics only; normal acquisition
+continued. These are CRC-valid firmware callbacks, not raw UART replay; the
+logger was INFO and raw UART capture remained disabled. Exact installed source
+revision was not independently recorded. Private source:
+`captures/raw/schedule-ihm-20261217T084307Z.private.jsonl`, SHA-256
+`310a4e2cce08ba58029b9ea2806f7faa417b9a476c4cccea44d7d36e9c974339`.
+No export sequence gap was recorded. No capture excerpt is published.
+
+## Bounded morning-block writes and restoration (17 December 2026)
+
+The owner explicitly authorized all days 11:30–20:00 followed by restoration to
+11:00–20:00. Two bounded batches each sent one `31` → `fe` `2051` message per
+morning day index 0–6, keeping the captured 14-byte layout and second byte 07.
+Only the earlier half-hour nibble of the final morning byte was changed; all
+unchanged afternoon blocks were left untouched. All seven sends in each batch
+completed at transport level, without automatic resend.
+
+The owner consulted Sunday and Saturday through the IHM editor without changing
+values or performing final OK, and confirmed 11:30–20:00 for both. After the
+restoration batch, the owner confirmed the return to 11:00–20:00. Those two days
+therefore have independent owner IHM adoption/restoration evidence, rather than
+only send completion or outgoing echoes. Intermediate days were sent but not
+individually inspected. This was seven day-specific updates, not an identified
+wire command corresponding to the IHM's All days shortcut.
+
+Research/read and write windows were bounded to 120 and 90 seconds respectively
+for each batch, explicitly closed afterward, and normal acquisition restored.
+Both final snapshots showed closed windows, no wedge, zero failed transactions
+and zero CRC errors. No scan/reset, firmware build, OTA, temperature or operating
+mode write was performed. Multi-slot schedules and afternoon changes remain
+untested; the owner accepted the read-layout interpretation without requiring
+separate tests of each of the four IHM slots. No production schedule writer is
+implemented by this trial.
+
+Private log sources (no raw UART capture or published excerpt):
+
+- `captures/raw/schedule-write-trial-20261217T085110Z.private.jsonl`, SHA-256
+  `7f659596004cb7dee2b2fd1574b4766e3345c86c278a9932d28d8159c98a0a13`.
+- `captures/raw/schedule-write-restore-20261217T085347Z.private.jsonl`, SHA-256
+  `efc6a420ffdd5fb88b0ec34832284a7c956743ffa53feaa2df00cee2af9bc385`.
