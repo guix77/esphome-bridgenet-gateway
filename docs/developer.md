@@ -354,3 +354,17 @@ both directions without becoming a second UART consumer
 measurements. Logs use INFO globally, WARN for the upstream eBUS component and
 a 1,024-byte logger TX buffer. For the exported schema see
 [architecture](architecture.md); for counters and CLI behavior see [diagnostics](#diagnostics-and-limits).
+
+To disable raw UART capture in your ignored `bridgenet-gateway.local.yaml` while
+keeping Developer entities and decoded-frame/result logs, add:
+
+```yaml
+uart:
+  - id: !extend ebus_uart
+    debug: !remove
+```
+
+Rebuild and deploy to apply this override. Raw UART records, including idle SYN
+(`aa`) blocks, will no longer be exported. Restore UART debug and rebuild before
+collecting raw captures for offline analysis; decoded logs alone do not replace
+those bytes. Keep personal configuration files untracked.
