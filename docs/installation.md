@@ -1,7 +1,8 @@
 # Installation, updates and recovery
 
 ESPHome packages support Standard and its optional Developer extension. The
-configurations below reference **v0.1.0** and require that tag to be published. The Web installer distributes Standard Aquanext only.
+configurations below reference **v0.1.0** and require that tag to be published.
+The Web installer distributes Standard Aquanext only.
 Use packages to add Developer or customize your configuration.
 
 ## Prerequisites

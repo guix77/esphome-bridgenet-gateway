@@ -31,7 +31,7 @@ composition and periodic Developer measurements. Local source selection is in
 
 ## Remote packages and Web installer
 
-Standard and Developer are available as ESPHome packages at `v0.1.0`. Keep every
+Standard and Developer package references use `v0.1.0`. Keep every
 project package and any `component_source` override on that same reference.
 The [installation guide](installation.md) is the user entry point; no checkout or
 Web provisioning is required for a personal ESPHome package configuration.
