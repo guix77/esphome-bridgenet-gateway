@@ -50,7 +50,7 @@ void AquanextProfile::publish() {
       entity->publish_state(size_t(unsigned(v)-offset));
   }
   text_value(main_board_version_,main_board_version_value_);
-  text_value(error_history_,error_history_value_);
+  if(error_history_ && core_->startup_reads_complete())text_value(error_history_,error_history_value_);
   for(unsigned i=0;i<14;i++) {
     auto *entity=temperatures_[i];if(!entity)continue;
     const uint16_t id=TEMPERATURE_IDS[i];

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Publish Error history only once after startup reads finish, including failed
+  attempts, instead of exposing intermediate aggregates. Keep the ten established
+  individual P30 requests; no grouped `2002` syntax is assumed.
+
 - Add one Error history diagnostic, disabled in Standard and enabled in Developer.
   Acquire the ten documented P30 records once at startup through the existing
   scheduler; retain a bounded aggregate with locally correlated codes, raw unknown

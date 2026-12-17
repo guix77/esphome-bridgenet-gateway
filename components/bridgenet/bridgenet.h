@@ -32,6 +32,10 @@ class Research : public Component {
   void set_profile(DeviceProfile *profile) {profile_=profile;acquisition_.profile=profile;acquisition_.cache.profile=profile;}
   RegisterCache &cache() {return acquisition_.cache;}
   void add_startup_read(int dst,int command,const std::string &payload);
+  bool startup_reads_complete() const {
+    for(const auto &read:acquisition_.startup_reads)if(read.used && !read.done)return false;
+    return true;
+  }
   void cache_snapshot(int max_age_ms=60000);
   void set_min_request_interval(uint32_t value) {
     if(value<1 || value>3600000){config_valid_=false;return;}

@@ -117,11 +117,19 @@ void error_history_startup() {
    if(slot==4)response.data.pop_back(); // Reject truncated layouts.
    if(slot==5)response.src=0x70; // Reject replies from another device.
    hub.done(slot!=3,response);
+   // Even other profile publications must not leak the in-progress aggregate.
+   view.publish();
+   if(n<9)assert(!history.has_state() && history.publishes==0);
+   if(n==3) {
+     view.session(0);view.loop();view.publish();assert(!history.has_state());
+     view.resume_acquisition();
+   }
    test_now+=5000;view.loop();
+   if(n<9)assert(!history.has_state() && history.publishes==0);
  }
  assert(seen==1023 && view.cache().revision==revision);
  const std::string expected="0:046 (2026-12-08) | 1:053 | 2:334 | 3:? | 4:? | 5:? | 6:334 | 7:334 | 8:334 | 9:046";
- assert(history.state==expected && hub.sends==10);
+ assert(history.state==expected && hub.sends==10 && history.publishes==1);
  const auto publishes=history.publishes;
  for(int n=0;n<3;n++){test_now+=3600000;view.loop();view.publish();}
  view.session(0);view.resume_acquisition();view.loop();

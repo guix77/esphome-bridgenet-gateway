@@ -173,7 +173,9 @@ At acquisition startup, the shared scheduler attempts `2002 / 04 00` through
 spacing and 180-second queue deadline. These ten requests supplement the existing
 main-board identification request; periodic polls, research/write authorization
 and generic raw-request restrictions are unchanged. There is no periodic refresh,
-retry or request on HA reconnection. Disabling the entity in HA does not disable
+retry or request on HA reconnection. No grouped `2002` history request is
+established by the existing evidence; the `2000` register-list format does not
+establish batching for this command. Disabling the entity in HA does not disable
 its startup acquisitions. `session 0` pauses unsent reads and `resume` restores
 them without repeating completed attempts. A reboot permits a new acquisition.
 
@@ -191,10 +193,12 @@ history slots. Only the locally correlated raw identifiers `01a1`, `01b2` and
 Dates use the observed year/month/day bytes only when they form a valid date;
 missing/invalid dates are omitted, and time/flags/trailing bytes are not decoded.
 
-Each valid 11-byte reply with the recorded `ff 00` prefix updates the aggregate.
-Unreceived, failed or malformed entries remain `?`; the whole sensor stays unknown
-until at least one usable reply. Partial results are retained in RAM for HA
-reconnection. Missing data does not mean an empty history or no active fault.
+Valid 11-byte replies with the recorded `ff 00` prefix accumulate privately.
+The entity is published once, after all configured startup reads have completed
+or failed, including the ten history attempts. It stays unknown throughout
+acquisition. Unreceived, failed or malformed entries appear as `?` in that final
+aggregate; if none is usable, the whole sensor remains unknown. The final result
+is retained in RAM for HA reconnection. Missing data does not mean an empty history or no active fault.
 All ten entries fit HA's 255-character state limit, including raw IDs and dates.
 Interpretation follows the [existing P30 observations](../research/protocol.md#error-history-p30);
 this implementation adds automated coverage, not new hardware qualification.
