@@ -132,14 +132,21 @@ provisioned encryption and OTA slot headroom, and bundles manifests,
 source archives and notices. It never uploads to a device. Native OTA images and
 merged USB images are separate artifacts.
 
-The GitHub workflow runs host tests and package validation on pushes and pull
-requests. Firmware changes trigger one Standard Web build; documentation/site-only
-changes skip compilation. A manual run builds without publishing. Only a matching
-version tag publishes the generated site through GitHub Pages after checks pass.
+Three GitHub workflows separate validation and publication:
+
+- **Checks** (`checks.yml`): host tests and package schemas on pushes to main and
+  pull requests, with one control build when firmware inputs change. Documentation
+  and site-only changes skip compilation. It can also be run manually.
+- **Packages** (`packages.yml`): resolve Standard and Standard + Developer from
+  separate empty caches, requiring the published version tag to match the checkout.
+  Run it manually on the tag, or let Web call it during tag publication.
+- **Web** (`web.yml`): on version tags, reuse Checks without its control build,
+  require Packages to succeed, then build Standard Aquanext once and publish Pages.
+  A manual run on a branch validates and builds without publishing or checking an
+  unpublished tag; a manual run on a version tag includes publication.
+
 Configure the repository's Pages source as GitHub Actions before publishing.
-The tag check resolves Standard and Standard + Developer packages from separate
-empty caches and requires the public tag to match the checked-out commit. It
-never moves or creates a tag.
+The workflows never move or create tags.
 
 Release readiness and remaining validation are tracked in
 [distribution research](../research/distribution.md).

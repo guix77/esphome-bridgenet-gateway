@@ -2,7 +2,8 @@
 
 Version 0.1.0 retains Standard and optional Developer package installation.
 The repository also provides a static Standard Aquanext installer and a GitHub
-workflow for one public ESP32-C6 build and tag-gated Pages publication. Current
+Web workflow for one public ESP32-C6 build and tag-gated Pages publication,
+with separate Checks and Packages workflows. Current
 commands and publishing behavior are described in the
 [developer reference](../docs/development.md#distribution-packages).
 
