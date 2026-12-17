@@ -10,8 +10,10 @@ without ebusd, MQTT or a cloud service.
 2. Follow the [installation guide](docs/installation.md) to install the ESPHome package.
 3. Add the gateway to Home Assistant and see the [daily-use guide](docs/usage.md).
 
-Version **0.1.0** is installed through ESPHome packages. A Web installer is not
-available yet. See [configuration](docs/configuration.md) and
+Version **0.1.0** supports ESPHome packages and a Standard Aquanext
+[Web installer](https://guix77.github.io/esphome-bridgenet-gateway/), available after
+a tagged release is published. Packages also support the optional Developer
+extension. See [configuration](docs/configuration.md) and
 [Home Assistant entities](docs/entities.md) for available settings and controls.
 
 ## Supported devices

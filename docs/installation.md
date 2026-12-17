@@ -1,8 +1,8 @@
 # Installation, updates and recovery
 
-ESPHome package installation is available for Standard and its optional Developer
-extension at **v0.1.0**. The Web installer is not available yet. Use a personal
-ESPHome YAML rather than the future Web/adoption reference under `firmware/`.
+ESPHome packages support Standard and its optional Developer extension. The
+configurations below reference **v0.1.0** and require that tag to be published. The Web installer distributes Standard Aquanext only.
+Use packages to add Developer or customize your configuration.
 
 ## Prerequisites
 
@@ -18,6 +18,25 @@ Use your existing ESPHome build environment. The repository's supported local
 workflow uses macOS, Colima, pinned Docker Compose, uv and native esptool 5.7.0;
 see [development](development.md#local-checkout). It needs no Dashboard or add-on.
 Do not use the historical Compose file under `reference/`.
+
+## Web installation (Standard Aquanext)
+
+Open the [Web installer](https://guix77.github.io/esphome-bridgenet-gateway/) in a
+desktop browser supporting Web Serial, such as Chrome or Edge. It offers only
+published firmware for the ESP32-C6 Stick. If no release is available, use the
+package installation below.
+
+Back up the original adapter firmware using the recovery procedure before the
+first installation. Connect the Stick with a USB data cable, choose Connect and
+install, and configure Wi-Fi when prompted. Add the discovered ESPHome device in
+Home Assistant and retain its provisioned API encryption key. The same key
+protects native OTA. USB installation replaces the existing adapter firmware.
+
+The stock image exposes a Firmware update entity for subsequent HTTPS updates.
+For personal changes or Developer, adopt the device in ESPHome Device Builder
+and add the Developer package as described in its guide. Customized builds leave
+the stock update channel. Never install a stock image over a customized build
+unless you intend to replace those changes.
 
 ## ESPHome packages installation
 

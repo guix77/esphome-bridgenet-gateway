@@ -9,5 +9,5 @@
 ## Distribution and localization
 
 - Qualify [remote package resolution](research/distribution.md#remaining-work) from an empty cache with aligned revisions.
-- Deliver and qualify the [Standard Web installer and release artifacts](research/distribution.md#remaining-work) after Aquanext parity and qualification.
+- Publish and hardware-check the [Standard Web installer and release artifacts](research/distribution.md#remaining-work).
 - Localize the README after Aquanext parity and qualification; reassess FR, IT, ES, PL, DE, PT, RO, HU, NL and CS before translation.

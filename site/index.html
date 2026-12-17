@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Install the ESPHome BridgeNet gateway for Chaffoteaux Aquanext, directly from your browser.">
+  <title>ESPHome BridgeNet gateway</title>
+  <style>
+    :root{font:17px/1.65 system-ui,sans-serif;color:#173c3b;background:#f2f6f3;color-scheme:light}*{box-sizing:border-box}body{margin:0}main{max-width:780px;margin:auto;padding:64px 24px}header{margin-bottom:40px}.eyebrow{font-size:.8rem;text-transform:uppercase;letter-spacing:.14em;color:#37685f}h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.08;letter-spacing:-.04em;margin:16px 0 24px}h2{font-size:1.4rem;margin-top:0}p{margin:12px 0}section{padding:28px;border:1px solid #ccdcd3;border-radius:20px;background:#fff;margin:20px 0}a{color:#08685a;text-underline-offset:4px}button{font:inherit;background:#08685a;color:white;border:0;border-radius:10px;padding:12px 24px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #b76120;outline-offset:4px}li{margin:10px 0}.muted{color:#4d6661;font-size:.92rem}footer{margin-top:32px;font-size:.9rem}.links{display:flex;flex-wrap:wrap;gap:12px 24px}[hidden]{display:none!important}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Local control · Home Assistant · ESPHome</div>
+    <h1>Your BridgeNet equipment.<br>Connected locally.</h1>
+    <p>Install the gateway over USB, connect it to Wi-Fi, then add it to Home Assistant.</p>
+  </header>
+  <section aria-labelledby="device-title">
+    <h2 id="device-title">Chaffoteaux Aquanext</h2>
+    <p>Standard firmware for the Aquanext Split Inverter, tested with the 270 L model and the ebusd Adapter v5 C6 Stick (ESP32-C6, 4 MB).</p>
+    <p>Temperatures, energy, heating modes, Boost, holidays and diagnostics. All controlled locally.</p>
+    <ol>
+      <li>Read the <a href="https://github.com/guix77/esphome-bridgenet-gateway/blob/main/docs/installation.md">installation and recovery guide</a>. Save the adapter's original firmware before replacing it.</li>
+      <li>Connect the Stick with a USB data cable. Open this page in a desktop browser with Web Serial support, such as Chrome or Edge.</li>
+      <li>Install Standard, configure Wi-Fi, then add the gateway in Home Assistant. Keep the provisioned API encryption key for integration and encrypted OTA.</li>
+    </ol>
+    <p id="status" role="status">Checking the published firmware…</p>
+    <esp-web-install-button id="installer" hidden>
+      <button slot="activate">Connect and install</button>
+      <span slot="unsupported">This browser does not support USB installation. Use a browser with Web Serial support.</span>
+      <span slot="not-allowed">USB installation requires HTTPS.</span>
+    </esp-web-install-button>
+    <p class="muted">USB is for the first installation or recovery. Ordinary updates use OTA. Installation replaces the adapter firmware.</p>
+  </section>
+  <section aria-labelledby="packages-title">
+    <h2 id="packages-title">Prefer ESPHome packages?</h2>
+    <p>Install Standard from your own ESPHome configuration. Add the optional Developer package for advanced diagnostics and protocol tools.</p>
+    <p><a href="https://github.com/guix77/esphome-bridgenet-gateway/blob/main/docs/installation.md#esphome-packages-installation">Install with packages</a> · <a href="https://github.com/guix77/esphome-bridgenet-gateway/blob/main/docs/developer.md#install-the-extension">Add Developer</a></p>
+  </section>
+  <footer class="links">
+    <a href="https://github.com/guix77/esphome-bridgenet-gateway">Project and documentation</a>
+    <a href="https://github.com/guix77/esphome-bridgenet-gateway/blob/main/docs/development.md">Contribute</a>
+    <a href="./LICENSE">GPL v3</a>
+    <a href="./THIRD_PARTY_NOTICES.md">Third-party notices</a>
+  </footer>
+</main>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.1.0/dist/web/install-button.js?module"></script>
+<script type="module" src="./site.js"></script>
+</body>
+</html>

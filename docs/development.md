@@ -117,6 +117,30 @@ including when Developer is subsequently added; personal configurations use thei
 own builds. This configuration is separate from the currently available
 [package installation](installation.md#esphome-packages-installation).
 
+The static installer is in `site/`. Public artifacts are generated separately
+from personal builds, without mounting secrets, personal YAML or backups:
+
+```sh
+uv run --locked python tools/dev.py web-config
+uv run --locked python tools/dev.py web-build
+```
+
+The build uses the pinned ARM64 ESPHome container and writes only to
+`.esphome/web/` and its separate Docker cache. It builds Standard Aquanext,
+uses the public dependency lock `dependencies/esp-idf-web.lock.yaml`, checks
+provisioned encryption and OTA slot headroom, and bundles manifests,
+source archives and notices. It never uploads to a device. Native OTA images and
+merged USB images are separate artifacts.
+
+The GitHub workflow runs host tests and package validation on pushes and pull
+requests. Firmware changes trigger one Standard Web build; documentation/site-only
+changes skip compilation. A manual run builds without publishing. Only a matching
+version tag publishes the generated site through GitHub Pages after checks pass.
+Configure the repository's Pages source as GitHub Actions before publishing.
+The tag check resolves Standard and Standard + Developer packages from separate
+empty caches and requires the public tag to match the checked-out commit. It
+never moves or creates a tag.
+
 Release readiness and remaining validation are tracked in
 [distribution research](../research/distribution.md).
 

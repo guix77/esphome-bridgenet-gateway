@@ -1,18 +1,26 @@
 # Distribution readiness
 
-ESPHome package installation is available at version 0.1.0. The Web installer,
-public firmware artifacts and update manifests remain to be delivered and
-hardware-qualified. Current package behavior is described in the
+Version 0.1.0 retains Standard and optional Developer package installation.
+The repository also provides a static Standard Aquanext installer and a GitHub
+workflow for one public ESP32-C6 build and tag-gated Pages publication. Current
+commands and publishing behavior are described in the
 [developer reference](../docs/development.md#distribution-packages).
+
+The owner requested comparison with the local Aldes project. Its 13-variant
+release matrix and repeated build/validation jobs are unnecessary here. BridgeNet
+uses a single Standard Web image. Developer remains a package extension and is
+covered by schema checks and public-tag package resolution. Documentation/site
+changes do not trigger firmware compilation. Release checks retain encryption,
+slot headroom, public references, manifests and dependency notices.
 
 ## Remaining work
 
-- Check remote package resolution from an empty cache with aligned package and
-  component revisions.
-- Deliver the Standard Web installer, release artifacts and manifests. Verify
-  C6 USB provisioning, per-device encrypted OTA, Device Builder adoption and
-  firmware size before declaring that installation path available.
+- Publish an aligned `v0.1.0` tag and run the public empty-cache package validation.
+  A pre-existing tag pointing to older code cannot validate these sources.
+- Enable GitHub Actions as the Pages source and publish the first tagged release.
+- Verify initial C6 USB installation, Wi-Fi/API provisioning, encrypted OTA and
+  Device Builder adoption on hardware before declaring that path qualified.
 
-Existing declarations and schema checks do not establish these hardware results.
-No Dashboard installation or device experiment is implied by this record.
+No existing tag was moved and no device was flashed as part of this work.
+Automated build/schema results do not establish hardware installation or recovery.
 The [TODO](../TODO.md#distribution-and-localization) is the task index.

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add a Standard Aquanext ESP32-C6 Web installer and a single-image GitHub
+  Actions build/Pages workflow. Preserve Standard + Developer package installation.
+  Isolate public builds from personal configuration, check provisioned encryption
+  and slot headroom, and bundle versioned USB/OTA manifests, sources and notices.
+  Publish only from matching version tags after empty-cache public-package checks.
+
 - Order initial Aquanext acquisition by user need: essential controls and
   setpoints, tank/outdoor temperatures, energy, secondary settings, identity/error
   history, technical diagnostics, then Developer experiments. Deferred polls wait

@@ -71,10 +71,13 @@ def verify(config_file="bridgenet-gateway.yaml"):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action',choices=['config','build','clean','verify','test','test-timezone','ota','logs'])
+    p.add_argument('action',choices=['config','build','clean','verify','test','test-timezone','ota','logs','web-config','web-build'])
     p.add_argument('--host',help='Explicit LAN IP for OTA and API logs')
     p.add_argument('--config-file',default='bridgenet-gateway.yaml',help='Root-level local YAML (default: bridgenet-gateway.yaml)')
     args=p.parse_args();os.chdir(ROOT)
+    if args.action in ('web-config','web-build'):
+        from web import run
+        run(args.action);return
     selected = Path(args.config_file).resolve()
     if args.action != 'config' and selected.parent != ROOT:
         p.error('build/deploy configurations must be at the repository root')

@@ -17,7 +17,7 @@ packages:
 Keep the Standard package and `component_source` on the same release as this
 extension; see [package installation](installation.md#esphome-packages-installation).
 Validate, compile and install your personalized configuration to add or remove
-Developer. It is not a switch in the future Web installer.
+Developer. The Web installer offers Standard only; add Developer through packages.
 
 In a local checkout, put this in ignored `bridgenet-gateway.local.yaml`:
 

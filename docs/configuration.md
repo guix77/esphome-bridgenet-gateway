@@ -29,15 +29,15 @@ The [Developer guide](developer.md) covers optional research tools, profile-free
 composition and periodic Developer measurements. Local source selection is in
 [development](development.md#local-checkout).
 
-## Remote packages and future Web installer
+## Remote packages and Web installer
 
 Standard and Developer are available as ESPHome packages at `v0.1.0`. Keep every
 project package and any `component_source` override on that same reference.
 The [installation guide](installation.md) is the user entry point; no checkout or
 Web provisioning is required for a personal ESPHome package configuration.
 
-The Web installer remains future work. `packages/distribution.yaml`, its Aquanext
-assembly and `firmware/aquanext.yaml` prepare that separate distribution path;
+The Web installer distributes Standard Aquanext only. `packages/distribution.yaml`, its Aquanext
+assembly and `firmware/aquanext.yaml` define that separate distribution path;
 they are not needed for package installation. The existing configuration is described in [development](development.md#distribution-packages).
 
 ## Identity, encryption and network

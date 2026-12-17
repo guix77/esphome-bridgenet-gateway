@@ -1,0 +1,55 @@
+dependencies:
+  bblanchon/arduinojson:
+    component_hash: 5e6aff2bc5bc988b36c8e90c01e637495ee895ad3af93911860c21ec6da79b6a
+    dependencies: []
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 7.4.3
+  esphome/libsodium:
+    component_hash: 39bee6f58d2d7fb8f2d30e04133afe60d0b642792196d36cde3a6dd07738fb08
+    dependencies: []
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.10021.12
+  esphome/noise-c:
+    component_hash: 12dcc72a8ca1ba82f703aaba07dcddeab6037135a7fa7e73e99af80efd6e565f
+    dependencies:
+    - name: esphome/libsodium
+      registry_url: https://components.espressif.com
+      require: private
+      version: 1.10021.12
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 0.1.31
+  espressif/mdns:
+    component_hash: ae75315ecdc03357e40b490cf5b3e8177f98c184236dd93a0e4c6647a18fed67
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.15.0
+  idf:
+    source:
+      type: idf
+    version: 5.5.6
+  improv/Improv:
+    dependencies: []
+    source:
+      path: /config/.esphome/web/.esphome/pio_components/idf/0404f1f0/improv/Improv
+      type: local
+    version: '*'
+direct_dependencies:
+- bblanchon/arduinojson
+- esphome/libsodium
+- esphome/noise-c
+- espressif/mdns
+- improv/Improv
+manifest_hash: 0eaa174a3c46a1bc6bef592ab07917ee26c3e2d37333dad9d32fd74e9d3af177
+target: esp32c6
+version: 2.0.0

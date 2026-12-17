@@ -67,3 +67,8 @@ No original adapter firmware, private configuration, credentials or complete
 private capture is distributed. The supplied historical reference files retain
 original wording and source acknowledgements; their preservation is documented
 in [reference provenance](reference/README.md).
+
+- Public Web artifact packaging in `tools/web.py` adapts manifest and dependency
+  notice collection patterns from
+  [Aldes build-web.py](https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/scripts/build-web.py).
+  The Aldes MIT permission notice is retained in [licenses/Aldes-MIT.txt](licenses/Aldes-MIT.txt).
