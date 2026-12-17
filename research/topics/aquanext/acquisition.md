@@ -195,7 +195,19 @@ no HA integration/config entry was created or modified by this task.
 
 Characterize full-profile startup latency and steady-state cadence using the
 existing acquisition evidence rather than repeating the initial two-register
-trial. Broader grouping remains unqualified. Complete HA checks of installer
+trial. Grouping beyond the recorded pairs remains unqualified; the later
+[52d8/53d8 trial](measurements.md#bounded-grouped-d8-read-17-december-2026)
+qualifies that specific D8 response. Complete HA checks of installer
 entity ownership/defaults, retained and initially unknown values, and Clock out
 of sync; reuse the already recorded P6/P12 startup/API observation. These checks
 are distinct from unexplored protocol error paths, which remain research questions.
+
+## Owner observation of initial Developer population (17 December 2026)
+
+The owner observed the experimental HA entities populate progressively, including
+`unknown_6ba0` followed later by D8 pairs, and finally confirmed that all were
+populated. This is owner-reported HA evidence of initial population, not a timed
+capture, a measured startup bound or qualification of hourly repetition. The
+initial unknown states therefore did not establish a persistent acquisition
+failure. The separate [bounded 52d8/53d8 read](measurements.md#bounded-grouped-d8-read-17-december-2026)
+qualifies that pair's response independently. Counter meanings remain open.

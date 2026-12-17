@@ -90,8 +90,12 @@ the existing 0.2-request/second budget; bus contention may still delay samples.
 D8 words are acquired together and
 published only with the same nonzero observation identifier. Sensors sample the
 cache every minute; missing, unavailable, wrong-width or older-than-two-interval
-values publish unknown. Temperature `8000` is treated as unavailable. Zero remains
-a valid candidate value. Sampling the cache sends no bus request.
+values skip publication, preserving any last valid state and emitting no sensor
+publication log. Before the first valid reading the entity remains unknown. Temperature `8000` is treated as unavailable. Zero remains
+a valid candidate value. Sampling the cache sends no bus request. Initial reads share the scheduler with
+Standard polls and startup diagnostics, so experimental entities can populate
+progressively over several minutes; eligibility at boot does not mean immediate
+acquisition, and no fixed completion time is guaranteed.
 
 The profile's optional `extra_read_registers` list adds only `2000`/`7c` reads to
 the existing allowlist. It defaults to empty. It does not extend register identity,

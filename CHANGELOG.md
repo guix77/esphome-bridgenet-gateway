@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Skip experimental Developer sensor publication when no usable sample exists,
+  instead of publishing NaN. Retain the last valid value after unavailable,
+  incoherent or stale samples and avoid empty-value publication logs.
+
 - Separate common gateway/protocol research from Aquanext topics, rename the
   gateway validation record, preserve dated evidence and provenance, and reduce
   TODO to linked concrete actions with deferred research indexed by device.

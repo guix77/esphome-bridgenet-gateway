@@ -193,3 +193,20 @@ returned `01 0e 01`: availability mask `01`, followed by little-endian `0x010e`
 = 270 litres, matching P10 TANKVOL on the IHM. This establishes the read mapping;
 no write was attempted. The native entity is an installer diagnostic, disabled
 by default. This records the completed read, without repeating the experiment.
+
+## Bounded grouped D8 read (17 December 2026)
+
+An owner-authorized single `2000` request to `7c` for `52d8/53d8` completed
+successfully with a full availability mask: low word 2021, high word 0, assembled
+unsigned value 2021. The conditional two-single-read fallback was unnecessary.
+This qualifies this pair's grouped response on this installation, not its units,
+monotonicity, hourly acquisition or HA publication. The raw transaction path does
+not populate the periodic acquisition cache.
+
+The bounded read session was closed and normal acquisition restored; final
+statistics showed both authorization windows closed, no wedge, zero failed
+transactions and zero CRC errors. No write window was opened and no parameter
+write, scan/reset, firmware build or OTA occurred. Private source:
+`captures/raw/unknown-52d8-point-read-20261217T081653Z.jsonl`, SHA-256
+`a29b20a196574da0f52a19cd6b72cc21ef1f1a82d627cc0835f33be746ece93c`.
+No capture excerpt is published.
