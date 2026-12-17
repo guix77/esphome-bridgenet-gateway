@@ -74,7 +74,11 @@ def standard(data):
     assert not board['disabled_by_default'] and board['entity_category']=='diagnostic'
     assert not data['bridgenet_aquanext']['extra_read_registers']
     assert not data.get('sensor')
-    assert data['bridgenet']['startup_reads']==[{'destination':0x7c,'command':0x2002,'payload':'000000'}]
+    assert data['bridgenet']['startup_reads']==[{'destination':0x7c,'command':0x2002,'payload':'000000'}]+[
+        {'destination':0x7c,'command':0x2002,'payload':f'04{i:02x}'} for i in range(10)]
+    history = data['bridgenet_aquanext']['entities']['error_history']
+    assert history['name']=='Error history' and history['device_id']=='aquanext_device'
+    assert history['entity_category']=='diagnostic' and history['disabled_by_default']
     energy = data['bridgenet_aquanext']['entities']
     assert energy['total_energy']['state_class'] == 'total'
     for key in ('energy_counter_1', 'energy_counter_2'):

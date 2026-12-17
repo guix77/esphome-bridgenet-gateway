@@ -5,7 +5,31 @@
 namespace esphome::bridgenet {
 bool AquanextProfile::startup_response(uint8_t dst,uint16_t cmd,const uint8_t *query,unsigned query_len,
                                        const uint8_t *data,unsigned len) {
-  if(!allowed_startup_read(dst,cmd,query,query_len) || len!=16 || data[0]!=0 || data[1]!=0x22 || data[2]!=0)return false;
+  if(!allowed_startup_read(dst,cmd,query,query_len))return false;
+  if(query_len==2) {
+    if(len!=11 || data[0]!=0xff || data[1]!=0)return false;
+    auto &record=error_records_[query[1]];
+    record.seen=true;record.code=data[2]|(uint16_t(data[3])<<8);
+    record.year=data[4];record.month=data[5];record.day=data[6];
+    size_t used=0;
+    for(unsigned i=0;i<10;i++) {
+      const auto &r=error_records_[i];char code[8]="?",date[16]="";
+      if(r.seen) {
+        // Only these three identifiers have local Aquanext IHM correlations.
+        if(r.code==0x01a1)std::snprintf(code,sizeof(code),"046");
+        else if(r.code==0x01b2)std::snprintf(code,sizeof(code),"053");
+        else if(r.code==0x01af)std::snprintf(code,sizeof(code),"334");
+        else std::snprintf(code,sizeof(code),"0x%04x",unsigned(r.code));
+        if(valid_date(2000+r.year,r.month,r.day))
+          std::snprintf(date,sizeof(date)," (%04u-%02u-%02u)",2000u+r.year,unsigned(r.month),unsigned(r.day));
+      }
+      // Ten entries including their dates fit in HA's 255-character state limit.
+      used+=std::snprintf(error_history_value_+used,sizeof(error_history_value_)-used,
+                          "%s%u:%s%s",i?" | ":"",i,code,date);
+    }
+    publish();return true;
+  }
+  if(len!=16 || data[0]!=0 || data[1]!=0x22 || data[2]!=0)return false;
   std::snprintf(main_board_version_value_,sizeof(main_board_version_value_),"%02u.%02u.%02u",
                 unsigned(data[3]),unsigned(data[4]),unsigned(data[5]));
   publish();return true;

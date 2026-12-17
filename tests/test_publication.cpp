@@ -93,6 +93,69 @@ void main_board_version_startup() {
  assert(bad.sends==0);
  view.session(60);view.transaction(5,0x7c,0x2002,"000000",-1,-1,"",0);assert(hub.sends==1);
 }
+void error_history_startup() {
+ test_now=100;ebus::EBUSHub hub;View view;view.set_hub(&hub);
+ text_sensor::TextSensor history;view.device.set_error_history(&history);
+ view.set_queue_timeout(180000); // Match the shared gateway package.
+ view.set_allow_active_reads(true);view.set_continuous_acquisition(true);
+ for(unsigned i=0;i<10;i++) {
+   char payload[5];std::snprintf(payload,sizeof(payload),"04%02x",i);
+   view.add_startup_read(0x7c,0x2002,payload);
+ }
+ const auto revision=view.cache().revision;
+ view.setup();view.session(0);view.loop();assert(hub.sends==0 && !history.has_state());
+ view.resume_acquisition();view.loop();
+ unsigned seen=0;
+ for(unsigned n=0;n<10;n++) {
+   assert(hub.sends==n+1 && hub.last_dst==0x7c && hub.last_command==0x2002);
+   assert(hub.last_data.size()==2 && hub.last_data[0]==4);
+   const unsigned slot=hub.last_data[1];assert(slot<10 && !(seen&(1u<<slot)));seen|=1u<<slot;
+   ebus::EBUSResponse response;response.src=0x7c;response.dst=0x31;
+   const uint8_t code=slot==0 || slot==9?0xa1:slot==1?0xb2:0xaf;
+   response.data={0xff,0,code,1,0xff,0xff,0xff,0xff,0xff,0,0x1a};
+   if(slot==0){response.data[4]=26;response.data[5]=12;response.data[6]=8;}
+   if(slot==4)response.data.pop_back(); // Reject truncated layouts.
+   if(slot==5)response.src=0x70; // Reject replies from another device.
+   hub.done(slot!=3,response);
+   test_now+=5000;view.loop();
+ }
+ assert(seen==1023 && view.cache().revision==revision);
+ const std::string expected="0:046 (2026-12-08) | 1:053 | 2:334 | 3:? | 4:? | 5:? | 6:334 | 7:334 | 8:334 | 9:046";
+ assert(history.state==expected && hub.sends==10);
+ const auto publishes=history.publishes;
+ for(int n=0;n<3;n++){test_now+=3600000;view.loop();view.publish();}
+ view.session(0);view.resume_acquisition();view.loop();
+ assert(history.state==expected && history.publishes==publishes && hub.sends==10);
+ history.set_has_state(false);view.publish();assert(history.state==expected && history.has_state() && hub.sends==10);
+ const uint8_t query[]={4,0};
+ uint8_t data[]={0xff,0,0xff,0xff,99,12,31,0,0,0,0};
+ // The longest raw/date rendering fits HA's state limit without truncation.
+ for(uint8_t i=0;i<10;i++) {
+   const uint8_t request[]={4,i};
+   assert(view.device.startup_response(0x7c,0x2002,request,2,data,sizeof(data)));
+ }
+ assert(history.state.size()<=255 && history.state.find("9:0xffff (2099-12-31)")!=std::string::npos);
+ assert(history.state.find("0:0xffff (2099-12-31)")==0);
+ data[4]=26;data[5]=2;data[6]=30;
+ assert(view.device.startup_response(0x7c,0x2002,query,2,data,sizeof(data)));
+ assert(history.state.find("0:0xffff | ")==0); // Invalid date omitted, raw ID retained.
+ const auto valid=history.state;
+ data[0]=0;
+ assert(!view.device.startup_response(0x7c,0x2002,query,2,data,sizeof(data)));
+ assert(!view.device.startup_response(0x7c,0x2002,query,2,data,10));
+ assert(!view.device.startup_response(0x70,0x2002,query,2,data,sizeof(data)));
+ assert(!view.device.startup_response(0x7c,0x2000,query,2,data,sizeof(data)));
+ assert(history.state==valid && view.cache().revision==revision);
+ const uint8_t extra[]={4,10},other[]={5,0};
+ assert(!view.device.allowed_startup_read(0x7c,0x2002,extra,2));
+ assert(!view.device.allowed_startup_read(0x7c,0x2002,other,2));
+ assert(!view.device.allowed_read(0x7c,0x2002,0));
+ // With no usable replies the sensor remains unknown; failure is not empty history.
+ test_now=100;ebus::EBUSHub h;View v;v.set_hub(&h);text_sensor::TextSensor unknown;
+ v.device.set_error_history(&unknown);v.set_allow_active_reads(true);v.set_continuous_acquisition(true);
+ v.add_startup_read(0x7c,0x2002,"0400");v.setup();v.loop();h.done(false,{});
+ test_now+=3600000;v.loop();assert(!unknown.has_state() && h.sends==1);
+}
 void developer_read_extension() {
  test_now=100;ebus::EBUSHub hub;View view;view.set_hub(&hub);
  bridgenet::AquanextProfile standard;
@@ -124,6 +187,7 @@ void developer_read_extension() {
  view.resume_acquisition();view.loop();assert(hub.sends==2);
 }
 int main() {
+ error_history_startup();
  developer_read_extension();
  main_board_version_startup();
  installer_p6_p12_publication();

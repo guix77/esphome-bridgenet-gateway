@@ -337,8 +337,10 @@ These are cross-device references, not authoritative AquaNext error dictionaries
 fault descriptions are published here; verify any future labels against the exact
 product manual.
 
-Candidate standard diagnostics: history including dates/times when qualified, raw code
-fallback and model-specific labels only after validation. Keep current/active error
+The [Standard history diagnostic](../docs/entities.md#error-history) now implements
+one startup acquisition and one aggregate field with raw identifier fallback and
+valid observed dates. Time decoding and descriptive labels remain unimplemented
+until qualified. Keep current/active error
 handling (`2004`) separate from stored history; no-fault representation and mapping of
 spontaneous events are not yet established. No need to provoke faults.
 

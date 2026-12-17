@@ -58,7 +58,9 @@ class AquanextProfile : public Component, public DeviceProfile {
     return optimistic_register_==reg?optimistic_value_:value(reg);
   }
   bool allowed_startup_read(uint8_t dst,uint16_t cmd,const uint8_t *data,unsigned len) const override {
-    return dst==0x7c && cmd==0x2002 && len==3 && data[0]==0 && data[1]==0 && data[2]==0;
+    if(dst!=0x7c || cmd!=0x2002)return false;
+    return (len==3 && data[0]==0 && data[1]==0 && data[2]==0) ||
+           (len==2 && data[0]==4 && data[1]<10);
   }
   bool startup_response(uint8_t dst,uint16_t cmd,const uint8_t *query,unsigned query_len,
                         const uint8_t *data,unsigned len) override;
@@ -79,6 +81,7 @@ class AquanextProfile : public Component, public DeviceProfile {
   void set_holidays(binary_sensor::BinarySensor *entity) {holidays_=entity;}
   void set_clock_out_of_sync(binary_sensor::BinarySensor *entity) {clock_out_of_sync_=entity;}
   void set_energy(unsigned index,sensor::Sensor *entity) {energy_[index]=entity;}
+  void set_error_history(text_sensor::TextSensor *entity) {error_history_=entity;}
   void set_main_board_version(text_sensor::TextSensor *entity) {main_board_version_=entity;}
   void set_installer(unsigned index,sensor::Sensor *entity) {installer_[index]=entity;}
 #ifdef USE_DATETIME_DATETIME
@@ -94,6 +97,9 @@ class AquanextProfile : public Component, public DeviceProfile {
   Research *core_{};
   BroadcastState broadcast_state_[3]{};
   char main_board_version_value_[12]{};
+  struct ErrorRecord {bool seen{};uint16_t code{};uint8_t year{},month{},day{};};
+  ErrorRecord error_records_[10]{};
+  char error_history_value_[256]{};
   // HA presentation only. Never insert requested values into observed protocol state.
   bool holiday_optimistic_{};
   uint8_t holiday_requested_[7]{};
@@ -111,6 +117,7 @@ class AquanextProfile : public Component, public DeviceProfile {
   binary_sensor::BinarySensor *holidays_{};
   binary_sensor::BinarySensor *clock_out_of_sync_{};
   text_sensor::TextSensor *main_board_version_{};
+  text_sensor::TextSensor *error_history_{};
   sensor::Sensor *installer_[4]{};
   sensor::Sensor *energy_[3]{};
   uint32_t energy_raw_[3]{};

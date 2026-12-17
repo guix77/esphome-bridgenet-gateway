@@ -25,6 +25,36 @@ bridgenet:
     - destination: 0x7c
       command: 0x2002
       payload: "000000"
+    - destination: 0x7c
+      command: 0x2002
+      payload: "0400"
+    - destination: 0x7c
+      command: 0x2002
+      payload: "0401"
+    - destination: 0x7c
+      command: 0x2002
+      payload: "0402"
+    - destination: 0x7c
+      command: 0x2002
+      payload: "0403"
+    - destination: 0x7c
+      command: 0x2002
+      payload: "0404"
+    - destination: 0x7c
+      command: 0x2002
+      payload: "0405"
+    - destination: 0x7c
+      command: 0x2002
+      payload: "0406"
+    - destination: 0x7c
+      command: 0x2002
+      payload: "0407"
+    - destination: 0x7c
+      command: 0x2002
+      payload: "0408"
+    - destination: 0x7c
+      command: 0x2002
+      payload: "0409"
   polls:
     - destination: 0x7c
       command: 0x2000
@@ -184,6 +214,11 @@ bridgenet_aquanext:
     heating_mode: heating_mode
     schedule_mode: schedule_mode
   entities:
+    error_history:
+      name: "Error history"
+      device_id: aquanext_device
+      entity_category: diagnostic
+      disabled_by_default: true
     main_board_firmware_version:
       name: "Main board firmware version"
       device_id: aquanext_device

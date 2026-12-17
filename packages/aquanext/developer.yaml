@@ -42,6 +42,8 @@ bridgenet_aquanext:
     - 0x56d8
     - 0x57d8
   entities:
+    error_history:
+      disabled_by_default: false
     energy_counter_1:
       disabled_by_default: false
     energy_counter_2:

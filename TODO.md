@@ -53,9 +53,10 @@ Real writes and active experiments require explicit authorization.
   [grouped qualification criteria](research/protocol.md#qualification-boundaries).
 - Establish the HMI identification path from observed topology; the Standard
   [main-board diagnostic](docs/entities.md#main-board-firmware-version) is implemented.
-- Implement [stored error history](research/protocol.md#error-history-p30) with raw
-  identifier fallback; qualify ordering, extra-slot semantics, dates/times and
-  flags before model-specific labels. Keep passive active-error handling separate.
+- Qualify the implemented [Error history diagnostic](docs/entities.md#error-history)
+  and its one-time startup acquisition on hardware. Establish ordering, extra-slot
+  semantics, dates/times and flags before descriptive labels or further decoding.
+  Keep passive active-error handling separate.
 - Implement [native weekly schedule readout](research/protocol.md#weekly-schedule)
   after qualifying day names, complete blocks and common/individual-day metadata.
   Preserve existing schedule-mode control; schedule editing requires separate

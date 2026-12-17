@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add one Error history diagnostic, disabled in Standard and enabled in Developer.
+  Acquire the ten documented P30 records once at startup through the existing
+  scheduler; retain a bounded aggregate with locally correlated codes, raw unknown
+  identifiers, valid dates and explicit missing entries. Add no periodic refresh,
+  automatic retry or change to active-error handling or raw write authorization.
+
 - Keep Power, Heating mode, Schedule mode, Preheat, Antibacterial and Silent at
   their requested HA state after successful transmission until fresh confirmation
   or the existing timeout. Restore the latest real state, or unknown, on failure

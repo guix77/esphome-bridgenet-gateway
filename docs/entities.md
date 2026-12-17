@@ -162,6 +162,43 @@ retry or invented version. Raw reply interpretation is supported by the existing
 [identity observation](../research/protocol.md#firmware-identification), not new
 hardware evidence from this implementation.
 
+## Error history
+
+`Error history` is one read-only Aquanext diagnostic text sensor, disabled by
+default in Standard and enabled by default in Developer. It is separate from the
+passive active `Error code` sensor. HA registry choices remain applicable.
+
+At acquisition startup, the shared scheduler attempts `2002 / 04 00` through
+`04 09` to `7c` once per gateway boot, with the existing five-second transaction
+spacing and 180-second queue deadline. These ten requests supplement the existing
+main-board identification request; periodic polls, research/write authorization
+and generic raw-request restrictions are unchanged. There is no periodic refresh,
+retry or request on HA reconnection. Disabling the entity in HA does not disable
+its startup acquisitions. `session 0` pauses unsent reads and `resume` restores
+them without repeating completed attempts. A reboot permits a new acquisition.
+
+A state looks like:
+
+```text
+0:046 (2026-12-08) | 1:053 | 2:334 | 3:? | ... | 9:046
+```
+
+Indices are the wire request indices, not claimed chronological positions or IHM
+slot numbers. Index 9 includes the extra record absent from the inspected IHM
+history slots. Only the locally correlated raw identifiers `01a1`, `01b2` and
+`01af` are displayed as 046, 053 and 334; other identifiers remain `0xNNNN`
+(unsigned little-endian representation). No fault descriptions are inferred.
+Dates use the observed year/month/day bytes only when they form a valid date;
+missing/invalid dates are omitted, and time/flags/trailing bytes are not decoded.
+
+Each valid 11-byte reply with the recorded `ff 00` prefix updates the aggregate.
+Unreceived, failed or malformed entries remain `?`; the whole sensor stays unknown
+until at least one usable reply. Partial results are retained in RAM for HA
+reconnection. Missing data does not mean an empty history or no active fault.
+All ten entries fit HA's 255-character state limit, including raw IDs and dates.
+Interpretation follows the [existing P30 observations](../research/protocol.md#error-history-p30);
+this implementation adds automated coverage, not new hardware qualification.
+
 ## Energy counters
 
 All three DA counters belong to Aquanext and use kWh with three decimal places.
