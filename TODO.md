@@ -2,7 +2,6 @@
 
 ## Aquanext qualification
 
-- Complete HA diagnostics checks using the [existing publication evidence](research/topics/aquanext/acquisition.md#remaining-targeted-checks).
 - Confirm [Silent ON/OFF on the IHM](research/topics/aquanext/controls.md#silent-generic-register-trial).
 - Qualify [Boost ON confirmation and sustained activation under demand](research/topics/aquanext/controls.md#boost-write-trial).
 - Characterize [startup latency, steady cadence and remaining read groups](research/topics/aquanext/acquisition.md#active-acquisition-validation-stage-5).
