@@ -32,7 +32,8 @@ api:
     key: AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=
 ''')
             with (config.parent / 'validation.log').open('w') as stream:
-                subprocess.run(docker('run', '--rm', '--platform', 'linux/arm64', '-v',
+                subprocess.run(docker('run', '--rm', '--user', f'{os.getuid()}:{os.getgid()}',
+                                      '--platform', 'linux/arm64', '-v',
                                       f'{config.parent}:/config', '-w', '/config', image,
                                       'config', 'install.yaml'), stdout=stream, stderr=subprocess.STDOUT, check=True)
             print(f'PASS empty-cache public packages: {profile}')

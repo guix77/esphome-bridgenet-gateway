@@ -48,3 +48,31 @@ def test_public_lock_preserves_existing_dependency_pins():
     for key, dependency in base['dependencies'].items():
         assert web['dependencies'][key] == dependency
     assert set(web['dependencies'])-set(base['dependencies']) == {'bblanchon/arduinojson','improv/Improv'}
+
+
+def test_public_tag_validation_uses_runner_identity_and_cleans_cache(monkeypatch):
+    import os
+    import check_public_tag
+    work = []
+    validated = []
+    monkeypatch.setenv('GITHUB_REF', 'refs/tags/v0.1.0')
+    monkeypatch.setattr(check_public_tag.subprocess, 'check_output', lambda *args, **kwargs: 'same-commit\n')
+
+    def run(command, **kwargs):
+        if command[0] == 'git':
+            checkout = Path(command[-1])
+            checkout.mkdir()
+            work.append(checkout.parent)
+        else:
+            # Docker-created caches must belong to the runner, not root.
+            assert command[command.index('--user') + 1] == f'{os.getuid()}:{os.getgid()}'
+            mount = command[command.index('-v') + 1].removesuffix(':/config')
+            cache = Path(mount) / '.esphome/packages'
+            cache.mkdir(parents=True)
+            (cache / 'cache.lock').write_text('fixture')
+            validated.append(Path(mount).name)
+
+    monkeypatch.setattr(check_public_tag.subprocess, 'run', run)
+    check_public_tag.main()
+    assert validated == ['standard', 'developer']
+    assert len(work) == 1 and not work[0].exists()
