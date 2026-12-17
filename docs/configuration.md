@@ -257,13 +257,24 @@ opens research authorization.
 
 ### Initial acquisition order
 
-The Aquanext package lists control states (including Boost, Heating mode and
-Schedule mode) first, then energy, temperatures and installer diagnostics.
-Normal poll jobs are admitted before one-time main-board identity and error
-history reads. Developer experimental polls set `after_startup: true` and wait
-until those startup attempts have completed or failed, so unknown-register reads
-come last. This does not block passive observations or explicit research requests.
-Equal-time jobs retain their admission order. Fresh passive
-observations can satisfy a poll without a request. Configured intervals and
-transaction spacing still apply; this ordering does not guarantee a fixed
-startup delay or recover a stopped transport.
+Active reads are admitted in this order at startup:
+
+1. Power, Heating mode, Boost, Schedule mode and temperature setpoints.
+2. Tank and outdoor temperatures.
+3. Total energy and the two energy subcounters.
+4. Preheat, Silent, Antibacterial and Antibacterial interval.
+5. One-time main-board identity and Error history reads.
+6. Refrigerant temperatures and other installer diagnostics.
+7. Developer experimental measurements, including unknown registers.
+
+Technical diagnostics and Developer experimental polls set `after_startup: true`
+and wait until the one-time startup attempts have completed or failed. Once that
+wait ends, Standard diagnostics precede Developer experiments in the shared poll
+list. Equal-time jobs retain their admission order. Fresh passive observations
+can satisfy a poll without a request.
+
+Passive-only entities, including Weekly schedule, are processed as announcements
+arrive; they do not wait in this read queue. Weekly schedule requires all 14
+blocks before its first publication. Configured intervals and transaction spacing
+still apply; this ordering does not guarantee a fixed startup delay or recover a
+stopped transport. Explicit research requests retain their existing scheduling.

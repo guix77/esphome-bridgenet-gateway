@@ -56,7 +56,12 @@ bridgenet:
       command: 0x2002
       payload: "0409"
   polls:
-    # Controls, energy and temperatures precede installer diagnostics at startup.
+    # Essential controls and setpoints.
+    - destination: 0xfe
+      command: 0x2001
+      register: 0x0220
+      interval: 300s
+      max_age: 300s
     - destination: 0x7c
       command: 0x2000
       register: 0xde89
@@ -67,14 +72,9 @@ bridgenet:
       register: 0x1a21
       interval: 300s
       max_age: 300s
-    - destination: 0x7c
-      command: 0x2000
-      register: 0x0c88
-      interval: 300s
-      max_age: 300s
     - destination: 0xfe
       command: 0x2001
-      register: 0x0220
+      register: 0xc028
       interval: 300s
       max_age: 300s
     - destination: 0xfe
@@ -87,36 +87,7 @@ bridgenet:
       register: 0x6226
       interval: 300s
       max_age: 300s
-    - destination: 0xfe
-      command: 0x2001
-      register: 0x0b20
-      interval: 300s
-      max_age: 300s
-    - destination: 0xfe
-      command: 0x2001
-      register: 0xc028
-      interval: 300s
-      max_age: 300s
-    - destination: 0x7c
-      command: 0x2000
-      register: 0x0b21
-      interval: 300s
-      max_age: 300s
-    - destination: 0x7c
-      command: 0x2000
-      registers: [0x40da, 0x41da]
-      interval: 300s
-      max_age: 300s
-    - destination: 0x7c
-      command: 0x2000
-      registers: [0x52da, 0x53da]
-      interval: 300s
-      max_age: 300s
-    - destination: 0x7c
-      command: 0x2000
-      registers: [0x54da, 0x55da]
-      interval: 300s
-      max_age: 300s
+    # Tank and outdoor temperatures.
     - destination: 0x7c
       command: 0x2000
       register: 0x6713
@@ -137,74 +108,120 @@ bridgenet:
       register: 0x6513
       interval: 60s
       max_age: 60s
+    # Energy counters.
     - destination: 0x7c
+      command: 0x2000
+      registers: [0x40da, 0x41da]
+      interval: 300s
+      max_age: 300s
+    - destination: 0x7c
+      command: 0x2000
+      registers: [0x52da, 0x53da]
+      interval: 300s
+      max_age: 300s
+    - destination: 0x7c
+      command: 0x2000
+      registers: [0x54da, 0x55da]
+      interval: 300s
+      max_age: 300s
+    # Secondary settings.
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x0c88
+      interval: 300s
+      max_age: 300s
+    - destination: 0x7c
+      command: 0x2000
+      register: 0x0b21
+      interval: 300s
+      max_age: 300s
+    - destination: 0xfe
+      command: 0x2001
+      register: 0x0b20
+      interval: 300s
+      max_age: 300s
+    - destination: 0xfe
+      command: 0x2001
+      register: 0x712b
+      interval: 3600s
+      max_age: 3600s
+    # Technical diagnostics wait for identity and error-history startup reads.
+    - destination: 0x7c
+      after_startup: true
       command: 0x2000
       register: 0x6613
       interval: 60s
       max_age: 60s
     - destination: 0x7c
+      after_startup: true
       command: 0x2000
       register: 0x6c13
       interval: 60s
       max_age: 60s
     - destination: 0x7c
+      after_startup: true
       command: 0x2000
       register: 0x7bfa
       interval: 60s
       max_age: 60s
     - destination: 0x7c
+      after_startup: true
       command: 0x2000
       register: 0x7cfa
       interval: 60s
       max_age: 60s
     - destination: 0xfe
+      after_startup: true
       command: 0x2001
       register: 0x7d26
       interval: 300s
       max_age: 300s
     - destination: 0x7c
+      after_startup: true
       command: 0x2000
       register: 0x6b2d
       interval: 3600s
       max_age: 3600s
     - destination: 0x7c
+      after_startup: true
       command: 0x2000
       register: 0x662d
       interval: 3600s
       max_age: 3600s
     - destination: 0x7c
+      after_startup: true
       command: 0x2000
       register: 0x692d
       interval: 3600s
       max_age: 3600s
     - destination: 0x7c
+      after_startup: true
       command: 0x2000
       register: 0x672d
       interval: 3600s
       max_age: 3600s
     - destination: 0x7c
+      after_startup: true
       command: 0x2000
       register: 0x6a2d
       interval: 3600s
       max_age: 3600s
     - destination: 0x7c
+      after_startup: true
       command: 0x2000
       register: 0x4c2d
       interval: 3600s
       max_age: 3600s
     - destination: 0x7c
+      after_startup: true
       command: 0x2000
       register: 0x738e
       interval: 3600s
       max_age: 3600s
     - destination: 0x7c
+      after_startup: true
       command: 0x2000
       register: 0x6e8b
-      interval: 3600s
-      max_age: 3600s
-    - destination: 0xfe
-      command: 0x2001
-      register: 0x712b
       interval: 3600s
       max_age: 3600s
 

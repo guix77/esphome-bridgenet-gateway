@@ -16,7 +16,7 @@ original records; historical descriptions do not redefine current behavior in
 | [Energy](energy.md) | Waiting for at least one full day of ordinary data, ideally including an antibacterial cycle. |
 | [Experimental measurements](measurements.md) | Instrumentation available; physical meanings, units and correlations remain candidates. |
 | [Identification](identity.md) | Main-board diagnostic implemented; no established HMI identification path. |
-| [Errors](error/README.md) | History implemented, startup qualification pending; no concrete active-error read lead. |
+| [Errors](error/README.md) | [History reception confirmed in HA by the owner](error/README.md#home-assistant-reception-confirmed-17-december-2026); task closed. No concrete active-error read lead. |
 | [Weekly schedule](schedule.md) | [IHM/bus correlation](schedule.md#ihm-and-bus-correlation-17-december-2026) covers Sunday/Saturday, all 14 blocks, half-hour ordering and All days restoration; [morning-block writes and restoration](schedule.md#bounded-morning-block-writes-and-restoration-17-december-2026) have Sunday/Saturday IHM confirmation; [passive text readout](../../../docs/entities.md#weekly-schedule) is implemented with automated coverage; no hardware deployment of the new sensor is claimed. |
 | [Hot-water availability](hot-water.md) | Exploratory; external API/app/firmware leads archived pending concrete evidence. |
 

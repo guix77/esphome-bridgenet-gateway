@@ -2,18 +2,15 @@
 
 ## Unreleased
 
-- Defer Developer experimental polls until one-time identity and error-history
-  attempts finish. Keep unknown-register acquisition behind Standard data and
-  startup diagnostics without changing intervals or transaction spacing.
+- Order initial Aquanext acquisition by user need: essential controls and
+  setpoints, tank/outdoor temperatures, energy, secondary settings, identity/error
+  history, technical diagnostics, then Developer experiments. Deferred polls wait
+  for startup attempts to finish; equal-time jobs preserve admission order.
+  Keep polling intervals, passive preference and transaction spacing unchanged.
 
 - Extend confirmed optimistic presentation to Boost: display the requested state
   after transmission, then reconcile with fresh device observations or roll back
   on failure/timeout through the existing control path.
-
-- Populate Aquanext control states, including Boost, before energy, temperatures
-  and installer diagnostics. Admit normal polls before one-time identity/history
-  reads and preserve admission order for equal-time jobs, without changing
-  polling intervals, passive preference or transaction spacing.
 
 - Add Antibacterial interval as an enabled read-only diagnostic in Standard and
   Developer, with native duration units in days. Decode locally qualified P32

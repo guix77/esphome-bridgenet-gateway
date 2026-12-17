@@ -195,12 +195,21 @@ def test_antibacterial_interval_enabled_diagnostic():
     assert poll['interval']==poll['max_age']=='3600s'
 
 
-def test_control_and_energy_reads_precede_installer_diagnostics():
+def test_initial_acquisition_orders_user_data_before_diagnostics():
     root = yaml.compose(Path('packages/aquanext/base.yaml').read_text())
     fields = {k.value: v for k,v in root.value}
     core = {k.value: v for k,v in fields['bridgenet'].value}
     polls = [{k.value:v for k,v in node.value} for node in core['polls'].value]
     ids = [int(p['register'].value,0) if 'register' in p else
            int(p['registers'].value[0].value,0) for p in polls]
-    assert max(ids.index(r) for r in (0x1a21,0xde89,0xc028)) < ids.index(0x40da)
-    assert max(ids.index(r) for r in (0x40da,0x52da,0x54da)) < ids.index(0x6b2d)
+    essential = {0x0220,0xde89,0x1a21,0xc028,0x6126,0x6226}
+    temperatures = {0x6713,0x6313,0x6413,0x6513}
+    energy = {0x40da,0x52da,0x54da}
+    secondary = {0x0c88,0x0b21,0x0b20,0x712b}
+    groups = [essential, temperatures, energy, secondary]
+    for first, second in zip(groups, groups[1:]):
+        assert max(ids.index(r) for r in first) < min(ids.index(r) for r in second)
+    early = set.union(*groups)
+    assert set(ids[:len(early)]) == early
+    for reg, poll in zip(ids, polls):
+        assert poll.get('after_startup') is None if reg in early else poll['after_startup'].value=='true'

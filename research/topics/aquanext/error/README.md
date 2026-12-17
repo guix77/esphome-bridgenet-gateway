@@ -46,6 +46,13 @@ spontaneous events are not yet established. The [active-error research](#active-
 tracks these questions separately; no active-error read request is identified.
 No need to provoke faults.
 
+### Home Assistant reception confirmed (17 December 2026)
+
+The owner confirmed that Error history appeared in Home Assistant and accepted
+closing its startup-acquisition task. This is owner-reported reception of the
+implemented diagnostic; no new capture or code/date comparison was supplied.
+Active-error semantics and the unresolved historical fields above remain separate.
+
 ## Active error indication and no-fault state
 
 Status: open research, without an identified active-error read request.
