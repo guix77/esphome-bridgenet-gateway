@@ -23,7 +23,11 @@ setpoints, weekly schedule display, holidays and diagnostics. See the
 
 Install the gateway directly from your browser, without ESPHome Device Builder or the command line.
 
-**[Open the Web installer](https://guix77.github.io/esphome-bridgenet-gateway/)**
+<div align="center">
+
+[![Open the Web Installer](https://img.shields.io/badge/Open_the_Web_Installer-08685A?style=for-the-badge&logo=esphome&logoColor=white)](https://guix77.github.io/esphome-bridgenet-gateway/)
+
+</div>
 
 Before flashing, [save the adapter's original firmware](docs/installation.md#first-installation).
 
