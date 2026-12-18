@@ -1,20 +1,25 @@
 # ESPHome BridgeNet gateway
 
 Connect BridgeNet/eBUS equipment to Home Assistant through an ESPHome gateway.
-Read measurements and operating states, and control supported equipment locally
-without ebusd, MQTT or a cloud service.
+**One ESP eBUS adapter. Flash it from your browser. Add it to Home Assistant.**
+
+Read measurements and control supported equipment locally through Home Assistant's
+built-in ESPHome integration. No ebusd server, MQTT broker, Home Assistant YAML
+or custom integration required. No cloud service needed for daily use.
 
 ## Get started
 
-1. Check the supported device and adapter below.
-2. Follow the [installation guide](docs/installation.md) to install the ESPHome package.
-3. Add the gateway to Home Assistant and see the [daily-use guide](docs/usage.md).
+1. Check the supported equipment below and follow the
+   [installation guide](docs/installation.md#web-installation-standard-aquanext) to
+   back up your adapter before flashing.
+2. Connect it by USB, open the
+   [Web installer](https://guix77.github.io/esphome-bridgenet-gateway/) and configure Wi-Fi.
+3. Add the discovered ESPHome device in Home Assistant using its encryption key.
+   Sensors and controls appear automatically; see [daily use](docs/usage.md).
 
-Version **0.1.0** supports ESPHome packages and a Standard Aquanext
-[Web installer](https://guix77.github.io/esphome-bridgenet-gateway/), available after
-a tagged release is published. Packages also support the optional Developer
-extension. See [configuration](docs/configuration.md) and
-[Home Assistant entities](docs/entities.md) for available settings and controls.
+The Web installer offers version **0.1.0** Standard Aquanext firmware after a
+tagged release is published. If no Web firmware is available, use
+[ESPHome packages](docs/installation.md#esphome-packages-installation).
 
 ## Supported devices
 
@@ -29,6 +34,7 @@ setpoints, weekly schedule display, holidays and diagnostics. See the
 
 ## Advanced use and contributions
 
+- [ESPHome packages](docs/installation.md#esphome-packages-installation) — customize your firmware.
 - [Documentation](docs/README.md) — user guides and developer references.
 - [Developer extension](docs/developer.md) — optional diagnostics and protocol tools.
 - [Contribute](docs/development.md) — local development and contribution guidance.
