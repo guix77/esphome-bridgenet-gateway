@@ -179,10 +179,11 @@ bool AquanextProfile::clock_drift(const ESPTime &now,int64_t &drift) const {
 }
 #ifdef USE_SENSOR
 void AquanextProfile::publish_clock_status(const ESPTime &now) {
+  if(!clock_out_of_sync_)return;
   int64_t drift{};
-  if(!clock_out_of_sync_ || !clock_drift(now,drift) ||
-     broadcast_state_[1].data[4]<1 || broadcast_state_[1].data[4]>7)return;
-  const bool problem=drift<=-CLOCK_SYNC_TOLERANCE_SECONDS || drift>=CLOCK_SYNC_TOLERANCE_SECONDS;
+  const bool missing=elapsed(millis(),clock_last_valid_,300000);
+  if(!missing && !clock_drift(now,drift))return;
+  const bool problem=missing || drift<=-CLOCK_SYNC_TOLERANCE_SECONDS || drift>=CLOCK_SYNC_TOLERANCE_SECONDS;
   if(!clock_out_of_sync_->has_state() || clock_out_of_sync_->state!=problem)
     clock_out_of_sync_->publish_state(problem);
 }

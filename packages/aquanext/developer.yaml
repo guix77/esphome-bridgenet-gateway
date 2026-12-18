@@ -72,6 +72,8 @@ bridgenet_aquanext:
       disabled_by_default: false
     clock:
       disabled_by_default: false
+    clock_out_of_sync:
+      disabled_by_default: false
     antibacterial_temperature:
       disabled_by_default: false
     tank_volume:

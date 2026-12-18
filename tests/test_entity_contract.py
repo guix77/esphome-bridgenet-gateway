@@ -22,7 +22,8 @@ def test_entity_contract():
     assert {k.value:v.value for k,v in entities['clock'].value}['disabled_by_default'] == 'true'
     diagnostic = {k.value:v.value for k,v in entities['clock_out_of_sync'].value}
     assert diagnostic == {'name':'Clock out of sync', 'device_id':'aquanext_device',
-                          'entity_category':'diagnostic', 'device_class':'problem'}
+                          'entity_category':'diagnostic', 'device_class':'problem',
+                          'disabled_by_default':'true'}
     assert not {'normal_temperature_setpoint','reduced_temperature_setpoint',
                 'anti_legionella_temp','power','boost','preheat','heating_mode',
                 'schedule_mode','anti_legionella','sync_clock'} & entities.keys()

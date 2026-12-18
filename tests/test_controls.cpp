@@ -290,18 +290,27 @@ void missing_clock_sync() {
     ESPTime now{};now.year=2026;now.month=12;now.day_of_month=15;
     now.hour=12;now.minute=34;now.recalc_timestamp_local();now=ESPTime::from_epoch_local(now.timestamp);
     auto traffic=[&]() {hub.on_frame(message(0x04,{0,0,0}));};
+    binary_sensor::BinarySensor problem;profile.set_clock_out_of_sync(&problem);
+    profile.publish_clock_status(ESPTime{});assert(!problem.has_state());
     test_now=start+299999;traffic();profile.sync_clock(now);assert(hub.sends==0);
+    profile.publish_clock_status(now);assert(!problem.has_state());
     test_now=start+300000;profile.sync_clock(ESPTime{});assert(hub.sends==0);
+    profile.publish_clock_status(ESPTime{});assert(problem.has_state() && problem.state);
     // Unrelated bus traffic does not establish equipment presence.
     test_now=start+420000;auto unrelated=message(0x04,{0,0,0});unrelated.src=0x10;
     hub.on_frame(unrelated);profile.sync_clock(now);assert(hub.sends==0);
     traffic();profile.sync_clock(now);assert(hub.sends==1 && hub.last_command==0x2070);
+    profile.publish_clock_status(now);assert(problem.state); // A queued correction is not confirmation.
     hub.done(true,{});test_now+=30001;gateway.loop();
     test_now=start+420000+3599999;traffic();profile.sync_clock(now);assert(hub.sends==1);
     test_now++;hub.on_frame(message(0x70,{255,255,0,0,0,0}));
     profile.sync_clock(now);assert(hub.sends==2); // Invalid broadcasts do not reset absence.
     hub.done(true,{});hub.on_frame(message(0x70,{34,12,15,12,2,26}));assert(!gateway.pending());
-    test_now+=300000;traffic();profile.sync_clock(now);assert(hub.sends==2);
+    profile.publish_clock_status(ESPTime{});assert(problem.state); // HA time is needed to clear.
+    profile.publish_clock_status(now);assert(!problem.state);
+    test_now+=299999;profile.publish_clock_status(now);assert(!problem.state);
+    test_now++;profile.publish_clock_status(now);assert(problem.state);
+    traffic();profile.sync_clock(now);assert(hub.sends==2);
     // Fresh valid time restores the ordinary drift path and its five-minute spacing.
     hub.on_frame(message(0x70,{30,12,15,12,2,26}));profile.sync_clock(now);assert(hub.sends==3);
   }

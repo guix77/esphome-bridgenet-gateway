@@ -354,6 +354,7 @@ bridgenet_aquanext:
       device_id: aquanext_device
       entity_category: diagnostic
       device_class: problem
+      disabled_by_default: true
     holidays_end:
       name: "Actual holiday end"
       device_id: aquanext_device

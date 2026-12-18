@@ -7,6 +7,9 @@
 - Preserve the two-minute drift threshold and broadcast confirmation mechanism.
 - Log accepted synchronization requests with their local target time and trigger.
 - Enable Sync clock initially when no saved preference exists; preserve saved OFF.
+- Hide Clock out of sync by default in Standard, retain its Developer visibility,
+  and flag five minutes without valid device time after an initially unknown state.
+- Suppress the generic strapping-pin warning for the Stick's configured GPIO15 TX.
 
 ## 0.1.0 — 2026-12-17
 

@@ -63,6 +63,7 @@ uart:
     tx_pin:
       number: GPIO15
       inverted: true
+      ignore_strapping_warning: true
     rx_pin:
       number: GPIO14
       inverted: true

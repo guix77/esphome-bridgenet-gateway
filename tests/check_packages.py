@@ -103,7 +103,7 @@ def standard(data):
     assert all(not re.match(r'^P[0-9]+\b', entity['name']) for entity in entities.values())
     assert entities['clock']['disabled_by_default']
     status = entities['clock_out_of_sync']
-    assert not status['disabled_by_default']
+    assert status['disabled_by_default']
     assert status['device_id'] == 'aquanext_device'
     assert status['entity_category'] == 'diagnostic' and status['device_class'] == 'problem'
 

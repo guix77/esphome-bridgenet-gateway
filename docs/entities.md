@@ -90,7 +90,7 @@ remains available for another explicit Program holidays action.
 | Current heating mode | Coherent `2010` composite `d69a`/`c29a` | Text on change; preserve the reference layout, no independent subregister interpretation |
 | Error code | Passive `2004` | Raw decimal code; diagnostic |
 | Device clock | Passive `2070`, VTM + HDA | Timestamp on each valid broadcast; diagnostic, disabled by default; unknown until a valid observation |
-| Clock out of sync | Passive `2070` compared with HA time | Diagnostic binary sensor, `problem`, enabled by default; ON at an absolute drift of at least two minutes |
+| Clock out of sync | Passive `2070` compared with HA time | Diagnostic binary sensor, `problem`, disabled by default in Standard; see [clock policy](#clock-diagnostics-and-synchronization) |
 | Actual holiday end / Holidays active | Passive `2071`, with temporary post-send optimism | Read-only timestamp and binary state on change; end is cleared while inactive |
 
 Outdoor temperature is diagnostic. The four refrigerant and installer-temperature
@@ -289,13 +289,20 @@ entities or rebooting the gateway.
 
 ## Clock diagnostics and synchronization
 
-`Clock out of sync` is checked every 60 seconds independently of Sync clock. It
-compares valid HA time with a valid passive device clock less than 120 seconds old,
-using the same two-minute tolerance as automatic synchronization. The comparison
-uses UTC epoch seconds, the device timezone and elapsed time since observation.
-It publishes only the first valid result and subsequent state changes. Missing,
-invalid or stale data retain the last valid state; it is unknown only before the
-first valid comparison. The check never requests a bus read or writes the clock.
+`Clock out of sync` is disabled by default in Standard and enabled by default in
+Developer. It is checked every 60 seconds independently of Sync clock. It starts
+unknown until a comparison is possible or no valid device clock broadcast has
+arrived for five minutes after gateway startup. Five minutes without a valid
+broadcast also sets an existing state to problem, even without valid HA time.
+Otherwise, it compares valid HA time with a valid passive device clock less than
+120 seconds old, using the same two-minute tolerance as automatic synchronization.
+The comparison uses UTC epoch seconds, the device timezone and elapsed time since
+observation. An absolute drift of at least 120 seconds sets problem; only a valid
+comparison below that threshold clears it. Between the freshness limit and the
+absence timeout, or when HA time is unavailable, the last state is retained.
+It publishes only the first result and subsequent state changes. A queued
+correction does not clear the diagnostic. The check never requests a bus read or
+writes the clock.
 
 `Sync clock` is a local configuration switch, visible in HA and initially ON
 when no saved state exists, including in Standard. Its selected state is restored
