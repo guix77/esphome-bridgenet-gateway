@@ -1,6 +1,6 @@
 # ESPHome BridgeNet gateway
 
-One ESP eBUS adapter. Flash it from your browser. Add it to Home Assistant.
+**One ESP eBUS adapter. Flash it from your browser. Add it to Home Assistant.**
 
 Read measurements and control supported BridgeNet equipment locally through Home Assistant's
 built-in ESPHome integration. No ebusd server, MQTT broker, Home Assistant YAML
