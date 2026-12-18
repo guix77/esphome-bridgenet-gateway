@@ -6,21 +6,7 @@ Read measurements and control supported BridgeNet equipment locally through Home
 built-in ESPHome integration. No ebusd server, MQTT broker, Home Assistant YAML
 or custom integration required. No cloud service needed for daily use.
 
-## Get started
-
-1. Check the supported equipment below and follow the
-   [installation guide](docs/installation.md#web-installation-standard-aquanext) to
-   back up your adapter before flashing.
-2. Connect it by USB, open the
-   [Web installer](https://guix77.github.io/esphome-bridgenet-gateway/) and configure Wi-Fi.
-3. Add the discovered ESPHome device in Home Assistant using its encryption key.
-   Sensors and controls appear automatically; see [daily use](docs/usage.md).
-
-The Web installer offers version **0.1.0** Standard Aquanext firmware after a
-tagged release is published. If no Web firmware is available, use
-[ESPHome packages](docs/installation.md#esphome-packages-installation).
-
-## Supported devices
+## Hardware and compatibility
 
 ### Chaffoteaux Aquanext Split Inverter
 
@@ -31,9 +17,29 @@ Available features include temperatures, energy counters, heating modes, Boost,
 setpoints, weekly schedule display, holidays and diagnostics. See the
 [entity reference](docs/entities.md) for defaults and limitations.
 
+## Installation
+
+### Web installation (recommended)
+
+Install the gateway directly from your browser, without ESPHome Device Builder or the command line.
+
+**[Open the Web installer](https://guix77.github.io/esphome-bridgenet-gateway/)**
+
+Before flashing, [save the adapter's original firmware](docs/installation.md#first-installation).
+
+### Installation and customization with ESPHome
+
+- [Adopt a gateway installed from the Web](docs/installation.md#adoption-into-esphome)
+- [Install directly with ESPHome packages](docs/installation.md#esphome-packages-installation)
+
+## Use and updates
+
+Add the discovered ESPHome device in Home Assistant using its encryption key;
+sensors and controls appear automatically. See [daily use](docs/usage.md) and
+[firmware updates](docs/installation.md#ordinary-updates).
+
 ## Advanced use and development
 
-- [ESPHome packages](docs/installation.md#esphome-packages-installation) — customize your firmware.
 - [Documentation](docs/README.md) — user guides and developer references.
 - [Developer extension](docs/developer.md) — optional diagnostics and protocol tools.
 - [Research](research/README.md) — protocol findings, device observations and open questions.

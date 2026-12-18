@@ -34,6 +34,8 @@ Home Assistant and retain its provisioned API encryption key. The same key
 protects native OTA. USB installation replaces the existing adapter firmware.
 
 The stock image exposes a Firmware update entity for subsequent HTTPS updates.
+### Adoption into ESPHome
+
 For personal changes or Developer, adopt the device in ESPHome Device Builder
 and add the Developer package as described in its guide. Customized builds leave
 the stock update channel. Never install a stock image over a customized build
