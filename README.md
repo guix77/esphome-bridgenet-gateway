@@ -56,14 +56,10 @@ for attribution.
 
 Share your equipment model, adapter and observations to help qualify compatibility
 and improve the gateway in the [compatibility feedback discussion](https://github.com/guix77/esphome-bridgenet-gateway/discussions/1).
-See the [development guide](docs/development.md#maintaining-evidence-and-contributions)
-for testing and code contributions.
 
 ### A question, an observation or a result to share?
 
 Join the [questions and help discussion](https://github.com/guix77/esphome-bridgenet-gateway/discussions/2).
-Use [GitHub issues](https://github.com/guix77/esphome-bridgenet-gateway/issues/new/choose)
-for reproducible bugs only.
 
 ### Support my work
 
