@@ -18,7 +18,7 @@ namespace esphome::bridgenet {
 constexpr uint16_t OPTIMISTIC_CONTROL_IDS[]={0x0220,0x0c88,0x0b20,0x0b21,0x1a21,0xde89,0xc028};
 class AquanextProfile : public Component, public DeviceProfile {
  public:
-  void setup() override {await_homeassistant_timezone();}
+  void setup() override;
   void set_core(Research *core) {core_=core;core_->set_profile(this);
     for(auto reg:{0x6147,0xd69a,0xc29a})core_->cache().get(0x77,reg,true);
   }
@@ -109,6 +109,8 @@ class AquanextProfile : public Component, public DeviceProfile {
   bool holiday_optimistic_{};
   uint8_t holiday_requested_[7]{};
   uint32_t clock_attempt_{};bool clock_attempted_{};
+  uint32_t clock_last_valid_{},equipment_received_{},clock_missing_attempt_{};
+  bool equipment_seen_{},clock_missing_attempted_{};
 #ifdef USE_TIME
   bool clock_drift(const ESPTime &now,int64_t &drift) const;
 #endif

@@ -32,8 +32,9 @@ return to OFF automatically, including when the tank already exceeds its setpoin
 | Controls | Boost, Heating mode, Schedule mode, Holiday end, Program holidays, Stop holidays |
 | Configuration | Power, Normal temperature setpoint, Reduced temperature setpoint, Preheat, Silent, Antibacterial, Sync clock |
 
-All commands are enabled by default in HA. Sync clock remains initially OFF;
-enabling an entity does not turn its switch on. Device association and internal
+All commands are enabled by default in HA. Enabling an entity does not turn its
+switch on; the [Sync clock initial state](#clock-diagnostics-and-synchronization)
+is configured separately. Device association and internal
 component keys are retained. Antibacterial is a writable switch
 (`0b20`) without a redundant observation entity. HA may retain prior registry
 choices. When migrating from the former P2 binary sensor, remove that obsolete
@@ -296,14 +297,23 @@ It publishes only the first valid result and subsequent state changes. Missing,
 invalid or stale data retain the last valid state; it is unknown only before the
 first valid comparison. The check never requests a bus read or writes the clock.
 
-`Sync clock` is a local opt-in configuration switch, enabled in HA by default but initially OFF;
-its explicitly selected state is restored after reboot. Every minute, when ON,
+`Sync clock` is a local configuration switch, visible in HA and initially ON
+when no saved state exists, including in Standard. Its selected state is restored
+after reboot; a previously saved OFF remains OFF after an update. Every minute, when ON,
 it compares valid HA time with a passive device clock observed within two minutes,
 accounting for observation age. An absolute drift of at least 120 seconds permits
 one correction using the
 [configured local timezone](configuration.md#timezone-and-calendar-conversions),
 including DST. Attempts are spaced
-by at least five minutes and use the same bounded command slot; a matching
+by at least five minutes. A second trigger handles missing clock broadcasts:
+after five minutes from gateway startup or the last valid device clock broadcast,
+it can send HA local time without a drift comparison, provided a message from
+the equipment (`77` or `7c`) was received within the last two minutes. Invalid
+clock broadcasts do not restart this waiting period. Attempts caused by missing
+clock data are limited to one per hour, including when confirmation is absent;
+a fresh valid clock restores the ordinary drift comparison. Both triggers require
+valid HA time and a ready configured timezone, remain controlled by Sync clock,
+and use the same bounded command slot; a matching
 post-send `77` → `fe` `2070` observation confirms the write. Holidays use the same
 confirmation mechanism for `2071`. A missing confirmation remains `unconfirmed`;
 transport success alone is not device adoption. See the

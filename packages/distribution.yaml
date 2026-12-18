@@ -1,7 +1,7 @@
 # Shared public-firmware provisioning, adoption and update policy.
 substitutions:
   name: ''
-  release_version: 0.1.0
+  release_version: 0.1.1
   distribution_url: https://guix77.github.io/esphome-bridgenet-gateway
 
 esphome:

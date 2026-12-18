@@ -1,7 +1,7 @@
 # Installation, updates and recovery
 
 ESPHome packages support Standard and its optional Developer extension. The
-configurations below reference **v0.1.0** and require that tag to be published.
+configurations below reference **v0.1.1** and require that tag to be published.
 The Web installer distributes Standard Aquanext only.
 Use packages to add Developer or customize your configuration.
 
@@ -47,7 +47,7 @@ Create a personal `bridgenet-gateway.yaml` in your ESPHome configuration directo
 
 ```yaml
 packages:
-  gateway: github://guix77/esphome-bridgenet-gateway/packages/aquanext/base.yaml@v0.1.0
+  gateway: github://guix77/esphome-bridgenet-gateway/packages/aquanext/base.yaml@v0.1.1
 
 wifi:
   ssid: !secret wifi_ssid

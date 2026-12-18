@@ -3,6 +3,10 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 namespace esphome::bridgenet {
+void AquanextProfile::setup() {
+  await_homeassistant_timezone();
+  clock_last_valid_=millis();
+}
 bool AquanextProfile::startup_response(uint8_t dst,uint16_t cmd,const uint8_t *query,unsigned query_len,
                                        const uint8_t *data,unsigned len) {
   if(!allowed_startup_read(dst,cmd,query,query_len))return false;
@@ -88,6 +92,9 @@ void AquanextProfile::observe_schedule(const uint8_t *data,unsigned len) {
   schedule_value_=text;schedule_seen_=0;publish();
 }
 void AquanextProfile::frame(const ebus::EBUSDecodedFrame &f,bool response,uint32_t observation) {
+  if(f.src==0x77 || f.src==0x7c) {
+    equipment_seen_=true;equipment_received_=millis();
+  }
   const uint16_t cmd=(f.pb<<8)|f.sb;
   if(!response && f.src==0x77 && f.dst==0xfe && cmd==0x2051) {
     observe_schedule(f.data,f.data_len);return;
@@ -100,6 +107,9 @@ void AquanextProfile::frame(const ebus::EBUSDecodedFrame &f,bool response,uint32
   state.seen=true;state.received=millis();state.observation=observation;
   state.size=f.data_len<=sizeof(state.data)?f.data_len:0;
   std::copy_n(f.data,state.size,state.data);publish();
+  if(cmd==0x2070 && state.size>=6 && state.data[0]<60 && state.data[1]<24 &&
+     state.data[4]>=1 && state.data[4]<=7 && valid_date(2000+state.data[5],state.data[3],state.data[2]))
+    clock_last_valid_=state.received;
 }
 void AquanextProfile::write_sent(const WriteCommand &w) {
   if(!w.raw && w.width==1 && w.len==3 && (w.command==0x200e || w.command==0x2020))
@@ -160,7 +170,8 @@ bool AquanextProfile::confirms(const WriteCommand &w,const ebus::EBUSDecodedFram
 static constexpr int64_t CLOCK_SYNC_TOLERANCE_SECONDS=120;
 bool AquanextProfile::clock_drift(const ESPTime &now,int64_t &drift) const {
   const auto &clock=broadcast_state_[1];
-  if(!now.is_valid() || !clock.fresh(millis(),120000) || clock.size<6)return false;
+  if(!now.is_valid() || !clock.fresh(millis(),120000) || clock.size<6 ||
+     clock.data[4]<1 || clock.data[4]>7)return false;
   time_t observed{};
   if(!local_epoch(2000+clock.data[5],clock.data[3],clock.data[2],clock.data[1],clock.data[0],observed))return false;
   drift=int64_t(now.timestamp)-observed-uint32_t(millis()-clock.received)/1000;
@@ -177,13 +188,23 @@ void AquanextProfile::publish_clock_status(const ESPTime &now) {
 }
 #endif
 void AquanextProfile::sync_clock(const ESPTime &now) {
+  if(!now.is_valid())return;
   if(clock_attempted_ && !elapsed(millis(),clock_attempt_,300000))return;
   int64_t drift{};
-  if(!clock_drift(now,drift) ||
-     (drift>-CLOCK_SYNC_TOLERANCE_SECONDS && drift<CLOCK_SYNC_TOLERANCE_SECONDS))return;
+  const bool missing=elapsed(millis(),clock_last_valid_,300000);
+  if(missing) {
+    if(!equipment_seen_ || elapsed(millis(),equipment_received_,120000) ||
+       (clock_missing_attempted_ && !elapsed(millis(),clock_missing_attempt_,3600000)))return;
+  } else if(!clock_drift(now,drift) ||
+            (drift>-CLOCK_SYNC_TOLERANCE_SECONDS && drift<CLOCK_SYNC_TOLERANCE_SECONDS))return;
   if(local_timestamp(now.year,now.month,now.day_of_month,now.hour,now.minute).empty())return;
   if(core_->submit_control(this,encode_clock(now.year,now.month,now.day_of_month,now.hour,now.minute))) {
+    const std::string reason=missing?"no valid device clock for at least 5 minutes":
+      "clock drift (HA - device): "+std::to_string(drift)+" s";
+    ESP_LOGI("bridgenet_aquanext","Clock synchronization queued: %04d-%02d-%02d %02d:%02d local; %s",
+             now.year,now.month,now.day_of_month,now.hour,now.minute,reason.c_str());
     clock_attempted_=true;clock_attempt_=millis();
+    if(missing){clock_missing_attempted_=true;clock_missing_attempt_=millis();}
   }
 }
 #endif

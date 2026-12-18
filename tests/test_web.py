@@ -18,8 +18,8 @@ def test_public_sources_exclude_private_artifacts():
 
 @pytest.mark.parametrize('reply,available', [
     ({'ok':False},False),
-    ({'ok':True,'manifest':{'version':'0.1.0','builds':[{'chipFamily':'ESP32-S3','parts':[{}]}]}},False),
-    ({'ok':True,'manifest':{'version':'0.1.0','builds':[{'chipFamily':'ESP32-C6','parts':[{'path':'factory.bin','offset':0}]}]}},True),
+    ({'ok':True,'manifest':{'version':'0.1.1','builds':[{'chipFamily':'ESP32-S3','parts':[{}]}]}},False),
+    ({'ok':True,'manifest':{'version':'0.1.1','builds':[{'chipFamily':'ESP32-C6','parts':[{'path':'factory.bin','offset':0}]}]}},True),
 ])
 def test_installer_only_offers_available_c6_release(reply, available):
     if not shutil.which('node'):pytest.skip('Node is needed for browser-module checks')
@@ -55,7 +55,7 @@ def test_public_tag_validation_uses_runner_identity_and_cleans_cache(monkeypatch
     import check_public_tag
     work = []
     validated = []
-    monkeypatch.setenv('GITHUB_REF', 'refs/tags/v0.1.0')
+    monkeypatch.setenv('GITHUB_REF', 'refs/tags/v0.1.1')
     monkeypatch.setattr(check_public_tag.subprocess, 'check_output', lambda *args, **kwargs: 'same-commit\n')
 
     def run(command, **kwargs):

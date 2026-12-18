@@ -34,7 +34,7 @@ def test_entity_contract():
     switches = [{k.value:v for k,v in node.value} for node in fields['switch'].value]
     assert {node['id'].value for node in switches} == {'power','boost','preheat','silent','antibacterial','sync_clock'}
     sync = next(node for node in switches if node['id'].value == 'sync_clock')
-    assert sync['restore_mode'].value == 'RESTORE_DEFAULT_OFF'
+    assert sync['restore_mode'].value == 'RESTORE_DEFAULT_ON'
     assert 'antibacterial' not in entities
     controls = []
     for domain in ('switch','number','select','button'):

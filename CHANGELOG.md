@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 — 2026-12-18
+
+- Recover missing device clock broadcasts through the optional Sync clock control
+  after five minutes, with hourly retries while the equipment is communicating.
+- Preserve the two-minute drift threshold and broadcast confirmation mechanism.
+- Log accepted synchronization requests with their local target time and trigger.
+- Enable Sync clock initially when no saved preference exists; preserve saved OFF.
+
 ## 0.1.0 — 2026-12-17
 
 Initial release of the ESPHome BridgeNet gateway, with a Standard Aquanext

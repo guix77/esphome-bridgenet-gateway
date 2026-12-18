@@ -34,8 +34,8 @@ confirmation and rollback rules are in [entities](entities.md#business-entities-
 
 **Clock out of sync** is the default diagnostic for clock drift. **Device clock**
 is disabled by default; enable it in HA if you want the observed timestamp.
-**Sync clock** is a separate, optional switch that starts OFF and restores your
-chosen state. Reading the clock or enabling its diagnostic does not write it.
+**Sync clock** controls automatic correction and restores your chosen state.
+Reading the clock or enabling its diagnostic does not write it.
 See [clock behavior](entities.md#clock-diagnostics-and-synchronization) and
 [timezone configuration](configuration.md#timezone-and-calendar-conversions).
 

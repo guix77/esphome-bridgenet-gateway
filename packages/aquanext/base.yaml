@@ -451,7 +451,7 @@ switch:
     device_id: aquanext_device
     entity_category: config
     optimistic: true
-    restore_mode: RESTORE_DEFAULT_OFF
+    restore_mode: RESTORE_DEFAULT_ON
 
 number:
   - platform: template

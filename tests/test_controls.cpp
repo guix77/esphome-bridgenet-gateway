@@ -275,6 +275,37 @@ void clock_diagnostic() {
   assert(!problem.state && problem.publishes==3);
   profile.publish_clock_status(reference(180));assert(problem.state && problem.publishes==4);
 }
+void missing_clock_sync() {
+  for(uint32_t start:{100u,0xffff0000u}) {
+    test_now=start;ebus::EBUSHub hub;Gateway gateway;AquanextProfile profile;
+    profile.set_core(&gateway);gateway.set_hub(&hub);gateway.set_allow_active_reads(true);
+    gateway.set_continuous_acquisition(true);gateway.set_allow_writes(true);gateway.setup();
+#ifdef BRIDGENET_REAL_TIMEZONE
+    const auto timezone=time::get_global_tz();
+#endif
+    profile.setup();
+#ifdef BRIDGENET_REAL_TIMEZONE
+    time::set_global_tz(timezone);
+#endif
+    ESPTime now{};now.year=2026;now.month=12;now.day_of_month=15;
+    now.hour=12;now.minute=34;now.recalc_timestamp_local();now=ESPTime::from_epoch_local(now.timestamp);
+    auto traffic=[&]() {hub.on_frame(message(0x04,{0,0,0}));};
+    test_now=start+299999;traffic();profile.sync_clock(now);assert(hub.sends==0);
+    test_now=start+300000;profile.sync_clock(ESPTime{});assert(hub.sends==0);
+    // Unrelated bus traffic does not establish equipment presence.
+    test_now=start+420000;auto unrelated=message(0x04,{0,0,0});unrelated.src=0x10;
+    hub.on_frame(unrelated);profile.sync_clock(now);assert(hub.sends==0);
+    traffic();profile.sync_clock(now);assert(hub.sends==1 && hub.last_command==0x2070);
+    hub.done(true,{});test_now+=30001;gateway.loop();
+    test_now=start+420000+3599999;traffic();profile.sync_clock(now);assert(hub.sends==1);
+    test_now++;hub.on_frame(message(0x70,{255,255,0,0,0,0}));
+    profile.sync_clock(now);assert(hub.sends==2); // Invalid broadcasts do not reset absence.
+    hub.done(true,{});hub.on_frame(message(0x70,{34,12,15,12,2,26}));assert(!gateway.pending());
+    test_now+=300000;traffic();profile.sync_clock(now);assert(hub.sends==2);
+    // Fresh valid time restores the ordinary drift path and its five-minute spacing.
+    hub.on_frame(message(0x70,{30,12,15,12,2,26}));profile.sync_clock(now);assert(hub.sends==3);
+  }
+}
 int main() {
   setting_optimism();
   setenv("TZ","CET-1CEST,M3.5.0,M10.5.0/3",1);tzset();test_now=100;
@@ -308,6 +339,7 @@ int main() {
   holiday_optimism();
   holiday_controls();
   clock_diagnostic();
+  missing_clock_sync();
   test_now=100;
   End end(&p);p.set_holiday_end(&end);
   datetime::DateTimeCall call;call.y=2026;call.m=12;call.d=18;call.h=14;call.mi=37;

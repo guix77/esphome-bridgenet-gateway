@@ -4,7 +4,7 @@
 
 - Keep work focused. Reuse existing code/evidence and tools; avoid unrelated
   refactoring, speculative features and unnecessary abstractions or scripts.
-- Keep version 0.1.0. Use targeted, proportionate checks; stop once the requested
+- Keep version 0.1.1. Use targeted, proportionate checks; stop once the requested
   behavior is established. Documentation-only work normally needs link,
   consistency and privacy checks, not tests, builds, device access or OTA.
 - Distinguish automated results, observed facts, owner/community reports and

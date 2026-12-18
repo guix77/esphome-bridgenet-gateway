@@ -5,7 +5,7 @@ button:
 
 substitutions:
   device_name: bridgenet-gateway
-  component_source: github://guix77/esphome-bridgenet-gateway@v0.1.0
+  component_source: github://guix77/esphome-bridgenet-gateway@v0.1.1
 
 esphome:
   name: ${device_name}
@@ -14,7 +14,7 @@ esphome:
   min_version: 2026.11.0
   project:
     name: guix77.esphome-bridgenet-gateway
-    version: 0.1.0
+    version: 0.1.1
 
 esp32:
   board: esp32-c6-devkitm-1
