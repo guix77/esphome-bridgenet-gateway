@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Feedback & compatibility
+    url: https://github.com/guix77/esphome-bridgenet-gateway/discussions/1
+    about: Share your installation, tested equipment and observations.
+  - name: Questions & help
+    url: https://github.com/guix77/esphome-bridgenet-gateway/discussions/2
+    about: Ask questions about installation, configuration and everyday use.

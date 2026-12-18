@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a reproducible bug with the gateway.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For questions, setup help and feature suggestions, use [Questions & help](https://github.com/guix77/esphome-bridgenet-gateway/discussions/2).
+        Share installation reports in [Feedback & compatibility](https://github.com/guix77/esphome-bridgenet-gateway/discussions/1).
+
+  - type: input
+    id: device
+    attributes:
+      label: BridgeNet equipment model
+      placeholder: Chaffoteaux Aquanext Split Inverter 270 L
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Gateway version
+      placeholder: v0.1.0
+    validations:
+      required: true
+
+  - type: input
+    id: adapter
+    attributes:
+      label: eBUS adapter model
+      placeholder: ebusd Adapter v5 C6 Stick
+    validations:
+      required: true
+
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation method
+      options:
+        - Web installer
+        - ESPHome packages
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug description
+      description: Describe the bug, expected behavior and steps to reproduce it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and additional information
+      description: Include relevant log excerpts or screenshots. Remove credentials and identifying device information before posting.
+    validations:
+      required: false

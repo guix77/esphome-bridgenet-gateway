@@ -55,13 +55,15 @@ for attribution.
 ### Test your equipment
 
 Share your equipment model, adapter and observations to help qualify compatibility
-and improve the gateway. See the [development guide](docs/development.md#maintaining-evidence-and-contributions)
+and improve the gateway in the [compatibility feedback discussion](https://github.com/guix77/esphome-bridgenet-gateway/discussions/1).
+See the [development guide](docs/development.md#maintaining-evidence-and-contributions)
 for testing and code contributions.
 
 ### A question, an observation or a result to share?
 
-Join the [BridgeNet discussion on the Home Assistant forum](https://community.home-assistant.io/t/ariston-group-integration-via-ebusd/738887)
-or [report a reproducible bug on GitHub](https://github.com/guix77/esphome-bridgenet-gateway/issues).
+Join the [questions and help discussion](https://github.com/guix77/esphome-bridgenet-gateway/discussions/2).
+Use [GitHub issues](https://github.com/guix77/esphome-bridgenet-gateway/issues/new/choose)
+for reproducible bugs only.
 
 ### Support my work
 
