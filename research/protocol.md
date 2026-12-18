@@ -45,6 +45,14 @@ is little-endian in the examined data, but width alone does not establish type,
 signedness, unit or sentinel interpretation. Nimbus counter-pair semantics and
 `7fff` unavailability are not applied universally to Aquanext.
 
+Static analysis of the [Chaffoteaux Honeywell thermostat dump](https://github.com/ysard/ebusd_configuration_chaffoteaux_bridgenet/blob/f91da482a1ec4fa4328190a36197bc5816420c9f/hardware_reversing/flash%2Beeprom.bin.tar.gz)
+reported scalar widths 1, 2, 2, 2, 0, 1, 1, 1 bytes for DGTO type bits
+5–7 of the first wire byte. This agrees with the supported classes and suggests
+additional widths for `20–3f`, `a0–bf` and `e0–ff`; those remain unsupported
+without local wire qualification. Its constructor's zone-byte meaning is not
+assigned to Aquanext: local multi-value `2010`/`200f` observations require a flag
+per value, not one final zone byte. No decoder or transport change follows.
+
 Only full `2000` masks and `00` without values have evidence. The per-register
 bitmap interpretation for partial masks remains a hypothesis; production decoding
 reports such masks as unsupported. More than eight response IDs cannot be

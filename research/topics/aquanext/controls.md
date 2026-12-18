@@ -17,6 +17,19 @@ physical meaning to each register remains unproven. `da46` is observed but unnam
 Other retained leads include `ca2a`, `712b`, `7e2b`, `2010/0591`, serial `2031` and
 `63a0`; none was newly searched during stage 4.
 
+Bounded reads on 17 December 2026 retained these unresolved control leads:
+
+| ID | Direct read result | Broadcast `2001`/`fe` observation |
+|---|---|---|
+| `ca2a` | `2000`/`7c`: unavailable; `2001`/`7c`: empty | Matching `200e`, value/min/max 6/3/10 |
+| `da46` | `2001`/`7c`: 170, limits 0–255 | Matching candidate |
+| `d69a`, `c29a` | `2001`/`7c`: 1 and 0, limits 0–255 | No matching candidate |
+| `0591` | `2001`/`7c`: empty | No matching candidate |
+
+The reference's normal/reduced-setpoint suggestion for `ca2a` and the individual
+meanings of these IDs remain unverified. Matching broadcasts do not prove query
+causality. No writes were sent; sessions were closed and normal acquisition restored.
+
 The owner's May 2026 report says `63a0` works but physical sensor position remains
 uncertain. Their holiday `2071` interpretation and unreliable complete read were
 recorded in the audit. Seven zero bytes on Nimbus do not invalidate an Aquanext

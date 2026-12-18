@@ -9,6 +9,7 @@ original records; historical descriptions do not redefine current behavior in
 
 | Topic | Status / next evidence |
 |---|---|
+| [Register inventory](registers.md) | Concise read/write evidence, installer mappings, formats and unresolved candidates. |
 | [Acquisition and publication](acquisition.md) | Implemented; detailed timing and broader-group experiments are deferred. |
 | [Controls](controls.md) | Existing adoption evidence; [Silent IHM correlation is observed](controls.md#silent-haihm-correlation-17-december-2026); [Boost sustained ON during heat demand is owner-confirmed](controls.md#sustained-boost-during-heat-demand-17-december-2026). Six-control optimistic presentation accepted by owner. |
 | [Clock](clock.md) | Local synchronization and publication observed; untested transitions remain scoped in the evidence. |
@@ -49,47 +50,48 @@ access code: `234`. Heater main-board and HMI software versions are recorded in
 P19/P20 below; these are not the gateway version.
 
 “Not recorded” means no value was supplied. Labels, leading zeros and ambiguous
-display readings are preserved. The register column distinguishes existing
-[supplied-reference](../../../reference/ebusd/config/aquanext.csv) definitions from
-candidate matches by label. A reference definition alone does not validate the
-numbered IHM entry against bus traffic; P3 has the linked IHM/bus trial.
+display readings are preserved. Register correspondences and their evidence levels
+are centralized in the [register inventory](registers.md#installer-settings),
+including [temperature mappings](registers.md#temperatures) and
+[structured commands](registers.md#structured-commands). A menu label alone does
+not establish a register mapping.
 
-| Installer entry | Observed value, options or function | Existing register correspondence / evidence |
-|---|---|---|
-| P1 HC-HP | OFF, HCHP, HP40°C, HP24 | Not mapped |
-| P2 ANTBACT | Antibacterial enablement; state not recorded | Reference `0b20`, `anti_legionella`; [write evidence](controls.md#antibacterial-enablement-write-validation) |
-| P3 T ANTB | 65 °C; read/write validated | `7d26`; [IHM/bus validation](controls.md#antibacterial-temperature-write-validation) |
-| P4 SET MAX | Not recorded | Reference `6b2d`, `installer_p4_set_max` |
-| P5 SET MIN | Not recorded | Reference `662d`, `installer_p5_set_min` |
-| P6 I-M TMIN | 50 °C | Strong numerical match `738e`; [read evidence](measurements.md#installer-parameters-and-temperature-candidates), differential semantics pending |
-| P7 TMAX HP | Not recorded | Reference `692d`, `installer_p7_tmax_hp` |
-| P8 TMINAIR | Not recorded | Reference `672d`, `installer_p8_tminair` |
-| P9 HYST HP | Not recorded | Reference `6a2d`, `installer_p9_hyst_hp` |
-| P10 TANKVOL | 270 L | `4c2d`, [individual read](measurements.md#tank-volume-read) |
-| P11 PV MODE | OFF, HP, HE, HP HE | Not mapped |
-| P12 PV TSET | 62 °C | Strong numerical match `6e8b`; [read evidence](measurements.md#installer-parameters-and-temperature-candidates), differential semantics pending |
-| P13 SG MODE | OFF/ON | Not mapped |
-| P14 SYSMODE | STD, OUT, PRHE, SYS | Not mapped |
-| P15 BUZZER | ON/OFF | Not mapped |
-| P16 SILENT | OFF/ON; currently OFF | Candidate `0b21`; [bus read/write validated](controls.md#silent-generic-register-trial), IHM correlation pending |
-| P17 CHARGE | Not recorded | Not mapped |
-| P18 FACT RS | Not recorded | Not mapped |
-| P19 MB SW | 03.01.02 | Strong match in `2002 / 00 00 00`; [identity response](identity.md#firmware-identification) |
-| P20 HMI SW | 04.02.08 | Not mapped |
-| P21 T LOW | Not recorded | Candidate `6413`, reference `tank_low_temp` |
-| P22 T HIGH | Displayed as P23 on this IHM; value not recorded | Candidate `6313`, reference `tank_high_temp` |
-| P23 T DOME | Not recorded | Candidate `6713`, reference `tank_dome_temp` |
-| P24 T AIR | Not recorded | Candidate `6513`, reference `outdoor_temp` |
-| P25 T EVAP | Not recorded | Reference `6613`, `refrigerant_evaporator_temp`; [later heating correlation](measurements.md#p25p26-owner-ihm-and-ha-correlation-16-december-2026) |
-| P26 T SUCT | Not recorded | Reference `6c13`, `refrigerant_suction_temp`; [later heating correlation](measurements.md#p25p26-owner-ihm-and-ha-correlation-16-december-2026) |
-| P27 T COND | Not recorded | Candidate `7cfa`, reference `refrigerant_condenser_temp` |
-| P28 T DISC | Not recorded | Candidate `7bfa`, reference `refrigerant_hot_gas_temp` |
-| P29 T SH | 5 °C | [Later comparisons](measurements.md#owner-ihmha-comparisons-17-december-2026) rule out direct `68a0` mapping; P26 − P25 remains a hypothesis |
-| P30 ERRORS | History below | [History response correlations](error/README.md#error-history-p30) through `2002 / 04 xx`; distinct from passive `2004` Error code |
-| P31 WI-FI SET | OFF/ON | Not mapped |
-| P32 F ANTB | 30 DAYS | [Multi-value qualification](measurements.md#p32-multi-value-qualification-17-december-2026): `712b`, minutes through 20 days and code 28860 for 30 days |
-| P33 POWER | ON/OFF | Reference `0220`, `power`; [write evidence](controls.md#power-write-validation) |
-| P34 HP TYPE | MASt (probable display reading) | Not mapped |
+| Installer entry | Observed value, options or function |
+|---|---|
+| P1 HC-HP | OFF, HCHP, HP40°C, HP24 |
+| P2 ANTBACT | Antibacterial enablement; state not recorded |
+| P3 T ANTB | 65 °C |
+| P4 SET MAX | Not recorded |
+| P5 SET MIN | Not recorded |
+| P6 I-M TMIN | 50 °C |
+| P7 TMAX HP | Not recorded |
+| P8 TMINAIR | Not recorded |
+| P9 HYST HP | Not recorded |
+| P10 TANKVOL | 270 L |
+| P11 PV MODE | OFF, HP, HE, HP HE |
+| P12 PV TSET | 62 °C |
+| P13 SG MODE | OFF/ON |
+| P14 SYSMODE | STD, OUT, PRHE, SYS |
+| P15 BUZZER | ON/OFF |
+| P16 SILENT | OFF/ON; currently OFF |
+| P17 CHARGE | Not recorded |
+| P18 FACT RS | Not recorded |
+| P19 MB SW | 03.01.02 |
+| P20 HMI SW | 04.02.08 |
+| P21 T LOW | Not recorded |
+| P22 T HIGH | Displayed as P23 on this IHM; value not recorded |
+| P23 T DOME | Not recorded |
+| P24 T AIR | Not recorded |
+| P25 T EVAP | Not recorded |
+| P26 T SUCT | Not recorded |
+| P27 T COND | Not recorded |
+| P28 T DISC | Not recorded |
+| P29 T SH | 5 °C |
+| P30 ERRORS | History below |
+| P31 WI-FI SET | OFF/ON |
+| P32 F ANTB | 30 DAYS |
+| P33 POWER | ON/OFF |
+| P34 HP TYPE | MASt (probable display reading) |
 
 The P22/P23 numbering discrepancy is unresolved; the transcription does not
 renumber subsequent entries or establish which sensor each IHM item reads.

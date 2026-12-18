@@ -21,8 +21,9 @@ The original local note records one `2000` read per register for `63a0`,
 | `6d13` | `01 d9 00` = 21.7 °C | Unknown temperature candidate |
 | `d140` | `01 37` = 55 | Unknown byte; potential configuration-change counter |
 
-Existing P4/P5/P7–P10, P16 and P21–P28 register correspondences remain in the [owner IHM
-inventory](README.md#owner-ihm-inventory). P25/P26 ordering was disputed
+P4/P5/P7–P10, P16 and P21–P28 register correspondences are indexed in the
+[register inventory](registers.md); original menu readings remain in the
+[owner IHM inventory](README.md#owner-ihm-inventory). P25/P26 ordering was disputed
 in external sources. The [owner's 16 December heating observation](#p25p26-owner-ihm-and-ha-correlation-16-december-2026)
 correlates P25/`6613` and P26/`6c13` between IHM and HA, supporting the existing
 reference order. P29's displayed value matched their difference. The [17 December comparisons](#owner-ihmha-comparisons-17-december-2026)
@@ -87,8 +88,12 @@ independent validation against an AquaNext cloud account.
 Community observations associate `41af`/`42af` with heat runs, and propose duration
 meanings for `40af`/`44af`. Actual units, reset behavior and monotonicity remain open;
 the external time series includes changing/nonmonotonic values. Do not expose them as
-confirmed lifetime counters. Implemented Developer instrumentation uses neutral names; compare after normal heating. `43af` was reported externally but not read in this
-test series.
+confirmed lifetime counters. Implemented Developer instrumentation uses neutral names; compare after normal heating.
+
+On 17 December 2026, a bounded `2000`/`7c` read of `43af` returned
+availability `01` and uint16 value **3148**. This establishes readability, not
+units or counter semantics. No write was sent; the session was closed and normal
+acquisition restored.
 
 ### `xxd8` family
 
@@ -140,7 +145,36 @@ CSV](https://github.com/wrongisthenewright/ebusd-configuration-ariston-bridgenet
 [andrei-marinache Velis reverse
 engineering](https://github.com/andrei-marinache/ariston-esp32/blob/master/DEBUG.md),
 [kredow boiler protocol](https://github.com/kredow/ariston-ebus-prococol). These are
-leads, not AquaNext register definitions. No need to implement or test them now.
+leads, not AquaNext register definitions.
+
+Bounded cross-device follow-ups on 17–18 December 2026 produced these
+additional negative results. Empty `2001` replies were reported as
+`truncated_value`; no value or unit can be inferred from them.
+
+| IDs | `2000`/`7c` | `2001`/`7c` | Broadcast `2001`/`fe` |
+|---|---|---|---|
+| `7c4f`, `714f`, `6c4f`, `6d4f`, `d34b`, `c44b`, `c446`, `4013`, `762d` | Mask `00` | Empty | No matching candidate |
+| `6e4f`, `704f`, `ca46`, `c94b`, `d946`, `40d1`, `56d1`, `47d1` | See earlier batch above | Empty | No matching candidate |
+| `d746`, `15f3`, `d3f2`, `db46` | Mask `00` in earlier batch | Empty | Candidates below |
+| `5e47`, `cb46` | Mask `00` | Empty | No matching candidate |
+
+| Broadcast candidate ID | Value | Min | Max |
+|---|---:|---:|---:|
+| `d746` | 1 | 0 | 255 |
+| `15f3` | 0 | 0 | 1 |
+| `d3f2` | 0 | 0 | 255 |
+| `db46` | 170 | 0 | 255 |
+
+Matching broadcasts do not prove causality or the hypothesized meanings.
+Repeated `d946`/`5e47` reads on 18 December returned no value; no shower-count
+or remaining-time interpretation was established. Sessions were closed and normal
+acquisition restored; no write, discovery scan or reset was sent. These results
+do not establish availability in every operating state.
+
+The [Velis ESPHome decoder](https://github.com/andrei-marinache/ariston-esp32/blob/14578b2af893a0ad0928f77b1282e0b4356902e4/ariston-esp32.yaml#L124)
+uses positional UART telemetry without a `2000` availability mask. Its panel and
+water-temperature interpretations do not establish Aquanext register meanings
+or a topology requirement.
 
 Avoid unqualified discovery/reset transactions: earlier project notes identify `203b` as
 disruptive on other devices. Do not confuse register scanning with safe, validated

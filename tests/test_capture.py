@@ -6,6 +6,18 @@ from bridgenet_cli.capture import CaptureWriter, Replay, parse_log
 from bridgenet_cli.telegram import crc_of, escape, parse_telegram
 
 
+@pytest.mark.parametrize(("logical", "wire", "crc"), [
+    ("a9", "a900", 0xed),
+    ("aa", "a901", 0xec),
+    ("a9aa", "a900a901", 0x8a),
+    ("77fe201004a9aa00", "77fe201004a900a90100", 0xef),
+])
+def test_escaped_crc_vectors(logical, wire, crc):
+    data = bytes.fromhex(logical)
+    assert escape(data) == bytes.fromhex(wire)
+    assert crc_of(data) == crc
+
+
 def test_capture_gap_and_ansi():
     stream=io.StringIO(); writer=CaptureWriter(stream)
     for seq in (1,2,4): writer.log('prefix BN '+json.dumps({'v':1,'kind':'uart','boot':1,'seq':seq})+'\x1b[0m')
