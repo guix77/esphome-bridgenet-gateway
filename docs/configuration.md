@@ -63,6 +63,16 @@ For new or overridden equipment entities, retain `device_id: aquanext_device`;
 gateway diagnostics belong to the main device. HA enablement defaults are initial
 registry defaults rather than overrides of a user's existing registry choices.
 
+## Customization
+
+Home Assistant is the supported integration. A personal
+[package configuration](installation.md#esphome-packages-installation) can extend
+the firmware with other ESPHome components. Alternative integrations, including
+REST or MQTT, are user-maintained customizations outside the project's support
+scope; neither is enabled in the supplied firmware. A setup without Home Assistant
+also needs an alternative ESPHome time source and timezone for clock-dependent
+functions.
+
 ## Bus and read policy
 
 The validated Stick uses RX GPIO14, TX GPIO15, both inverted, UART 2400 8N1.

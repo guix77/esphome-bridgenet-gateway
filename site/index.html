@@ -8,6 +8,9 @@
   <style>
     :root{font:17px/1.65 system-ui,sans-serif;color:#173c3b;background:#f2f6f3;color-scheme:light}*{box-sizing:border-box}body{margin:0}main{max-width:780px;margin:auto;padding:64px 24px}header{margin-bottom:40px}.eyebrow{font-size:.8rem;text-transform:uppercase;letter-spacing:.14em;color:#37685f}h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.08;letter-spacing:-.04em;margin:16px 0 24px}h2{font-size:1.4rem;margin-top:0}p{margin:12px 0}section{padding:28px;border:1px solid #ccdcd3;border-radius:20px;background:#fff;margin:20px 0}a{color:#08685a;text-underline-offset:4px}button{font:inherit;background:#08685a;color:white;border:0;border-radius:10px;padding:12px 24px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #b76120;outline-offset:4px}li{margin:10px 0}.muted{color:#4d6661;font-size:.92rem}footer{margin-top:32px;font-size:.9rem}.links{display:flex;flex-wrap:wrap;gap:12px 24px}[hidden]{display:none!important}
   </style>
+  <style>
+    .participation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.participation-grid h3{margin-top:0}.support{text-align:center;border-top:1px solid #ccdcd3;margin-top:24px;padding-top:16px}.support img{max-width:100%;height:auto}@media(max-width:600px){.participation-grid{grid-template-columns:minmax(0,1fr)}}
+  </style>
 </head>
 <body>
 <main>
@@ -38,6 +41,25 @@
     <h2 id="packages-title">Prefer ESPHome packages?</h2>
     <p>Install Standard from your own ESPHome configuration. Add the optional Developer package for advanced diagnostics and protocol tools.</p>
     <p><a href="https://github.com/guix77/esphome-bridgenet-gateway/blob/main/docs/installation.md#esphome-packages-installation">Install with packages</a> · <a href="https://github.com/guix77/esphome-bridgenet-gateway/blob/main/docs/developer.md#install-the-extension">Add Developer</a></p>
+  </section>
+  <section aria-labelledby="participate-title">
+    <h2 id="participate-title">Contribute to the project</h2>
+    <div class="participation-grid">
+      <article aria-labelledby="test-title">
+        <h3 id="test-title">Test your equipment</h3>
+        <p>Share your equipment model, adapter and observations to help qualify compatibility and improve the gateway.</p>
+        <p><a href="https://github.com/guix77/esphome-bridgenet-gateway/blob/main/docs/development.md#maintaining-evidence-and-contributions">Testing and code contributions</a></p>
+      </article>
+      <article aria-labelledby="discussion-title">
+        <h3 id="discussion-title">A question or a result to share?</h3>
+        <p><a href="https://community.home-assistant.io/t/ariston-group-integration-via-ebusd/738887">Join the Home Assistant discussion</a> or <a href="https://github.com/guix77/esphome-bridgenet-gateway/issues">report a reproducible bug on GitHub</a>.</p>
+      </article>
+    </div>
+    <div class="support" aria-labelledby="support-title">
+      <h3 id="support-title">Support my work</h3>
+      <p>If this gateway is useful to you, you can support my work with a coffee.</p>
+      <p><a href="https://buymeacoffee.com/guix77"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&amp;logoColor=000000" alt="Buy Me a Coffee"></a></p>
+    </div>
   </section>
   <footer class="links">
     <a href="https://github.com/guix77/esphome-bridgenet-gateway">Project and documentation</a>

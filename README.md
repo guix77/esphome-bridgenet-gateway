@@ -1,9 +1,8 @@
 # ESPHome BridgeNet gateway
 
-Connect BridgeNet/eBUS equipment to Home Assistant through an ESPHome gateway.
-**One ESP eBUS adapter. Flash it from your browser. Add it to Home Assistant.**
+One ESP eBUS adapter. Flash it from your browser. Add it to Home Assistant.
 
-Read measurements and control supported equipment locally through Home Assistant's
+Read measurements and control supported BridgeNet equipment locally through Home Assistant's
 built-in ESPHome integration. No ebusd server, MQTT broker, Home Assistant YAML
 or custom integration required. No cloud service needed for daily use.
 
@@ -32,14 +31,38 @@ Available features include temperatures, energy counters, heating modes, Boost,
 setpoints, weekly schedule display, holidays and diagnostics. See the
 [entity reference](docs/entities.md) for defaults and limitations.
 
-## Advanced use and contributions
+## Advanced use and development
 
 - [ESPHome packages](docs/installation.md#esphome-packages-installation) — customize your firmware.
 - [Documentation](docs/README.md) — user guides and developer references.
 - [Developer extension](docs/developer.md) — optional diagnostics and protocol tools.
-- [Contribute](docs/development.md) — local development and contribution guidance.
 - [Research](research/README.md) — protocol findings, device observations and open questions.
 - [Remaining work](TODO.md) and [changelog](CHANGELOG.md).
 
+## License
+
 Licensed under [GPL v3](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md)
 for attribution.
+
+## Contribute to the project
+
+### Test your equipment
+
+Share your equipment model, adapter and observations to help qualify compatibility
+and improve the gateway. See the [development guide](docs/development.md#maintaining-evidence-and-contributions)
+for testing and code contributions.
+
+### A question, an observation or a result to share?
+
+Join the [BridgeNet discussion on the Home Assistant forum](https://community.home-assistant.io/t/ariston-group-integration-via-ebusd/738887)
+or [report a reproducible bug on GitHub](https://github.com/guix77/esphome-bridgenet-gateway/issues).
+
+### Support my work
+
+If this gateway is useful to you, you can support my work with a coffee.
+
+<div align="center">
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/guix77)
+
+</div>
