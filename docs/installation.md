@@ -7,7 +7,7 @@ Use packages to add Developer or customize your configuration.
 
 ## Prerequisites
 
-The supported reference hardware is the **ebusd Adapter v5 C6 Stick** and the
+The supported reference hardware is the **[ebusd Adapter v5 C6 Stick](https://www.elecrow.com/ebus-adapter-stick-c6.html)** and the
 currently qualified equipment is the **Chaffoteaux Aquanext Split Inverter 270 L**.
 Other adapters and equipment are unverified; see the
 [hardware qualification record](../research/topics/aquanext/README.md#qualification-summary).

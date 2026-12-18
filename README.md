@@ -10,7 +10,7 @@ or custom integration required. No cloud service needed for daily use.
 
 ### Chaffoteaux Aquanext Split Inverter
 
-Tested on the **270 L** model with an **ebusd Adapter v5 C6 Stick**.
+Tested on the **270 L** model with an **[ebusd Adapter v5 C6 Stick](https://www.elecrow.com/ebus-adapter-stick-c6.html)**.
 The gateway and water heater appear as separate devices in Home Assistant.
 
 Available features include temperatures, energy counters, heating modes, Boost,
