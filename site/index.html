@@ -6,10 +6,10 @@
   <meta name="description" content="One ESP eBUS adapter, a browser flash, and Home Assistant. Local BridgeNet monitoring and control without ebusd, MQTT or Home Assistant YAML.">
   <title>ESPHome BridgeNet gateway</title>
   <style>
-    :root{font:17px/1.65 system-ui,sans-serif;color:#173c3b;background:#f2f6f3;color-scheme:light}*{box-sizing:border-box}body{margin:0}main{max-width:780px;margin:auto;padding:64px 24px}header{margin-bottom:40px}.eyebrow{font-size:.8rem;text-transform:uppercase;letter-spacing:.14em;color:#37685f}h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.08;letter-spacing:-.04em;margin:16px 0 24px}h2{font-size:1.4rem;margin-top:0}p{margin:12px 0}section{padding:28px;border:1px solid #ccdcd3;border-radius:20px;background:#fff;margin:20px 0}a{color:#08685a;text-underline-offset:4px}button{font:inherit;background:#08685a;color:white;border:0;border-radius:10px;padding:12px 24px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #b76120;outline-offset:4px}li{margin:10px 0}.muted{color:#4d6661;font-size:.92rem}footer{margin-top:32px;font-size:.9rem}.links{display:flex;flex-wrap:wrap;gap:12px 24px}[hidden]{display:none!important}
+    :root{font:17px/1.65 system-ui,sans-serif;color:#173c3b;background:#f2f6f3;color-scheme:light}*{box-sizing:border-box}body{margin:0}main{max-width:780px;margin:auto;padding:64px 24px}header{margin-bottom:40px}.eyebrow{font-size:.8rem;text-transform:uppercase;letter-spacing:.14em;color:#37685f}h1{font-size:clamp(2rem,6vw,3.8rem);line-height:1.08;letter-spacing:-.04em;margin:16px 0 24px}h2{font-size:1.4rem;margin-top:0}p{margin:12px 0}section{padding:28px;border:1px solid #ccdcd3;border-radius:20px;background:#fff;margin:20px 0}a{color:#08685a;text-underline-offset:4px}button{font:inherit;background:#08685a;color:white;border:0;border-radius:10px;padding:12px 24px;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #b76120;outline-offset:4px}li{margin:10px 0}.muted{color:#4d6661;font-size:.92rem}footer{margin-top:32px;font-size:.75em;text-align:center}.links{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 24px}[hidden]{display:none!important}
   </style>
   <style>
-    .participation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.participation-grid h3{margin-top:0}.support{text-align:center;border-top:1px solid #ccdcd3;margin-top:24px;padding-top:16px}.support img{max-width:100%;height:auto}@media(max-width:600px){.participation-grid{grid-template-columns:minmax(0,1fr)}}
+    .participation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.participation-grid article{display:flex;flex-direction:column}.participation-grid article+article{border-left:1px solid #ccdcd3;padding-left:24px}.participation-grid h3{margin:0 0 8px}.participation-grid .participation-action{margin-top:auto;padding-top:12px;font-weight:600}.support{text-align:center;border-top:1px solid #ccdcd3;margin-top:24px;padding-top:16px}.support img{max-width:100%;height:auto}@media(max-width:600px){.participation-grid{grid-template-columns:minmax(0,1fr)}.participation-grid article+article{border-left:0;border-top:1px solid #ccdcd3;padding:24px 0 0}}
   </style>
 </head>
 <body>
@@ -46,13 +46,14 @@
     <h2 id="participate-title">Contribute to the project</h2>
     <div class="participation-grid">
       <article aria-labelledby="test-title">
-        <h3 id="test-title">Test your equipment</h3>
-        <p>Share your equipment model, adapter and observations to help qualify compatibility and improve the gateway.</p>
-        <p><a href="https://github.com/guix77/esphome-bridgenet-gateway/discussions/1">Share compatibility feedback</a> · <a href="https://github.com/guix77/esphome-bridgenet-gateway/blob/main/docs/development.md#maintaining-evidence-and-contributions">Code contributions</a></p>
+        <h3 id="test-title">Test &amp; share</h3>
+        <p>Share your setup and observations to help improve compatibility.</p>
+        <p class="participation-action"><a href="https://github.com/guix77/esphome-bridgenet-gateway/discussions/1">Share your results →</a></p>
       </article>
       <article aria-labelledby="discussion-title">
-        <h3 id="discussion-title">A question or a result to share?</h3>
-        <p><a href="https://github.com/guix77/esphome-bridgenet-gateway/discussions/2">Ask questions and get help</a>. Use <a href="https://github.com/guix77/esphome-bridgenet-gateway/issues/new/choose">GitHub issues</a> for reproducible bugs only.</p>
+        <h3 id="discussion-title">Questions &amp; help</h3>
+        <p>Get help with installation, configuration and everyday use.</p>
+        <p class="participation-action"><a href="https://github.com/guix77/esphome-bridgenet-gateway/discussions/2">Ask a question →</a></p>
       </article>
     </div>
     <div class="support" aria-labelledby="support-title">
