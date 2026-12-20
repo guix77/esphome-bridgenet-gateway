@@ -3,8 +3,8 @@ substitutions:
   variant: bridgenet-aquanext
 
 packages:
-  firmware: github://guix77/esphome-bridgenet-gateway/packages/aquanext/distribution.yaml@v0.1.1
+  firmware: github://guix77/esphome-bridgenet-gateway/packages/aquanext/distribution.yaml@v0.1.2
 
 dashboard_import:
-  package_import_url: github://guix77/esphome-bridgenet-gateway/firmware/aquanext.yaml@v0.1.1
+  package_import_url: github://guix77/esphome-bridgenet-gateway/firmware/aquanext.yaml@v0.1.2
   import_full_config: false

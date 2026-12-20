@@ -485,6 +485,9 @@ void Research::loop() {
   // One short flush per iteration; never log or delay inside UART callbacks.
   Event e;
   if (events_.pop(e)) {
+    if(std::strcmp(e.kind,"control_result")==0 || std::strcmp(e.kind,"write_result")==0)
+      ESP_LOGI("bridgenet.control","Command 0x%04x request %d: %s %s",unsigned((e.pb<<8)|e.sb),
+               int(e.request_id),e.status,e.detail);
     if (std::strcmp(e.kind, "stats") == 0) { emit_stats(e); return; }
     char hex[65]; for (size_t i=0;i<e.len;i++) std::snprintf(hex+2*i,3,"%02x",e.data[i]); hex[2*e.len]=0;
     if(std::strcmp(e.kind,"cache")==0) {

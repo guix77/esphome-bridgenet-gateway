@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2 — 2026-12-20
+
+- Fix Sunday clock writes using weekday 0, and accept those device broadcasts
+  for timestamp publication, drift checks and missing-clock detection.
+- Decode Sunday 0 in the CLI while retaining compatibility with Sunday 7.
+- Log command admission, transmission and results separately from bus traffic,
+  with output deferred outside transport callbacks.
+
 ## 0.1.1 — 2026-12-18
 
 - Recover missing device clock broadcasts through the optional Sync clock control

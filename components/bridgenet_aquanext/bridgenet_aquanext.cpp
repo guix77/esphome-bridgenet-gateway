@@ -108,7 +108,7 @@ void AquanextProfile::frame(const ebus::EBUSDecodedFrame &f,bool response,uint32
   state.size=f.data_len<=sizeof(state.data)?f.data_len:0;
   std::copy_n(f.data,state.size,state.data);publish();
   if(cmd==0x2070 && state.size>=6 && state.data[0]<60 && state.data[1]<24 &&
-     state.data[4]>=1 && state.data[4]<=7 && valid_date(2000+state.data[5],state.data[3],state.data[2]))
+     state.data[4]<=7 && valid_date(2000+state.data[5],state.data[3],state.data[2]))
     clock_last_valid_=state.received;
 }
 void AquanextProfile::write_sent(const WriteCommand &w) {
@@ -171,7 +171,7 @@ static constexpr int64_t CLOCK_SYNC_TOLERANCE_SECONDS=120;
 bool AquanextProfile::clock_drift(const ESPTime &now,int64_t &drift) const {
   const auto &clock=broadcast_state_[1];
   if(!now.is_valid() || !clock.fresh(millis(),120000) || clock.size<6 ||
-     clock.data[4]<1 || clock.data[4]>7)return false;
+     clock.data[4]>7)return false;
   time_t observed{};
   if(!local_epoch(2000+clock.data[5],clock.data[3],clock.data[2],clock.data[1],clock.data[0],observed))return false;
   drift=int64_t(now.timestamp)-observed-uint32_t(millis()-clock.received)/1000;

@@ -17,3 +17,11 @@ def test_invalid_clock_is_raw_evidence():
 def test_wrong_weekday_does_not_hide_calendar():
     result = decode_clock_payload(bytes([0, 11, 15, 12, 1, 26]))
     assert result['status'] == 'ok' and not result['weekday_matches']
+
+
+def test_sunday_zero_and_legacy_seven():
+    for weekday in (0, 7):
+        value = decode_clock_payload(bytes([32, 17, 20, 12, weekday, 26, 0]))
+        assert value['status'] == 'ok' and value['weekday_matches']
+        assert value['local_time'] == '2026-12-20T17:32'
+    assert decode_clock_payload(bytes([32, 17, 20, 12, 8, 26]))['status'] == 'invalid'

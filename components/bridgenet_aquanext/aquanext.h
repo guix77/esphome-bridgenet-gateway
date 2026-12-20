@@ -72,13 +72,13 @@ inline bool valid_date(int year,int month,int day) {
   constexpr int days[]={31,28,31,30,31,30,31,31,30,31,30,31};
   return day<=days[month-1]+(month==2 && year%4==0);
 }
-// ebusd VTM + HDA: minute/hour, day/month/weekday/year-2000. No timezone conversion.
+// Minute/hour, day/month/weekday/year-2000. Aquanext uses Sunday=0 (not HDA's 7).
 inline WriteCommand encode_clock(int year,int month,int day,int hour,int minute) {
   WriteCommand w;w.dst=0xfe;w.command=0x2070;
   if(!valid_date(year,month,day) || hour<0 || hour>23 || minute<0 || minute>59)return w;
   int days=0;for(int y=2000;y<year;y++)days+=365+(y%4==0);
   for(int m=1;m<month;m++)for(int d=1;valid_date(year,m,d);d++)days++;
-  const int weekday=(days+day-1+5)%7+1; // 2000-01-01 was Saturday (6).
+  const int weekday=(days+day-1+6)%7; // 2000-01-01 was Saturday (6).
   w.data[0]=minute;w.data[1]=hour;w.data[2]=day;w.data[3]=month;
   w.data[4]=weekday;w.data[5]=year-2000;w.len=6;w.valid=true;return w;
 }

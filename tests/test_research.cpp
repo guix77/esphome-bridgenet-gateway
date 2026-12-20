@@ -97,6 +97,8 @@ void encoders() {
   assert(encode_setting(0xc028,2).valid);assert(!encode_setting(0xc028,0).valid);
   assert(encode_setting(0x6226,160).valid && encode_setting(0x7d26,700).valid);
   w=encode_clock(2026,12,15,12,34);assert(w.valid && w.len==6 && w.data[4]==2);
+  w=encode_clock(2026,12,20,17,32);assert(w.valid && w.len==6 && w.data[4]==0);
+  w=encode_clock(2000,1,1,12,0);assert(w.valid && w.data[4]==6);
   assert(!encode_clock(2025,2,29,12,0).valid);assert(encode_clock(2024,2,29,12,0).valid);
   w=encode_holidays(false,0,0,0,0,0,0);assert(w.valid && w.len==7 && w.data[0]==0 && w.data[6]==255);
   w=encode_holidays(true,2026,12,20,12,30,1);assert(w.valid && w.data[0]==3 && w.data[6]==1);

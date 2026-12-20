@@ -106,7 +106,7 @@ void AquanextProfile::publish() {
   }
   text_value(business_text_[1],error_value);
   const auto &clock=broadcast_state_[1];std::string clock_value;
-  if(clock.seen && clock.size>=6 && clock.data[4]>=1 && clock.data[4]<=7)
+  if(clock.seen && clock.size>=6 && clock.data[4]<=7)
     clock_value=local_timestamp(2000+clock.data[5],clock.data[3],clock.data[2],clock.data[1],clock.data[0]);
   if(business_text_[2] && !clock_value.empty() && clock.observation!=clock_published_observation_) {
     business_text_[2]->publish_state(clock_value);

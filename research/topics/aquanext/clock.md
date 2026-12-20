@@ -5,6 +5,35 @@ Dates, firmware revisions, sources and limitations below are retained from the
 original records; historical descriptions do not redefine current behavior in
 [the user documentation](../../../docs/entities.md).
 
+## Sunday clock correction (20 December 2026)
+
+On the owner's Aquanext, owner-supplied logs showed automatic `2070` requests
+accepted, sent and unconfirmed while device broadcasts retained 18 December.
+The target payload `0f11140c071a` encoded Sunday 20 December at 17:15 with
+weekday 7, following the original CSV's generic date encoding. Earlier successful
+writes had used Tuesday and Wednesday, so they did not validate Sunday.
+
+Two separately owner-authorized trials used installed Developer actions on
+owner-flashed 0.1.1 based on `3dac32c` with diagnostic logging. In each trial,
+Sync clock was temporarily OFF, research and write sessions were each bounded
+to 60 seconds, and exactly one explicit write was requested. A same-date Friday
+correction from 14:58 to 15:08 was adopted: HA reported the matching timestamp at
+host `2026-12-20T16:29:51.799007Z`, then observed progression to 15:09. The second
+trial requested Sunday 20 December 17:32 with raw payload `2011140c001a`, using
+weekday 0. The owner confirmed the correct date and current time on the IHM,
+which displays the day of month, not the weekday. HA retained its earlier Friday
+value because the installed decoder rejected weekday 0. No wire capture or
+firmware completion result was collected for these trials.
+
+Both trials ended with session closure and acquisition resume requested; HA
+confirmed Sync clock restored ON and passive mode OFF. These observations support
+Sunday 0 on this installation, without establishing a general date-advancement
+restriction or a need for a seventh write byte. The corrected encoder uses
+Sunday 0, Monday 1 through Saturday 6. Publication, drift comparison, clock-presence
+tracking and the CLI now accept Sunday 0; legacy Sunday 7 remains decodable.
+The original supplied CSV is unchanged. Automatic correction and publication
+with the corrected firmware still require a post-deployment check.
+
 ## Clock broadcast history
 
 Offline inspection after reduced-setpoint validation covered all eleven local

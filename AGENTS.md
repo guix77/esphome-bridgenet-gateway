@@ -4,7 +4,7 @@
 
 - Keep work focused. Reuse existing code/evidence and tools; avoid unrelated
   refactoring, speculative features and unnecessary abstractions or scripts.
-- Keep version 0.1.1. Use targeted, proportionate checks; stop once the requested
+- Keep version 0.1.2. Use targeted, proportionate checks; stop once the requested
   behavior is established. Documentation-only work normally needs link,
   consistency and privacy checks, not tests, builds, device access or OTA.
 - Distinguish automated results, observed facts, owner/community reports and
@@ -15,6 +15,7 @@
 - When asked to commit, create one commit for the requested work. Complete
   validation and related documentation first, including post-OTA evidence when
   deployment is requested. Do not create a second validation/documentation commit.
+- Create, move or push release tags only when explicitly requested by the owner.
 - Corrective issue commits use `Fixes #<number>`; partial work uses `Refs #<number>`.
 
 ## BridgeNet invariants

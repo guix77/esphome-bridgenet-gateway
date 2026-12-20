@@ -17,7 +17,7 @@ def interpret(device, command, reg, raw):
 
 
 def decode_clock_payload(raw):
-    """Decode the reference's passive 2070 VTM + HDA; preserve trailing bytes.
+    """Decode passive 2070 fields, including Aquanext Sunday 0 and HDA Sunday 7.
 
     This is device-local wall time, with no inferred timezone or host offset.
     Invalid device dates remain visible as raw evidence.
@@ -29,11 +29,11 @@ def decode_clock_payload(raw):
     minute, hour, day, month, weekday, year = raw[:6]
     result.update(weekday=weekday, extra=raw[6:].hex())
     try:
-        if not 1 <= weekday <= 7 or year > 99:
+        if not 0 <= weekday <= 7 or year > 99:
             return result
         value = datetime(2000 + year, month, day, hour, minute)
     except ValueError:
         return result
     result.update(status='ok', local_time=value.isoformat(timespec='minutes'),
-                  weekday_matches=value.isoweekday() == weekday)
+                  weekday_matches=value.isoweekday() % 7 == weekday % 7)
     return result

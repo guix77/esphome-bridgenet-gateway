@@ -256,7 +256,7 @@ void clock_diagnostic() {
   assert(problem.state && problem.publishes==2);
   hub.on_frame(message(0x70,{30,12,30,2,2,26}));
   profile.publish_clock_status(reference(0));assert(problem.state && problem.publishes==2);
-  hub.on_frame(message(0x70,{30,12,15,12,0,26}));
+  hub.on_frame(message(0x70,{30,12,15,12,8,26}));
   profile.publish_clock_status(reference(0));assert(problem.state && problem.publishes==2);
   hub.on_frame(message(0x70,{30,12,15,12,2,26}));
   test_now+=60000;profile.publish_clock_status(reference(60));
@@ -274,6 +274,28 @@ void clock_diagnostic() {
   test_now+=60000;profile.publish_clock_status(reference(179));
   assert(!problem.state && problem.publishes==3);
   profile.publish_clock_status(reference(180));assert(problem.state && problem.publishes==4);
+}
+void sunday_clock_sync() {
+  test_now=100;ebus::EBUSHub hub;Gateway gateway;AquanextProfile profile;
+  profile.set_core(&gateway);gateway.set_hub(&hub);gateway.set_allow_active_reads(true);
+  gateway.set_continuous_acquisition(true);gateway.set_allow_writes(true);gateway.setup();
+  binary_sensor::BinarySensor problem;text_sensor::TextSensor clock;
+  profile.set_clock_out_of_sync(&problem);profile.set_business_text(2,&clock);
+  time_t target{};assert(local_epoch(2026,12,20,17,32,target));
+  const auto now=ESPTime::from_epoch_local(target);
+  hub.on_frame(message(0x70,{25,17,20,12,0,26,0}));
+  assert(clock.state=="2026-12-20T16:25:00Z");
+  profile.publish_clock_status(now);assert(problem.state);
+  profile.sync_clock(now);assert(hub.sends==1 && hub.last_command==0x2070);
+  assert(hub.last_data==std::vector<uint8_t>({32,17,20,12,0,26}));
+  hub.done(true,{});hub.on_frame(message(0x70,{32,17,20,12,0,26,0}));
+  assert(!gateway.pending() && gateway.outcome("confirmed"));
+  profile.publish_clock_status(now);assert(!problem.state);
+  assert(clock.state=="2026-12-20T16:32:00Z");
+  // Sunday 0 refreshes acquisition state as well as the published timestamp.
+  test_now+=299999;hub.on_frame(message(0x70,{32,17,20,12,0,26,0}));
+  test_now+=1;profile.publish_clock_status(now);profile.sync_clock(now);
+  assert(!problem.state && hub.sends==1);
 }
 void missing_clock_sync() {
   for(uint32_t start:{100u,0xffff0000u}) {
@@ -348,6 +370,7 @@ int main() {
   holiday_optimism();
   holiday_controls();
   clock_diagnostic();
+  sunday_clock_sync();
   missing_clock_sync();
   test_now=100;
   End end(&p);p.set_holiday_end(&end);

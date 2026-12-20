@@ -40,6 +40,10 @@ Reading the clock or enabling its diagnostic does not write it.
 See [clock behavior](entities.md#clock-diagnostics-and-synchronization) and
 [timezone configuration](configuration.md#timezone-and-calendar-conversions).
 
+`bridgenet_aquanext` logs accepted clock correction requests.
+`bridgenet.control` logs command admission,
+transmission and results independently of the verbose `bn` traffic log.
+
 ## Troubleshooting
 
 - Cannot connect: check DHCP/IP, the API key and TCP 6053. OTA uses TCP 3232;
