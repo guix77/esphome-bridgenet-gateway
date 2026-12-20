@@ -148,6 +148,10 @@ Three GitHub workflows separate validation and publication:
 Configure the repository's Pages source as GitHub Actions before publishing.
 The workflows never move or create tags.
 
+The separate Stale workflow runs daily or manually to maintain inactive issues
+and pull requests. It uses the pinned action's default delays: mark stale after
+60 days of inactivity, then close after another 7 days without activity.
+
 Release readiness and remaining validation are tracked in
 [distribution research](../research/distribution.md).
 
