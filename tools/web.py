@@ -5,8 +5,8 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import zipfile
-import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = '0.1.3'
@@ -37,36 +37,30 @@ def run(action):
     WORK.mkdir(parents=True, exist_ok=True)
     config = WORK / 'public.yaml'
     # Use the same public functional packages without fetching an older release tag.
-    config.write_text('''substitutions:
+    config.write_text(f'''substitutions:
   variant: bridgenet-aquanext
   component_source:
     type: local
-    path: /config/components
+    path: {ROOT / 'components'}
 packages:
-  firmware: !include /config/packages/aquanext/distribution.yaml
+  firmware: !include {ROOT / 'packages/aquanext/distribution.yaml'}
 dashboard_import:
   package_import_url: github://guix77/esphome-bridgenet-gateway/firmware/aquanext.yaml@v0.1.3
   import_full_config: false
 esphome:
-  build_path: /config/.esphome/web/build
+  build_path: {BUILD}
 ''')
     BUILD.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / 'dependencies/esp-idf-web.lock.yaml', BUILD / 'dependencies.lock')
     initial = hashes()
-    image = yaml.safe_load((ROOT / 'compose.yaml').read_text())['services']['esphome']['image']
-    cmd = docker('run', '--rm', '--platform', 'linux/arm64', '-w', '/config',
-                 '-e', 'PLATFORMIO_CORE_DIR=/cache/platformio',
-                 '-e', 'PIP_CONSTRAINT=/config/dependencies/idf-python.txt',
-                 '-v', 'bridgenet-web-cache:/cache')
-    # No secrets.yaml, personal configuration, captures or backups are mounted.
-    for folder in ('components', 'packages', 'firmware', 'dependencies', '.esphome'):
-        cmd += ['-v', f'{ROOT / folder}:/config/{folder}' + ('' if folder == '.esphome' else ':ro')]
-    container = cmd.copy()
-    cmd += [image, 'config' if action == 'web-config' else 'compile', '/config/.esphome/web/public.yaml']
-    with (WORK / 'build.log').open('w') as stream:
-        result = subprocess.run(cmd, stdout=stream, stderr=subprocess.STDOUT)
+    cmd = ['esphome', 'config' if action == 'web-config' else 'compile', str(config)]
+    log = WORK / 'build.log'
+    with log.open('w') as stream:
+        result = subprocess.run(cmd, stdout=stream, stderr=subprocess.STDOUT,
+                                env={**os.environ, 'PIP_CONSTRAINT': str(ROOT / 'dependencies/idf-python.txt')})
     if result.returncode:
-        raise RuntimeError(f'Public {action} failed; see .esphome/web/build.log')
+        # Public configuration has no personal credentials; expose diagnostics in CI.
+        raise RuntimeError(f'Public {action} failed\n{log.read_text()}')
     if action == 'web-config':
         print('Public Standard configuration: OK');return
     assert hashes() == initial, 'Build sources changed during compilation'
@@ -114,23 +108,31 @@ esphome:
                 if p.is_file() and p.name.upper().startswith(('LICENSE', 'LICENCE', 'COPYING', 'NOTICE')):
                     dest = OUTPUT / 'licenses' / root.name / p.relative_to(root)
                     dest.parent.mkdir(parents=True, exist_ok=True);shutil.copy2(p, dest)
-    subprocess.run(container + ['--entrypoint', 'python3', image, '-c', """
-import json,shutil
-from pathlib import Path
-import esphome
-out=Path('/config/.esphome/web/public/licenses')
-license=Path(esphome.__file__).resolve().parents[1]/'LICENSE'
-assert license.is_file(), 'ESPHome license missing'
-shutil.copy2(license,out/'ESPHome-LICENSE')
-description=json.loads(Path('/config/.esphome/web/build/build/project_description.json').read_text())
-idf=Path(description['idf_path'])
-shutil.copy2(idf/'LICENSE',out/'ESP-IDF-LICENSE')
-allowed=[idf,Path('/config/.esphome/web/build/managed_components'),Path('/config/.esphome/web/.esphome/pio_components')]
-for directory in map(Path,description['build_component_paths']):
-    if directory==idf or not any(directory.is_relative_to(root) for root in allowed):continue
-    for p in directory.rglob('*'):
-        if p.is_file() and p.name.upper().startswith(('LICENSE','LICENCE','COPYING','NOTICE')):
-            dest=out/'dependencies'/directory.name/p.relative_to(directory)
-            dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(p,dest)
-"""] , check=True)
+    # Collect notices in the same ESPHome environment that produced the build.
+    import esphome
+    out = OUTPUT / 'licenses'
+    license = Path(esphome.__file__).resolve().parents[1] / 'LICENSE'
+    assert license.is_file(), 'ESPHome license missing'
+    shutil.copy2(license, out / 'ESPHome-LICENSE')
+    description = json.loads((BUILD / 'build/project_description.json').read_text())
+    idf = Path(description['idf_path'])
+    shutil.copy2(idf / 'LICENSE', out / 'ESP-IDF-LICENSE')
+    allowed = [idf, BUILD / 'managed_components', WORK / '.esphome/pio_components']
+    for directory in map(Path, description['build_component_paths']):
+        if directory == idf or not any(directory.is_relative_to(root) for root in allowed):
+            continue
+        for p in directory.rglob('*'):
+            if p.is_file() and p.name.upper().startswith(('LICENSE', 'LICENCE', 'COPYING', 'NOTICE')):
+                dest = out / 'dependencies' / directory.name / p.relative_to(directory)
+                dest.parent.mkdir(parents=True, exist_ok=True);shutil.copy2(p, dest)
     print('Public Standard build and artifact checks: OK; .esphome/web/public')
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=['web-config', 'web-build'])
+    try:
+        run(parser.parse_args().action)
+    except RuntimeError as exc:
+        print(str(exc), file=sys.stderr);raise SystemExit(1) from None

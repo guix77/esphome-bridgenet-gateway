@@ -1,4 +1,4 @@
-"""Check real ESPHome package composition via tools/dev.py, without compiling.
+"""Check real ESPHome package composition inside the ESPHome environment.
 
 Uses synthetic credentials and checkout-backed public references. Live remote-tag
 resolution, Device Builder adoption and hardware provisioning remain separate checks.
@@ -7,7 +7,6 @@ from pathlib import Path
 import shutil
 import re
 import subprocess
-import sys
 
 import yaml
 
@@ -15,7 +14,6 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / '.esphome/package-validation'
 SOURCE = WORK / 'source'
-CONTAINER = '/config/.esphome/package-validation/source'
 KEY = 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA='
 
 
@@ -28,21 +26,26 @@ Loader.add_constructor('!secret', lambda loader, node: loader.construct_scalar(n
 
 
 def resolve(label, packages, *, credentials=True, adopted=False, extra=''):
-    text = 'substitutions:\n  component_source:\n    type: local\n    path: /config/components\n'
+    text = f'substitutions:\n  component_source:\n    type: local\n    path: {ROOT / "components"}\n'
     if adopted:
         text += '  name: bridgenet-custom-a1b2c3\n'
     text += '\npackages:\n'
-    text += ''.join(f'  {key}: !include {CONTAINER}/{path}\n' for key, path in packages.items())
+    text += ''.join(f'  {key}: !include {SOURCE / path}\n' for key, path in packages.items())
     if credentials:
         text += f'\nwifi:\n  ssid: validation\n  password: validation-password\napi:\n  encryption:\n    key: {KEY}\n'
     if adopted:
         text += '\nesphome:\n  name: bridgenet-custom-a1b2c3\n  name_add_mac_suffix: false\n'
     path = WORK / f'{label}.yaml'
     path.write_text(text + extra)
-    subprocess.run([sys.executable, str(ROOT / 'tools/dev.py'), 'config',
-                    '--config-file', str(path)], cwd=ROOT, check=True)
-    resolved = (ROOT / '.esphome/config.log').read_text()
-    data = yaml.load(resolved, Loader=Loader)
+    result = subprocess.run(['esphome', 'config', str(path)], cwd=ROOT,
+                            capture_output=True, text=True)
+    # These staged inputs contain only synthetic credentials, so failures are public.
+    if result.returncode:
+        raise RuntimeError(f'{label}: ESPHome config failed\n{result.stderr}\n{result.stdout}')
+    try:
+        data = yaml.load(result.stdout, Loader=Loader)
+    except yaml.YAMLError as exc:
+        raise RuntimeError(f'{label}: invalid resolved YAML\n{result.stderr}\n{result.stdout}') from exc
     print(f'PASS package schema: {label}', flush=True)
     return data
 
@@ -177,6 +180,8 @@ def experimental(standard_data, data):
 
 def main():
     WORK.mkdir(parents=True, exist_ok=True)
+    if SOURCE.exists():
+        shutil.rmtree(SOURCE)
     for folder in ('packages', 'firmware'):
         shutil.copytree(ROOT / folder, SOURCE / folder, dirs_exist_ok=True)
     shutil.copy2(ROOT / 'bridgenet-gateway.yaml', SOURCE / 'bridgenet-gateway.yaml')

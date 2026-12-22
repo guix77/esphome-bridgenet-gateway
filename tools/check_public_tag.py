@@ -3,8 +3,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
-import yaml
-from web import ROOT, VERSION, docker
+from web import ROOT, VERSION
 
 
 def main():
@@ -16,10 +15,10 @@ def main():
         remote = work / 'source'
         subprocess.run(['git', 'clone', '--quiet', '--depth', '1', '--branch', tag,
                         'https://github.com/guix77/esphome-bridgenet-gateway.git', str(remote)], check=True)
-        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        head = subprocess.check_output(['git', '-c', f'safe.directory={ROOT}', 'rev-parse', 'HEAD'],
+                                       cwd=ROOT, text=True).strip()
         published = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=remote, text=True).strip()
         assert head == published, 'The public tag does not point to this checkout'
-        image = yaml.safe_load((ROOT / 'compose.yaml').read_text())['services']['esphome']['image']
         for profile in ('standard', 'developer'):
             config = work / profile / 'install.yaml';config.parent.mkdir()
             config.write_text(f'''packages:
@@ -31,11 +30,11 @@ api:
   encryption:
     key: AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=
 ''')
-            with (config.parent / 'validation.log').open('w') as stream:
-                subprocess.run(docker('run', '--rm', '--user', f'{os.getuid()}:{os.getgid()}',
-                                      '--platform', 'linux/arm64', '-v',
-                                      f'{config.parent}:/config', '-w', '/config', image,
-                                      'config', 'install.yaml'), stdout=stream, stderr=subprocess.STDOUT, check=True)
+            env = {**os.environ, 'ESPHOME_DATA_DIR': str(config.parent / '.esphome')}
+            result = subprocess.run(['esphome', 'config', str(config)],
+                                    capture_output=True, text=True, env=env)
+            if result.returncode:
+                raise RuntimeError(f'{profile}: ESPHome config failed\n{result.stderr}\n{result.stdout}')
             print(f'PASS empty-cache public packages: {profile}')
 
 

@@ -9,38 +9,42 @@ concurrency:
   group: web
   cancel-in-progress: false
 jobs:
-  validation:
+  native:
     runs-on: ubuntu-24.04-arm
-    env:
-      BRIDGENET_DOCKER_CONTEXT: default
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install host tools
         run: pipx install uv==0.11.7
       - name: Native tests
         run: python3 tools/dev.py test
+  validation:
+    runs-on: ubuntu-24.04-arm
+    container: ghcr.io/esphome/esphome:2026.11.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Package schemas and distribution policy
         run: |
-          uv run --locked python tests/check_packages.py
-          uv run --locked python tools/dev.py web-config
+          python3 tests/check_packages.py
+          python3 tools/web.py web-config
       - name: Check release tag version
         if: startsWith(github.ref, 'refs/tags/')
         run: |
-          uv run --locked python - <<'PYTHON'
+          python3 - <<'PYTHON'
           import os, runpy
           version = runpy.run_path('tools/web.py')['VERSION']
           assert os.environ['GITHUB_REF'] == f'refs/tags/v{version}', 'Tag must match the firmware version'
           PYTHON
   firmware:
-    needs: validation
+    needs: [native, validation]
     runs-on: ubuntu-24.04-arm
+    container: ghcr.io/esphome/esphome:2026.11.0
     env:
-      BRIDGENET_DOCKER_CONTEXT: default
+      ESPHOME_ESP_IDF_PREFIX: /cache/idf
+      PLATFORMIO_CORE_DIR: /cache/platformio
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: pipx install uv==0.11.7
       - name: Build Standard Aquanext and verify artifacts
-        run: uv run --locked python tools/dev.py web-build
+        run: python3 tools/web.py web-build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: aquanext-web

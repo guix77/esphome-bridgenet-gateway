@@ -50,8 +50,7 @@ def test_public_lock_preserves_existing_dependency_pins():
     assert set(web['dependencies'])-set(base['dependencies']) == {'bblanchon/arduinojson','improv/Improv'}
 
 
-def test_public_tag_validation_uses_runner_identity_and_cleans_cache(monkeypatch):
-    import os
+def test_public_tag_validation_isolates_and_cleans_each_cache(monkeypatch):
     import check_public_tag
     work = []
     validated = []
@@ -64,13 +63,15 @@ def test_public_tag_validation_uses_runner_identity_and_cleans_cache(monkeypatch
             checkout.mkdir()
             work.append(checkout.parent)
         else:
-            # Docker-created caches must belong to the runner, not root.
-            assert command[command.index('--user') + 1] == f'{os.getuid()}:{os.getgid()}'
-            mount = command[command.index('-v') + 1].removesuffix(':/config')
-            cache = Path(mount) / '.esphome/packages'
+            assert command[:2] == ['esphome', 'config']
+            config = Path(command[2])
+            assert 'validation-password' in config.read_text()
+            cache = Path(kwargs['env']['ESPHOME_DATA_DIR']) / 'packages'
+            assert not cache.exists()
             cache.mkdir(parents=True)
             (cache / 'cache.lock').write_text('fixture')
-            validated.append(Path(mount).name)
+            validated.append(config.parent.name)
+        return subprocess.CompletedProcess(command, 0, stdout='', stderr='')
 
     monkeypatch.setattr(check_public_tag.subprocess, 'run', run)
     check_public_tag.main()

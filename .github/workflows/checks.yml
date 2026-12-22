@@ -9,17 +9,20 @@ concurrency:
   group: checks-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
-  checks:
+  native:
     runs-on: ubuntu-24.04-arm
-    env:
-      BRIDGENET_DOCKER_CONTEXT: default
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install host tools
         run: pipx install uv==0.11.7
       - name: Native tests
         run: python3 tools/dev.py test
+  schema:
+    runs-on: ubuntu-24.04-arm
+    container: ghcr.io/esphome/esphome:2026.11.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Package schemas and distribution policy
         run: |
-          uv run --locked python tests/check_packages.py
-          uv run --locked python tools/dev.py web-config
+          python3 tests/check_packages.py
+          python3 tools/web.py web-config

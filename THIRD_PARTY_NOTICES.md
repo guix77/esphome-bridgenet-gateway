@@ -72,3 +72,12 @@ in [reference provenance](reference/README.md).
   notice collection patterns from
   [Aldes build-web.py](https://github.com/guix77/esphome-aldes-usb-gateway/blob/main/scripts/build-web.py).
   The Aldes MIT permission notice is retained in [licenses/Aldes-MIT.txt](licenses/Aldes-MIT.txt).
+
+- Package validation and ESPHome container jobs adapt direct CLI invocation,
+  separate output capture and synthetic-fixture patterns from Aldes
+  [package_configs.py](https://github.com/guix77/esphome-aldes-usb-gateway/blob/f391d8510d3082e10457dd73b36c5a9f87c4d009/tests/package_configs.py),
+  [check_remote_packages.py](https://github.com/guix77/esphome-aldes-usb-gateway/blob/f391d8510d3082e10457dd73b36c5a9f87c4d009/tests/check_remote_packages.py)
+  and [CI](https://github.com/guix77/esphome-aldes-usb-gateway/blob/f391d8510d3082e10457dd73b36c5a9f87c4d009/.github/workflows/ci.yml).
+  Changes: BridgeNet package assertions, separate temporary profile caches and
+  narrow local Docker mounts. The Aldes MIT permission notice is retained in
+  [licenses/Aldes-MIT.txt](licenses/Aldes-MIT.txt).

@@ -69,7 +69,7 @@ compatibility claim. Do not introduce arbitrary long-running tests.
 Validate package isolation and Web policy against the pinned ESPHome schema with:
 
 ```sh
-uv run --locked python tests/check_packages.py
+uv run --locked python tools/dev.py check-packages
 ```
 
 This uses synthetic credentials and checkout-backed public references, validates
@@ -90,9 +90,12 @@ python3 tools/dev.py verify
 `build` compiles and verifies; standalone `verify` rechecks an existing receipt.
 Logs and the receipt stay in `.esphome/`. Input and binary hashes prevent OTA of
 a stale build; the private receipt includes hashes of secret inputs, not values.
-Config and build stdout are saved in `config.log` and `build.log`; stderr
-diagnostics are saved separately in `config.stderr.log` and `build.stderr.log`.
-Package schema checks parse only the resolved YAML in `config.log`.
+Personal config and build stdout are saved in `config.log` and `build.log`;
+stderr diagnostics are saved separately in `config.stderr.log` and
+`build.stderr.log`. These logs stay private, including on failure. Package
+checks invoke ESPHome directly inside its container, parse only that process's
+stdout, and show both output streams on failure. Their staged configurations
+contain only synthetic credentials; they never read personal configuration.
 Verification checks encryption flags, tool/component dependency locks, original
 backup integrity, factory size and two OTA slots with at least 10% headroom.
 Do not publish binary images or resolved config/build logs.
@@ -131,25 +134,41 @@ uv run --locked python tools/dev.py web-config
 uv run --locked python tools/dev.py web-build
 ```
 
-The build uses the pinned ARM64 ESPHome container and writes only to
+The build uses the versioned ESPHome image and writes only to
 `.esphome/web/` and its separate Docker cache. It builds Standard Aquanext,
 uses the public dependency lock `dependencies/esp-idf-web.lock.yaml`, checks
 provisioned encryption and OTA slot headroom, and bundles manifests,
-source archives and notices. It never uploads to a device. Native OTA images and
+source archives and notices. Public validation and build failures include their
+ESPHome diagnostics in the command output; these configurations have no personal
+credentials. It never uploads to a device. Native OTA images and
 merged USB images are separate artifacts.
 
 Three GitHub workflows separate validation and publication:
 
 - **Checks** (`checks.yml`): host tests and package schemas on pushes and
-  pull requests, without firmware compilation. It can also be run manually.
+  pull requests, without firmware compilation. Native tests run on the host;
+  schemas run in a separate `ghcr.io/esphome/esphome:2026.11.0` container job,
+  invoking `python3 tests/check_packages.py` and `python3 tools/web.py web-config`
+  directly, without nested Docker or Compose. It can also be run manually.
 - **Packages** (`packages.yml`): resolve Standard and Standard + Developer from
   separate empty caches, requiring the published version tag to match the checkout.
   It runs independently on version-tag pushes and can be run manually on a tag.
+  It invokes `python3 tools/check_public_tag.py` in the same ESPHome image, with
+  synthetic credentials and a separate temporary data directory for each profile.
 - **Web** (`web.yml`): on version tags, run its own tests, package schemas and
   version check, then build Standard Aquanext once and publish Pages. It does not
   call or wait for the other workflows.
   A manual run on a branch validates and builds without publishing or checking an
   unpublished tag; a manual run on a version tag includes publication.
+  Its native tests run on the host; validation and firmware run directly in
+  separate jobs using the same ESPHome image. Firmware waits for both test jobs.
+
+For local public checks and builds, `tools/dev.py` starts one ESPHome container
+around the same Python entry points used by CI. It mounts the required tracked
+sources and only the selected public working directory under `.esphome/`, without
+personal YAML, `secrets.yaml`, private build/log directories or `backups/`.
+To resolve an existing public version tag locally, use
+`uv run --locked python tools/dev.py check-public-tag` from that tag's checkout.
 
 Configure the repository's Pages source as GitHub Actions before publishing.
 The workflows never move or create tags.

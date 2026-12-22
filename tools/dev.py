@@ -71,13 +71,35 @@ def verify(config_file="bridgenet-gateway.yaml"):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action',choices=['config','build','clean','verify','test','test-timezone','ota','logs','web-config','web-build'])
+    p.add_argument('action',choices=['config','build','clean','verify','test','test-timezone','ota','logs','check-packages','check-public-tag','web-config','web-build'])
     p.add_argument('--host',help='Explicit LAN IP for OTA and API logs')
     p.add_argument('--config-file',default='bridgenet-gateway.yaml',help='Root-level local YAML (default: bridgenet-gateway.yaml)')
     args=p.parse_args();os.chdir(ROOT)
-    if args.action in ('web-config','web-build'):
-        from web import run
-        run(args.action);return
+    if args.action in ('check-packages','check-public-tag','web-config','web-build'):
+        import yaml
+        from web import docker, VERSION
+        image = yaml.safe_load((ROOT/'compose.yaml').read_text())['services']['esphome']['image']
+        (ROOT/'.esphome').mkdir(exist_ok=True)
+        cmd = docker('run','--rm','--entrypoint','python3','-w','/config',
+                     '-e','ESPHOME_ESP_IDF_PREFIX=/cache/idf',
+                     '-e','PLATFORMIO_CORE_DIR=/cache/platformio',
+                     '-e','PIP_CONSTRAINT=/config/dependencies/idf-python.txt',
+                     '-v','bridgenet-web-cache:/cache')
+        # Public checks never mount personal YAML, credentials, backups or captures.
+        for name in ('components','packages','firmware','dependencies','tools','tests','licenses','site',
+                     'LICENSE','THIRD_PARTY_NOTICES.md','compose.yaml','pyproject.toml','uv.lock',
+                     'bridgenet-gateway.yaml'):
+            cmd+=['-v',f'{ROOT/name}:/config/{name}:ro']
+        if args.action!='check-public-tag':
+            work_name = 'package-validation' if args.action=='check-packages' else 'web'
+            work = ROOT/'.esphome'/work_name
+            work.mkdir(exist_ok=True)
+            cmd+=['-v',f'{work}:/config/.esphome/{work_name}']
+        if args.action=='check-public-tag':
+            cmd+=['-v',f'{ROOT/".git"}:/config/.git:ro','-e',f'GITHUB_REF={os.environ.get("GITHUB_REF", f"refs/tags/v{VERSION}")}']
+        script = {'check-packages':['tests/check_packages.py'],
+                  'check-public-tag':['tools/check_public_tag.py']}.get(args.action,['tools/web.py',args.action])
+        subprocess.run(cmd+[image,*script],check=True);return
     selected = Path(args.config_file).resolve()
     if args.action != 'config' and selected.parent != ROOT:
         p.error('build/deploy configurations must be at the repository root')
@@ -115,11 +137,7 @@ def main():
         import ipaddress
         ipaddress.ip_address(args.host)
         if args.action=='ota': verify(args.config_file)
-    cmd=['docker','--context',os.environ.get('BRIDGENET_DOCKER_CONTEXT','colima'),'compose']
-    # Compose lifecycle messages can reach stdout even with stderr redirected.
-    if args.action=='config': cmd+=['--progress','quiet']
-    cmd+=['run','--rm']
-    if args.action=='config': cmd+=['--no-tty']
+    cmd=['docker','--context',os.environ.get('BRIDGENET_DOCKER_CONTEXT','colima'),'compose','run','--rm']
     validation_config=args.config_file
     if args.config_file!='bridgenet-gateway.yaml':
         validation_config=selected.name if selected.parent == ROOT else 'validation.yaml'

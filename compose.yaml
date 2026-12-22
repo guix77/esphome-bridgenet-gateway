@@ -1,7 +1,7 @@
 name: bridgenet
 services:
   esphome:
-    image: ghcr.io/esphome/esphome:2026.11.0@sha256:6351ae811202064bb3eb49dde982609b47acd523103a66d7b9c5c1431beea055
+    image: ghcr.io/esphome/esphome:2026.11.0
     working_dir: /config
     environment:
       PLATFORMIO_CORE_DIR: /cache/platformio
