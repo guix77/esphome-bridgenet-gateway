@@ -9,7 +9,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.1.3'
+VERSION = '0.1.4'
 VARIANT = 'bridgenet-aquanext'
 URL = 'https://guix77.github.io/esphome-bridgenet-gateway'
 WORK = ROOT / '.esphome/web'
@@ -45,7 +45,7 @@ def run(action):
 packages:
   firmware: !include {ROOT / 'packages/aquanext/distribution.yaml'}
 dashboard_import:
-  package_import_url: github://guix77/esphome-bridgenet-gateway/firmware/aquanext.yaml@v0.1.3
+  package_import_url: github://guix77/esphome-bridgenet-gateway/firmware/aquanext.yaml@v0.1.4
   import_full_config: false
 esphome:
   build_path: {BUILD}

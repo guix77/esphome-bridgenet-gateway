@@ -188,7 +188,7 @@ def main():
     (SOURCE / 'secrets.yaml').write_text(
         f'wifi_ssid: validation\nwifi_password: validation-password\napi_encryption_key: {KEY}\n')
     reference = SOURCE / 'firmware/aquanext.yaml'
-    public = 'github://guix77/esphome-bridgenet-gateway/packages/aquanext/distribution.yaml@v0.1.3'
+    public = 'github://guix77/esphome-bridgenet-gateway/packages/aquanext/distribution.yaml@v0.1.4'
     assert public in reference.read_text()
     reference.write_text(reference.read_text().replace(public, '!include ../packages/aquanext/distribution.yaml'))
 

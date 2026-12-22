@@ -1,10 +1,7 @@
 # Distribution readiness
 
-Version 0.1.2 retains Standard and optional Developer package installation.
-The repository also provides a static Standard Aquanext installer and a GitHub
-Web workflow for one public ESP32-C6 build and tag-gated Pages publication,
-with independent Checks and Packages workflows. Current
-commands and publishing behavior are described in the
+Current package installation, public build commands and publishing behavior
+are described in the
 [developer reference](../docs/development.md#distribution-packages).
 
 The owner requested comparison with the local Aldes project. Its 13-variant
@@ -15,7 +12,7 @@ slot headroom, public references, manifests and dependency notices.
 
 ## Remaining work
 
-- Publish an aligned `v0.1.2` tag and run the public empty-cache package validation.
+- Publish an aligned `v0.1.4` tag and run the public empty-cache package validation.
   A pre-existing tag pointing to older code cannot validate these sources.
 - Enable GitHub Actions as the Pages source and publish the first tagged release.
 - Verify initial C6 USB installation, Wi-Fi/API provisioning, encrypted OTA and

@@ -11,7 +11,7 @@ Add this alongside the existing Standard package in your personal ESPHome YAML:
 
 ```yaml
 packages:
-  developer: github://guix77/esphome-bridgenet-gateway/packages/aquanext/developer.yaml@v0.1.3
+  developer: github://guix77/esphome-bridgenet-gateway/packages/aquanext/developer.yaml@v0.1.4
 ```
 
 Keep the Standard package and `component_source` on the same release as this

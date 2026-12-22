@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4 — 2026-12-22
+
+- Run package validation and public Web builds directly in ESPHome 2026.11.0
+  container jobs, following the Aldes validation workflow. Keep local public
+  checks in a single container with narrow source and working-directory mounts.
+- Show ESPHome errors from public and synthetic configurations in GitHub Actions
+  logs while keeping personal configuration and build diagnostics private.
+
 ## 0.1.3 — 2026-12-22
 
 - Keep equipment timezone rules explicit and configurable, and prevent the
