@@ -75,7 +75,6 @@ esphome:
   build_path: {BUILD}
 ''')
     BUILD.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ROOT / 'dependencies/esp-idf-web.lock.yaml', BUILD / 'dependencies.lock')
     initial = hashes()
     cmd = ['esphome', 'config' if action == 'web-config' else 'compile', str(config)]
     log = WORK / 'build.log'

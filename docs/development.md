@@ -148,6 +148,7 @@ component hashes, sources, direct dependencies and target. The local Improv path
 must match the generated manifest and remain inside the public library cache.
 That path and the generated manifest fingerprint vary with the workspace; neither
 is a portable dependency pin. Dependency drift reports a YAML diff in CI.
+The reference lock is never copied over the resolved build lock before checking it.
 
 Three GitHub workflows separate validation and publication:
 

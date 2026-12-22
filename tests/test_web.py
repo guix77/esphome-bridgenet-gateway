@@ -102,6 +102,29 @@ def test_public_lock_rejects_manifest_source_outside_cache(relocated_web_lock):
         web.verify_dependency_lock()
 
 
+@pytest.mark.parametrize('existing', [False, True])
+def test_public_build_leaves_lock_generation_to_idf(monkeypatch, tmp_path, existing):
+    import web
+    monkeypatch.setattr(web, 'WORK', tmp_path)
+    monkeypatch.setattr(web, 'BUILD', tmp_path / 'build')
+    monkeypatch.setattr(web, 'hashes', lambda: {})
+    web.BUILD.mkdir()
+    lock = web.BUILD / 'dependencies.lock'
+    if existing:
+        lock.write_text('actual solver output')
+
+    def run(command, **kwargs):
+        assert lock.exists() == existing
+        if existing:
+            assert lock.read_text() == 'actual solver output'
+        kwargs['stdout'].write('test compilation stopped\n')
+        return subprocess.CompletedProcess(command, 1)
+
+    monkeypatch.setattr(web.subprocess, 'run', run)
+    with pytest.raises(RuntimeError, match='test compilation stopped'):
+        web.run('web-build')
+
+
 def test_public_tag_validation_isolates_and_cleans_each_cache(monkeypatch):
     import check_public_tag
     work = []
