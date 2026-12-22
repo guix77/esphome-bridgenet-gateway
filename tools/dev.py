@@ -115,7 +115,11 @@ def main():
         import ipaddress
         ipaddress.ip_address(args.host)
         if args.action=='ota': verify(args.config_file)
-    cmd=['docker','--context',os.environ.get('BRIDGENET_DOCKER_CONTEXT','colima'),'compose','run','--rm']
+    cmd=['docker','--context',os.environ.get('BRIDGENET_DOCKER_CONTEXT','colima'),'compose']
+    # Compose lifecycle messages can reach stdout even with stderr redirected.
+    if args.action=='config': cmd+=['--progress','quiet']
+    cmd+=['run','--rm']
+    if args.action=='config': cmd+=['--no-tty']
     validation_config=args.config_file
     if args.config_file!='bridgenet-gateway.yaml':
         validation_config=selected.name if selected.parent == ROOT else 'validation.yaml'
