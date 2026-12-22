@@ -7,6 +7,8 @@
   checks in a single container with narrow source and working-directory mounts.
 - Show ESPHome errors from public and synthetic configurations in GitHub Actions
   logs while keeping personal configuration and build diagnostics private.
+- Keep public ESP-IDF lock verification portable across local and GitHub
+  workspaces while preserving dependency pins and reporting precise differences.
 
 ## 0.1.3 — 2026-12-22
 

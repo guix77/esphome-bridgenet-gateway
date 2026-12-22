@@ -143,6 +143,12 @@ ESPHome diagnostics in the command output; these configurations have no personal
 credentials. It never uploads to a device. Native OTA images and
 merged USB images are separate artifacts.
 
+Public lock verification compares the parsed dependency graph, including versions,
+component hashes, sources, direct dependencies and target. The local Improv path
+must match the generated manifest and remain inside the public library cache.
+That path and the generated manifest fingerprint vary with the workspace; neither
+is a portable dependency pin. Dependency drift reports a YAML diff in CI.
+
 Three GitHub workflows separate validation and publication:
 
 - **Checks** (`checks.yml`): host tests and package schemas on pushes and

@@ -50,6 +50,58 @@ def test_public_lock_preserves_existing_dependency_pins():
     assert set(web['dependencies'])-set(base['dependencies']) == {'bblanchon/arduinojson','improv/Improv'}
 
 
+@pytest.fixture
+def relocated_web_lock(monkeypatch, tmp_path):
+    import web
+    import yaml
+    monkeypatch.setattr(web, 'WORK', tmp_path)
+    monkeypatch.setattr(web, 'BUILD', tmp_path / 'build')
+    (web.BUILD / 'src').mkdir(parents=True)
+    path = tmp_path / '.esphome/pio_components/idf/269704ad/improv/Improv'
+    (web.BUILD / 'src/idf_component.yml').write_text(yaml.safe_dump({
+        'dependencies': {'improv/Improv': {'override_path': str(path)}}}))
+    resolved = yaml.safe_load(Path('dependencies/esp-idf-web.lock.yaml').read_text())
+    resolved['dependencies']['improv/Improv']['source']['path'] = str(path)
+    resolved['manifest_hash'] = '1' * 64
+    return web, resolved
+
+
+def test_public_lock_accepts_workspace_and_cache_relocation(relocated_web_lock):
+    import yaml
+    web, resolved = relocated_web_lock
+    (web.BUILD / 'dependencies.lock').write_text(yaml.safe_dump(resolved, sort_keys=False))
+    web.verify_dependency_lock()
+
+
+@pytest.mark.parametrize('change', [
+    lambda lock: lock['dependencies']['esphome/noise-c'].update(version='different'),
+    lambda lock: lock['dependencies']['esphome/libsodium'].update(component_hash='0' * 64),
+    lambda lock: lock['dependencies']['espressif/mdns']['source'].update(registry_url='https://invalid.example/'),
+    lambda lock: lock['dependencies']['improv/Improv']['source'].update(path='/tmp/other/improv/Improv'),
+    lambda lock: lock['dependencies'].pop('bblanchon/arduinojson'),
+    lambda lock: lock['dependencies'].update(unexpected={'version': '1.0.0'}),
+    lambda lock: lock['direct_dependencies'].pop(),
+    lambda lock: lock.update(target='esp32s3'),
+])
+def test_public_lock_rejects_dependency_drift(relocated_web_lock, change):
+    import yaml
+    web, resolved = relocated_web_lock
+    change(resolved)
+    (web.BUILD / 'dependencies.lock').write_text(yaml.safe_dump(resolved))
+    with pytest.raises(RuntimeError, match='dependency lock differs'):
+        web.verify_dependency_lock()
+
+
+def test_public_lock_rejects_manifest_source_outside_cache(relocated_web_lock):
+    import yaml
+    web, resolved = relocated_web_lock
+    (web.BUILD / 'src/idf_component.yml').write_text(yaml.safe_dump({
+        'dependencies': {'improv/Improv': {'override_path': '/tmp/unexpected/improv/Improv'}}}))
+    (web.BUILD / 'dependencies.lock').write_text(yaml.safe_dump(resolved))
+    with pytest.raises(RuntimeError, match='Improv source'):
+        web.verify_dependency_lock()
+
+
 def test_public_tag_validation_isolates_and_cleans_each_cache(monkeypatch):
     import check_public_tag
     work = []

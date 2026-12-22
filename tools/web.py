@@ -1,5 +1,6 @@
 """Build the public Standard image in an isolated directory; never contact hardware."""
 import hashlib
+import difflib
 import json
 import os
 from pathlib import Path
@@ -7,6 +8,8 @@ import shutil
 import subprocess
 import sys
 import zipfile
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = '0.1.4'
@@ -31,6 +34,27 @@ def sources():
 
 def hashes():
     return {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources()}
+
+
+def verify_dependency_lock():
+    expected = yaml.safe_load((ROOT / 'dependencies/esp-idf-web.lock.yaml').read_text())
+    actual = yaml.safe_load((BUILD / 'dependencies.lock').read_text())
+    manifest = yaml.safe_load((BUILD / 'src/idf_component.yml').read_text())
+    improv = Path(manifest['dependencies']['improv/Improv']['override_path'])
+    try:
+        relative = improv.resolve().relative_to((WORK / '.esphome/pio_components/idf').resolve())
+        if relative.parts[1:] != ('improv', 'Improv'):
+            raise ValueError('unexpected cache layout')
+    except ValueError:
+        raise RuntimeError(f'Unexpected Improv source outside the public library cache: {improv}') from None
+    expected['dependencies']['improv/Improv']['source']['path'] = str(improv)
+    # IDF fingerprints absolute manifest paths. All dependency records remain checked.
+    expected['manifest_hash'] = actual['manifest_hash']
+    if actual != expected:
+        raise RuntimeError('Public ESP-IDF dependency lock differs from reference:\n' + ''.join(
+            difflib.unified_diff(yaml.safe_dump(expected).splitlines(keepends=True),
+                                 yaml.safe_dump(actual).splitlines(keepends=True),
+                                 fromfile='expected lock', tofile='resolved lock')))
 
 
 def run(action):
@@ -70,7 +94,7 @@ esphome:
     assert '#define USE_API_NOISE_PSK_FROM_YAML' not in defines
     assert '#define USE_OTA_PASSWORD' not in defines
     assert '-DUSE_OTA_ENCRYPTION_REQUIRED' in (BUILD / 'build/compile_commands.json').read_text()
-    assert (BUILD / 'dependencies.lock').read_bytes() == (ROOT / 'dependencies/esp-idf-web.lock.yaml').read_bytes()
+    verify_dependency_lock()
     rows = [line.split(',') for line in (BUILD / 'partitions.csv').read_text().splitlines()
             if line.strip() and not line.startswith('#')]
     slots = [r for r in rows if r[1].strip() == 'app']
