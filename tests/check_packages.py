@@ -41,11 +41,7 @@ def resolve(label, packages, *, credentials=True, adopted=False, extra=''):
     path.write_text(text + extra)
     subprocess.run([sys.executable, str(ROOT / 'tools/dev.py'), 'config',
                     '--config-file', str(path)], cwd=ROOT, check=True)
-    log = (ROOT / '.esphome/config.log').read_text()
-    start = log.find('\nesphome:\n')
-    assert start >= 0, 'ESPHome did not emit a resolved configuration'
-    resolved = '\n'.join(line for line in log[start + 1:].splitlines()
-                         if not line.startswith(('INFO ', 'WARNING ', 'DEBUG ')))
+    resolved = (ROOT / '.esphome/config.log').read_text()
     data = yaml.load(resolved, Loader=Loader)
     print(f'PASS package schema: {label}', flush=True)
     return data

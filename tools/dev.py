@@ -124,9 +124,11 @@ def main():
     if args.host: cmd+=['--device',args.host]
     if args.action in ('config','build'):
         path=ROOT/f'.esphome/{args.action}.log';path.parent.mkdir(exist_ok=True)
+        diagnostic_path=ROOT/f'.esphome/{args.action}.stderr.log'
         before = input_hashes(args.config_file) if args.action=='build' else None
-        with path.open('w') as stream: result=subprocess.run(cmd,stdout=stream,stderr=subprocess.STDOUT)
-        print(f'{args.action}: {"OK" if result.returncode==0 else "FAILED"}; private log: {path}')
+        with path.open('w') as stream, diagnostic_path.open('w') as diagnostics:
+            result=subprocess.run(cmd,stdout=stream,stderr=diagnostics)
+        print(f'{args.action}: {"OK" if result.returncode==0 else "FAILED"}; private logs: {path}, {diagnostic_path}')
         if result.returncode: raise SystemExit(result.returncode)
         if args.action=='build':
             if before != input_hashes(args.config_file): raise RuntimeError('build inputs changed during compilation; rebuild')

@@ -90,6 +90,9 @@ python3 tools/dev.py verify
 `build` compiles and verifies; standalone `verify` rechecks an existing receipt.
 Logs and the receipt stay in `.esphome/`. Input and binary hashes prevent OTA of
 a stale build; the private receipt includes hashes of secret inputs, not values.
+Config and build stdout are saved in `config.log` and `build.log`; stderr
+diagnostics are saved separately in `config.stderr.log` and `build.stderr.log`.
+Package schema checks parse only the resolved YAML in `config.log`.
 Verification checks encryption flags, tool/component dependency locks, original
 backup integrity, factory size and two OTA slots with at least 10% headroom.
 Do not publish binary images or resolved config/build logs.
