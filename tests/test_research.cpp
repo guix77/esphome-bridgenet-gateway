@@ -180,9 +180,19 @@ void continuous_sessions() {
 
   test_now=1000;ebus::EBUSHub stuck;Probe fault;fault.set_hub(&stuck);fault.set_continuous_acquisition(true);
   fault.add_poll(0x7c,0x2000,0x6313,60000,60000,10000,0,true);fault.setup();fault.loop();
-  test_now+=10001;fault.loop();assert(fault.wedged() && stuck.passive);
-  stuck.done(true,answer({1,0xca,0}));fault.resume_acquisition();fault.loop();
-  assert(stuck.sends==1 && !fault.normal());
+  // Arbitration retries are rate-limited to five seconds each upstream. A
+  // legitimate callback after the application deadline must not strand them.
+  test_now+=10001;fault.loop();assert(!fault.wedged() && !stuck.passive && fault.busy());
+  test_now+=5000;fault.loop();assert(stuck.sends==1);
+  stuck.done(true,answer({1,0xca,0}));fault.loop();
+  assert(stuck.sends==1 && fault.normal() && !fault.busy());
+  test_now+=60000;fault.loop();assert(stuck.sends==2);
+  test_now+=15001;fault.loop();assert(!fault.wedged() && stuck.sends==2);
+  stuck.done(false,{});fault.loop();assert(fault.normal() && !fault.busy());
+  test_now+=60000;fault.loop();assert(stuck.sends==3);
+  // A deliberate pause still drains the admitted read and never resumes itself.
+  fault.session(0);test_now+=15001;fault.loop();assert(!fault.wedged() && stuck.sends==3);
+  stuck.done(true,answer({1,0xcb,0}));fault.loop();assert(stuck.passive && !fault.normal());
 }
 void native_controls() {
   test_now=100;ebus::EBUSHub h;Probe r;r.set_hub(&h);r.set_allow_writes(true);

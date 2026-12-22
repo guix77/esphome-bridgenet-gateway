@@ -1,6 +1,6 @@
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import bridgenet, sensor, text_sensor, binary_sensor, datetime, switch, select
+from esphome.components import bridgenet, sensor, text_sensor, binary_sensor, datetime, switch, select, time
 from esphome.const import CONF_ID
 
 DEPENDENCIES = ["bridgenet", "time"]
@@ -52,6 +52,7 @@ CONTROL_SCHEMA.update({cv.Optional(key): cv.use_id(select.Select) for key in CON
 CONFIG_SCHEMA = cv.Schema({
     cv.GenerateID(): cv.declare_id(AquanextProfile),
     cv.Required("bridgenet_id"): cv.use_id(bridgenet.Research),
+    cv.Required("time_id"): cv.use_id(time.RealTimeClock),
     cv.Optional("controls", default={}): cv.Schema(CONTROL_SCHEMA),
     cv.Optional("extra_read_registers", default=[]): cv.All(
         cv.ensure_list(cv.hex_uint16_t), cv.Length(max=96)),
@@ -62,6 +63,7 @@ async def to_code(config):
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     cg.add(var.set_core(await cg.get_variable(config["bridgenet_id"])))
+    cg.add(var.set_clock_source(await cg.get_variable(config["time_id"])))
     for keys, setter in ((CONTROL_SWITCHES, var.set_control_switch),
                          (CONTROL_SELECTS, var.set_control_select)):
         for index, key in enumerate(keys):

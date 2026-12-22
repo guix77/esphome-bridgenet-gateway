@@ -121,7 +121,7 @@ async def live(args):
         if args.response_command >= 0 and not args.response_timeout_ms:
             raise ValueError("deferred response requires a bounded nonzero timeout")
     secrets = yaml.safe_load(args.secrets.read_text())
-    client = api.APIClient(args.host, 6053, "", noise_psk=secrets["api_encryption_key"])
+    client = api.APIClient(args.host, 6053, "", noise_psk=secrets["api_encryption_key"], provide_time=False)
     output = getattr(args,"output",None)
     if output:
         output.parent.mkdir(parents=True,exist_ok=True)

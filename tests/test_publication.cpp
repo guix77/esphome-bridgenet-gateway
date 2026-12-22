@@ -248,7 +248,30 @@ void developer_read_extension() {
  view.session(0);test_now+=900000;view.loop();assert(hub.sends==1);
  view.resume_acquisition();view.loop();assert(hub.sends==2);
 }
+void retained_dome_temperature() {
+ for(uint32_t start:{100u,0xffff0000u}) {
+  test_now=start;ebus::EBUSHub hub;View view;view.set_hub(&hub);view.setup();
+  sensor::Sensor dome;view.set_temperature(0,&dome);
+  auto observe=[&](uint16_t raw,bool available=true) {
+    uint8_t query[]={0x67,0x13},body[]={uint8_t(available?1:0),uint8_t(raw),uint8_t(raw>>8)};
+    const auto decoded=bridgenet::decode(0x2000,query,2,body,available?3:1,true);
+    view.cache().observe(0x7c,0x7c,0x2000,decoded,body,test_now,1);view.publish();
+  };
+  observe(350);assert(dome.has_state() && dome.state==35 && dome.publishes==1);
+  const auto received=view.cache().get(0x7c,0x6713)->received;
+  for(unsigned minute=0;minute<300;minute++) {
+    test_now+=59999;view.publish();assert(dome.publishes==minute+1);
+    test_now++;view.publish();assert(dome.has_state() && dome.state==35 && dome.publishes==minute+2);
+  }
+  assert(view.cache().get(0x7c,0x6713)->received==received);
+  observe(0,false);assert(dome.has_state() && dome.state==35);
+  observe(400);assert(dome.state==35); // Preserve the publication interval on recovery.
+  test_now+=60000;view.publish();assert(dome.has_state() && dome.state==40);
+  assert(hub.sends==0);
+ }
+}
 int main() {
+ retained_dome_temperature();
  weekly_schedule_publication();
  error_history_startup();
  developer_read_extension();

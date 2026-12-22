@@ -287,3 +287,25 @@ locks after these owner checks. A minimal post-OTA API check verified the expect
 device, passive/idle transport and zero active transactions on the new boot.
 No acquisition session was reopened. Gateway reboot clears the RAM-only observed
 values; subsequent passive observations repopulate them normally.
+
+### API timezone authority
+
+In ESPHome 2026.11.0, `APIConnection::complete_authentication_()` requests time
+from every authenticated client. With dynamic timezone support enabled,
+`on_get_time_response()` replaces the global calendar rules whenever a response
+contains `parsed_timezone`; it does not identify HA as a privileged source.
+The pinned aioesphomeapi 46.25.1 supplies time by default and detects its client's
+local timezone. The project's CLI previously retained that default, whereas the
+ESPHome log client explicitly sets `provide_time=False`. These source paths
+establish competing timezone providers as a possible cause of UTC/local rule
+replacement, without identifying which client supplied the rules during the
+owner's incident. The payload `1607160c021a00` represents 07:22 local; UTC and
+Paris winter rules yield 07:22Z and 06:22Z respectively.
+
+The standard package now uses the explicit
+[equipment timezone](../../../docs/configuration.md#timezone-and-calendar-conversions),
+and the CLI disables time provision. Queued automatic corrections are rechecked
+against live time before transport admission. Active holiday dates share the
+calendar conversion, but no automatic holiday rewrite is established by this
+incident. HA-restart behavior and active holiday dates remain unverified on
+hardware after this correction.

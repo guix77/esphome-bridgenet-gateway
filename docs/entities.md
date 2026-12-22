@@ -326,6 +326,11 @@ confirmation mechanism for `2071`. A missing confirmation remains `unconfirmed`;
 transport success alone is not device adoption. See the
 [clock confirmation validation](../research/topics/aquanext/clock.md#api-and-automatic-clock-confirmation-16-december-2026).
 
+A queued automatic correction is rechecked against the live HA clock and latest
+equipment observations before transport admission. If it is no longer needed or
+the time is invalid, it is cancelled. Otherwise its local target is regenerated
+from the current UTC epoch using the configured equipment timezone.
+
 ## Enumerated state labels
 
 Publish readable English labels for enumerated Home Assistant states and
@@ -388,7 +393,7 @@ reported-limit age and write-confirmation deadlines still govern whether an
 observation can be used internally. Displaying an old value does not refresh it.
 Retained presentation and operational freshness are deliberately separate.
 
-Local device dates use ESPHome's parsed timezone (provided by HA by default),
+Local device dates use ESPHome's parsed, explicitly configured equipment timezone,
 including the offset applicable to the observed date. Invalid calendar values,
 nonexistent spring hours and ambiguous autumn hours do not replace the last valid
 timestamp. No date or heater clock value is invented from the host clock.

@@ -13,7 +13,8 @@ def fake_api(monkeypatch, tmp_path):
         candidate=True
         write_status="confirmed"
         disconnected=False
-        def __init__(self,*args,**kwargs): pass
+        def __init__(self,*args,**kwargs):
+            assert kwargs['provide_time'] is False
         async def connect(self,**kwargs): pass
         async def disconnect(self): Client.disconnected=True
         async def list_entities_services(self):

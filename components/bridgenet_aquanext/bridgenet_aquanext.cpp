@@ -191,22 +191,44 @@ void AquanextProfile::publish_clock_status(const ESPTime &now) {
 void AquanextProfile::sync_clock(const ESPTime &now) {
   if(!now.is_valid())return;
   if(clock_attempted_ && !elapsed(millis(),clock_attempt_,300000))return;
-  int64_t drift{};
+  if(elapsed(millis(),clock_last_valid_,300000) && clock_missing_attempted_ &&
+     !elapsed(millis(),clock_missing_attempt_,3600000))return;
+  if(!clock_correction_needed(now))return;
+  // Always derive the local fields from the UTC epoch under the current rules.
+  const auto local=ESPTime::from_epoch_local(now.timestamp);
+  clock_requested_epoch_=now.timestamp;clock_requested_at_=millis();
+  int64_t drift{};clock_drift(now,drift);
   const bool missing=elapsed(millis(),clock_last_valid_,300000);
-  if(missing) {
-    if(!equipment_seen_ || elapsed(millis(),equipment_received_,120000) ||
-       (clock_missing_attempted_ && !elapsed(millis(),clock_missing_attempt_,3600000)))return;
-  } else if(!clock_drift(now,drift) ||
-            (drift>-CLOCK_SYNC_TOLERANCE_SECONDS && drift<CLOCK_SYNC_TOLERANCE_SECONDS))return;
-  if(local_timestamp(now.year,now.month,now.day_of_month,now.hour,now.minute).empty())return;
-  if(core_->submit_control(this,encode_clock(now.year,now.month,now.day_of_month,now.hour,now.minute))) {
+  if(core_->submit_control(this,encode_clock(local.year,local.month,local.day_of_month,local.hour,local.minute))) {
     const std::string reason=missing?"no valid device clock for at least 5 minutes":
       "clock drift (HA - device): "+std::to_string(drift)+" s";
     ESP_LOGI("bridgenet_aquanext","Clock synchronization queued: %04d-%02d-%02d %02d:%02d local; %s",
-             now.year,now.month,now.day_of_month,now.hour,now.minute,reason.c_str());
+             local.year,local.month,local.day_of_month,local.hour,local.minute,reason.c_str());
     clock_attempted_=true;clock_attempt_=millis();
     if(missing){clock_missing_attempted_=true;clock_missing_attempt_=millis();}
   }
+}
+bool AquanextProfile::clock_correction_needed(const ESPTime &now) const {
+  if(!now.is_valid() || !local_timezone_ready())return false;
+  int64_t drift{};
+  const bool missing=elapsed(millis(),clock_last_valid_,300000);
+  if(missing) {
+    if(!equipment_seen_ || elapsed(millis(),equipment_received_,120000))return false;
+  } else if(!clock_drift(now,drift) ||
+            (drift>-CLOCK_SYNC_TOLERANCE_SECONDS && drift<CLOCK_SYNC_TOLERANCE_SECONDS))return false;
+  const auto local=ESPTime::from_epoch_local(now.timestamp);
+  return !local_timestamp(local.year,local.month,local.day_of_month,local.hour,local.minute).empty();
+}
+bool AquanextProfile::prepare_control(WriteCommand &command) {
+  if(command.command!=0x2070)return true;
+  // YAML supplies the live HA clock. Native callers without one use the epoch
+  // given at admission, advanced only by monotonic elapsed time.
+  const auto now=clock_source_?clock_source_->now():
+    ESPTime::from_epoch_local(clock_requested_epoch_+uint32_t(millis()-clock_requested_at_)/1000);
+  if(!clock_correction_needed(now))return false;
+  const auto local=ESPTime::from_epoch_local(now.timestamp);
+  command=encode_clock(local.year,local.month,local.day_of_month,local.hour,local.minute);
+  return command.valid;
 }
 #endif
 #ifndef USE_SENSOR

@@ -1,4 +1,7 @@
 # Standard Aquanext package, shared by local, remote and Web configurations.
+substitutions:
+  device_timezone: Europe/Paris
+
 packages:
   gateway: !include ../base.yaml
 
@@ -15,7 +18,8 @@ esphome:
 time:
   - platform: homeassistant
     id: ha_time
-    # Home Assistant supplies the timezone and DST rules at runtime.
+    # Equipment-local calendar rules must not depend on connected API clients.
+    timezone: ${device_timezone}
 
 bridgenet:
   allow_active_reads: true
@@ -228,6 +232,7 @@ bridgenet:
 bridgenet_aquanext:
   id: aquanext_profile
   bridgenet_id: research
+  time_id: ha_time
   controls:
     power: power
     preheat: preheat

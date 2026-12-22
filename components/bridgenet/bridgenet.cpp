@@ -234,6 +234,9 @@ void Research::dispatch() {
   if(write_.used && !write_.started && (selected<0 || explicit_streak_<3)) {
     if(!write_.control && (!armed() || (write_.command.requires_write && (!write_session_ms_ || elapsed(now,write_session_start_,write_session_ms_))))) {finish_write("authorization_expired");return;}
     if(elapsed(now,write_.queued,acquisition_.queue_timeout)){finish_write("queue_deadline");return;}
+    if(write_.control && profile_ && !profile_->prepare_control(write_.command)) {
+      finish_write("cancelled");return;
+    }
     explicit_streak_++;write_.started=true;busy_=pending_transport_=true;started_=last_sent_=now;sent_=true;
     const auto &w=write_.command;
     if(!hub_->send_request(w.dst,w.command>>8,w.command&255,std::vector<uint8_t>(w.data,w.data+w.len),
@@ -459,7 +462,13 @@ void Research::loop() {
   if (session_ms_ && elapsed(now,session_start_,session_ms_)) close_session(false);
   if(write_session_ms_ && elapsed(now,write_session_start_,write_session_ms_))write_session(0);
   const uint32_t pending_timeout=active_job_>=0?std::min(transport_timeout_,acquisition_.jobs[active_job_].timeout):transport_timeout_;
-  if(pending_transport_ && !wedged_ && elapsed(now,started_,pending_timeout)) {
+  // Normal periodic reads remain authorized while the pinned transport waits
+  // for the bus or retries arbitration (each retry obeys the rate ceiling).
+  // Switching to listen-only on an application deadline would strand its queue.
+  // Keep the single pending job until its callback; never admit a replacement.
+  const bool draining_normal_read=continuous_acquisition_ && active_job_>=0 &&
+                                 acquisition_.jobs[active_job_].periodic;
+  if(pending_transport_ && !draining_normal_read && !wedged_ && elapsed(now,started_,pending_timeout)) {
     wedged_=true;session(0);
     if(active_job_>=0)finish_read("transport_deadline_reboot_required",true);
     if(write_.used)finish_write("unconfirmed_reboot_required");

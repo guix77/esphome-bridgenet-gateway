@@ -337,6 +337,32 @@ void missing_clock_sync() {
     hub.on_frame(message(0x70,{30,12,15,12,2,26}));profile.sync_clock(now);assert(hub.sends==3);
   }
 }
+void queued_clock_sync() {
+  for(int scenario=0;scenario<4;scenario++) {
+    test_now=100;ebus::EBUSHub hub;Gateway gateway;AquanextProfile profile;
+    profile.set_core(&gateway);gateway.set_hub(&hub);gateway.set_allow_active_reads(true);
+    gateway.set_continuous_acquisition(true);gateway.set_allow_writes(true);
+    time::RealTimeClock source;profile.set_clock_source(&source);
+    time_t epoch{};assert(local_epoch(2026,12,22,8,23,epoch));
+    source.current=ESPTime::from_epoch_local(epoch);
+    gateway.add_poll(0x7c,0x2000,0x6713,60000,60000,10000,0,true);
+    gateway.setup();gateway.loop();assert(hub.sends==1);
+    hub.on_frame(message(0x70,{22,7,22,12,2,26,0}));
+    // Admission must use the epoch even if the caller retained old local fields.
+    auto mixed=source.current;mixed.hour=7;profile.sync_clock(mixed);
+    assert(gateway.pending() && hub.sends==1);
+    test_now+=5000;
+    if(scenario==0)hub.on_frame(message(0x70,{23,8,22,12,2,26,0}));
+    if(scenario==1)source.current=ESPTime{};
+    if(scenario==2)source.current=ESPTime::from_epoch_local(epoch+60);
+    hub.done(true,{0x7c,0x31,0x20,0,{1,0x5e,1}});gateway.loop();
+    if(scenario<2)assert(hub.sends==1 && !gateway.pending());
+    else {
+      assert(hub.sends==2 && hub.last_command==0x2070);
+      assert(hub.last_data==std::vector<uint8_t>({uint8_t(scenario==2?24:23),8,22,12,2,26}));
+    }
+  }
+}
 int main() {
   setting_optimism();
   setenv("TZ","CET-1CEST,M3.5.0,M10.5.0/3",1);tzset();test_now=100;
@@ -344,6 +370,7 @@ int main() {
   g.set_hub(&h);g.set_allow_active_reads(true);g.set_continuous_acquisition(true);g.set_allow_writes(true);g.setup();
 #ifdef BRIDGENET_REAL_TIMEZONE
   setenv("TZ","UTC0",1);tzset();
+#ifdef USE_HOMEASSISTANT_TIMEZONE
   p.setup();
   assert(!local_timezone_ready());
   ESPTime premature{};premature.year=2026;premature.month=12;premature.day_of_month=15;
@@ -362,11 +389,17 @@ int main() {
   time::set_global_tz(time::ParsedTimezone{}); // Genuine UTC must count as received.
   assert(local_timezone_ready());
   assert(local_timestamp(2026,7,10,12,0)=="2026-07-10T12:00:00Z");
+#endif
   time::ParsedTimezone paris{};paris.std_offset_seconds=-3600;paris.dst_offset_seconds=-7200;
   paris.dst_start={7200,0,time::DSTRuleType::MONTH_WEEK_DAY,3,5,0};
   paris.dst_end={10800,0,time::DSTRuleType::MONTH_WEEK_DAY,10,5,0};
   time::set_global_tz(paris);
+#ifndef USE_HOMEASSISTANT_TIMEZONE
+  p.setup();assert(local_timezone_ready());
+  assert(local_timestamp(2026,12,22,7,22)=="2026-12-22T06:22:00Z");
 #endif
+#endif
+  queued_clock_sync();
   holiday_optimism();
   holiday_controls();
   clock_diagnostic();

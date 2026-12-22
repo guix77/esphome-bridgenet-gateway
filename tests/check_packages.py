@@ -56,6 +56,9 @@ def actions(data):
 
 
 def standard(data):
+    ha_time, = [clock for clock in data['time'] if clock['platform']=='homeassistant']
+    assert str(ha_time['timezone']) == 'CET-1CEST,M3.5.0,M10.5.0/3'
+    assert str(data['bridgenet_aquanext']['time_id']) == str(ha_time['id'])
     restart, = [button for button in data['button'] if button['platform'] == 'restart']
     assert restart['name'] == 'Restart' and not restart.get('device_id')
     assert not actions(data), 'Standard must expose no research API'
@@ -184,7 +187,7 @@ def main():
     (SOURCE / 'secrets.yaml').write_text(
         f'wifi_ssid: validation\nwifi_password: validation-password\napi_encryption_key: {KEY}\n')
     reference = SOURCE / 'firmware/aquanext.yaml'
-    public = 'github://guix77/esphome-bridgenet-gateway/packages/aquanext/distribution.yaml@v0.1.2'
+    public = 'github://guix77/esphome-bridgenet-gateway/packages/aquanext/distribution.yaml@v0.1.3'
     assert public in reference.read_text()
     reference.write_text(reference.read_text().replace(public, '!include ../packages/aquanext/distribution.yaml'))
 

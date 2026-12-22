@@ -18,6 +18,7 @@ struct DeviceProfile {
   virtual void publish() {}
   virtual void write_sent(const WriteCommand &) {}
   virtual void write_finished(const WriteCommand &) {}
+  virtual bool prepare_control(WriteCommand &) {return true;}
   virtual bool confirms(const WriteCommand &,const ebus::EBUSDecodedFrame &) const {return false;}
 };
 struct WriteCommand {

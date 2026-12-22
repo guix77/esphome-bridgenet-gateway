@@ -11,7 +11,7 @@ Add this alongside the existing Standard package in your personal ESPHome YAML:
 
 ```yaml
 packages:
-  developer: github://guix77/esphome-bridgenet-gateway/packages/aquanext/developer.yaml@v0.1.2
+  developer: github://guix77/esphome-bridgenet-gateway/packages/aquanext/developer.yaml@v0.1.3
 ```
 
 Keep the Standard package and `component_source` on the same release as this
@@ -138,12 +138,14 @@ No automatic address/register scan or reset is initiated.
 
 Read and write sessions each last 1–300 seconds. One transport transaction is
 admitted at a time. `queue_timeout` bounds application waiting, while
-`transport_timeout` bounds an admitted transport operation. For reads, the smaller
-of transport and per-register response timeouts bounds that pending operation;
+`transport_timeout` bounds an admitted explicit transport operation. For research
+reads, the smaller of transport and per-register response timeouts bounds that pending operation;
 for deferred `200e`, the response window starts after send completion. Too short a
 transport deadline can require reboot because the upstream queue cannot cancel.
 Standalone reads inherit a matching poll's timeout/retry settings, or default to
 10 seconds/no application retry. Read backoff is bounded by the queue deadline.
+Normal periodic reads follow the
+[drain policy](architecture.md#acquisition-and-typed-commands).
 
 
 ## Host tools
@@ -194,8 +196,8 @@ uv run --locked bridgenet --host 192.0.2.10 resume
 ```
 
 Wait for `passive: true` and `busy: false` before starting a strictly passive
-capture. A normal in-flight poll drains on pause; a transport deadline or address
-conflict still inhibits rearming. Resume never opens a research or write window.
+capture. A normal in-flight poll drains on pause; an explicit-transaction transport
+deadline or address conflict still inhibits rearming. Resume never opens a research or write window.
 For an isolated read experiment, pause first, then open a bounded session and
 resume normal acquisition after closing it. No interval or register-list
 reconfiguration is involved.

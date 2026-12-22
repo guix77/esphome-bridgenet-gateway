@@ -145,10 +145,15 @@ The read-only publisher consumes these states without introducing new reads.
 
 Application jobs can expire or be removed before admission. Pausing an in-flight
 normal poll stops new admission and lets that poll drain before becoming passive.
-It does not cancel the upstream queue. Cancelling an admitted explicit transaction
-retains the conservative reboot requirement; transport deadlines and address
-conflicts stop normal acquisition as well as research/write admission. Late callbacks
-do not revive expired work. Late valid observations can refresh state without
+It does not cancel the upstream queue. Normal periodic reads remain pending until
+the transport callback, including while waiting for a free bus or rate-limited
+arbitration retries beyond the application response deadline. No replacement job
+is admitted during that wait. Completion releases the slot, and normal scheduling
+continues unless explicitly paused. A pause drains the pending read without
+resuming acquisition or arming research sessions. Explicit transactions and writes
+retain the conservative reboot requirement after a transport deadline or unsafe
+cancellation. Address conflicts stop all acquisition. Late callbacks do not revive
+expired research authorization. Late valid observations can refresh state without
 being correlated to a timed-out request.
 
 Typed Aquanext writes retain the existing allowlisted encoders, value/limit checks

@@ -79,11 +79,13 @@ def test_temperature_slots_match_reference_registers():
     assert actual == [reference[name] for name in names]
 
 
-def test_homeassistant_timezone_is_dynamic_by_default():
+def test_equipment_timezone_is_explicit_and_configurable():
     root = yaml.compose(Path('packages/aquanext/base.yaml').read_text())
     fields = {k.value: v for k, v in root.value}
     clocks = [{k.value: v.value for k, v in clock.value} for clock in fields['time'].value]
-    assert clocks == [{'platform': 'homeassistant', 'id': 'ha_time'}]
+    assert clocks == [{'platform': 'homeassistant', 'id': 'ha_time', 'timezone': '${device_timezone}'}]
+    substitutions = {k.value: v.value for k,v in fields['substitutions'].value}
+    assert substitutions['device_timezone'] == 'Europe/Paris'
 
 
 def test_p6_p12_read_only_installer_contract():

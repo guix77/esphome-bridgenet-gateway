@@ -4,9 +4,11 @@
 
 - Keep work focused. Reuse existing code/evidence and tools; avoid unrelated
   refactoring, speculative features and unnecessary abstractions or scripts.
-- Keep version 0.1.2. Use targeted, proportionate checks; stop once the requested
+- Keep version 0.1.3. Use targeted, proportionate checks; stop once the requested
   behavior is established. Documentation-only work normally needs link,
   consistency and privacy checks, not tests, builds, device access or OTA.
+- Do not run local validations already covered by GitHub CI; rely on the CI
+  results for those checks.
 - Distinguish automated results, observed facts, owner/community reports and
   hypotheses. A build or replay does not establish hardware compatibility.
 - Follow [development](docs/development.md) for builds, evidence and contributions.

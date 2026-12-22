@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.3 — 2026-12-22
+
+- Keep equipment timezone rules explicit and configurable, and prevent the
+  research CLI from providing time. Recheck queued clock corrections before
+  transport admission and regenerate their target from the current UTC epoch.
+- Let admitted normal reads drain through rate-limited arbitration retries
+  without permanently disabling acquisition at the application deadline.
+  Preserve temperature publication, retained values and bounded research gates.
+
 ## 0.1.2 — 2026-12-20
 
 - Fix Sunday clock writes using weekday 0, and accept those device broadcasts

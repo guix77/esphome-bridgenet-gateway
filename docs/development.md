@@ -59,7 +59,10 @@ After a firmware build, `python3 tools/dev.py test-timezone` runs the publicatio
 and control tests against that build's pinned ESPHome calendar and timezone
 implementation, with libc left in UTC as on the ESP32. These cover winter/summer,
 DST gaps/folds, runtime replacement (including UTC), timezone readiness and clock
-drift. Host adapters alone cannot validate the embedded conversion path.
+drift, with fixed and dynamic timezone modes and queued correction checks. To run
+against a separate checkout of the pinned ESPHome sources, set
+`ESPHOME_SOURCE_DIR` to the directory containing `esphome/`. Host adapters alone
+cannot validate the embedded conversion path.
 A build or replay cannot replace the specific hardware observation needed for a
 compatibility claim. Do not introduce arbitrary long-running tests.
 

@@ -31,7 +31,7 @@ composition and periodic Developer measurements. Local source selection is in
 
 ## Remote packages and Web installer
 
-Standard and Developer package references use `v0.1.2`. Keep every
+Standard and Developer package references use `v0.1.3`. Keep every
 project package and any `component_source` override on that same reference.
 The [installation guide](installation.md) is the user entry point; no checkout or
 Web provisioning is required for a personal ESPHome package configuration.
@@ -169,24 +169,22 @@ Per-path technical validation is kept in the
 
 ## Timezone and calendar conversions
 
-The Home Assistant time source `ha_time` omits `timezone` by default. Home Assistant
-2026.3 or newer supplies its timezone and DST rules through the native ESPHome API;
-subsequent updates replace these rules at runtime. To use a fixed YAML override,
-add this to your top-level configuration:
+The Home Assistant time source `ha_time` uses an explicit equipment timezone,
+`Europe/Paris` by default. Set the installation's IANA timezone through this
+top-level substitution:
 
 ```yaml
-time:
-  - id: !extend ha_time
-    timezone: Europe/Paris
+substitutions:
+  device_timezone: Europe/Paris
 ```
 
-An explicit timezone disables the native Home Assistant timezone override. Clock
-and holiday dates use ESPHome's native local-calendar conversions, including the
-rules for the date being converted. Nonexistent or ambiguous DST times are rejected.
-In dynamic mode, timestamp publication, holiday date validation and automatic clock
-correction wait for timezone reception, including when Home Assistant uses UTC.
-An older API client that supplies only the time cannot release this guard; use an
-explicit YAML timezone in that case. No extra entity or authorization session is added.
+The explicit timezone prevents API time responses from replacing the calendar
+rules. HA still synchronizes the UTC epoch. Clock and holiday dates use ESPHome's
+native local-calendar conversions, including the rules for the date being
+converted. Nonexistent or ambiguous DST times are rejected. The research CLI does
+not provide time or timezone data to the gateway. Custom dynamic-timezone
+compositions retain the reception guard, but do not distinguish HA from other
+time-providing API clients; use an explicit timezone for a stable installation.
 
 The [entity catalogue](entities.md#clock-diagnostics-and-synchronization) describes
 Device clock, Clock out of sync and Sync clock, including freshness, tolerance,

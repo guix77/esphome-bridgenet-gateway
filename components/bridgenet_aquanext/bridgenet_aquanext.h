@@ -10,6 +10,7 @@
 #endif
 #ifdef USE_TIME
 #include "esphome/core/time.h"
+#include "esphome/components/time/real_time_clock.h"
 #endif
 #ifdef USE_DATETIME_DATETIME
 #include "holiday_end.h"
@@ -66,6 +67,8 @@ class AquanextProfile : public Component, public DeviceProfile {
                         const uint8_t *data,unsigned len) override;
   bool confirms(const WriteCommand &w,const ebus::EBUSDecodedFrame &f) const override;
 #ifdef USE_TIME
+  void set_clock_source(time::RealTimeClock *source) {clock_source_=source;}
+  bool prepare_control(WriteCommand &command) override;
   void sync_clock(const ESPTime &now);
 #ifdef USE_SENSOR
   void publish_clock_status(const ESPTime &now);
@@ -112,6 +115,10 @@ class AquanextProfile : public Component, public DeviceProfile {
   uint32_t clock_last_valid_{},equipment_received_{},clock_missing_attempt_{};
   bool equipment_seen_{},clock_missing_attempted_{};
 #ifdef USE_TIME
+  time::RealTimeClock *clock_source_{};
+  time_t clock_requested_epoch_{};
+  uint32_t clock_requested_at_{};
+  bool clock_correction_needed(const ESPTime &now) const;
   bool clock_drift(const ESPTime &now,int64_t &drift) const;
 #endif
 #ifdef USE_SENSOR

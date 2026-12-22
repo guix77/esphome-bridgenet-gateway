@@ -159,6 +159,29 @@ Private full-resolution sources:
 
 See [lifecycle excerpts](../../captures/README.md#continuous-acquisition-lifecycle).
 
+## Continuous acquisition deadline correction
+
+Source inspection of the pinned transport
+[`05f3c961`](https://github.com/CommunityFirmware/esphome-ebus/blob/05f3c9617dd7267bcb0e83d292aa50e46b3e964c/esphome/components/ebus/ebus.cpp)
+establishes that `send_request()` queues work, arbitration loss retains that work
+for up to three retries, and every retry obeys the configured rate ceiling.
+Waiting in IDLE for bus access has no total transaction deadline. Consequently,
+the gateway's ten-second application deadline can expire during legitimate
+five-second-spaced retries. Its former permanent veto set listen-only mode,
+preventing queued work or arbitration retries from reaching their callback.
+This establishes a software path to stopped continuous acquisition; it does not
+identify the cause of the owner's recent 35 °C dome reading or link it to API
+log-client saturation. A transport-deadline stop was independently recorded in
+the earlier [P32 capture](measurements.md#p32-passive-ihm-trial-17-december-2026).
+
+The correction lets an admitted normal read drain through its callback without
+admitting another transaction. It leaves the transport revision, polling strategy,
+spacing, temperature publication and research/write authorization unchanged.
+Hardware recovery under contention remains unverified. An absent callback still
+holds the one transaction slot; no cancellation or forced transport reset is
+claimed. Current lifecycle behavior is specified in
+[architecture](../../../docs/architecture.md#acquisition-and-typed-commands).
+
 ## Read-only native API publication (stage 6)
 
 The read-only publisher was deployed with the existing default read/write locks,
