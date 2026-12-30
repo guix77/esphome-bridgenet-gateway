@@ -2,6 +2,8 @@
 
 ## 0.1.4 — 2026-12-22
 
+- Name the existing Developer `44d8/45d8` and `56d8/57d8` diagnostics Heat pump
+  operating hours and Powered-on hours, with hour units and duration metadata.
 - Run package validation and public Web builds directly in ESPHome 2026.11.0
   container jobs, following the Aldes validation workflow. Keep local public
   checks in a single container with narrow source and working-directory mounts.

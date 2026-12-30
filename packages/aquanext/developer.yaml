@@ -605,12 +605,14 @@ sensor:
       return uint16_t(s->raw[0] | (s->raw[1] << 8));
   - platform: template
     id: unknown_44d8_45d8
-    name: "unknown_44d8_45d8"
+    name: "Heat pump operating hours"
     device_id: aquanext_device
     entity_category: diagnostic
     disabled_by_default: false
     accuracy_decimals: 0
     update_interval: 60s
+    unit_of_measurement: "h"
+    device_class: duration
     lambda: |-
       auto *s = id(research).cache().get(0x7c, 0x44d8);
       if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return {};
@@ -701,12 +703,14 @@ sensor:
              (uint32_t(h->raw[0] | (h->raw[1] << 8)) << 16);
   - platform: template
     id: unknown_56d8_57d8
-    name: "unknown_56d8_57d8"
+    name: "Powered-on hours"
     device_id: aquanext_device
     entity_category: diagnostic
     disabled_by_default: false
     accuracy_decimals: 0
     update_interval: 60s
+    unit_of_measurement: "h"
+    device_class: duration
     lambda: |-
       auto *s = id(research).cache().get(0x7c, 0x56d8);
       if (!s || !s->fresh(millis(), 7200000) || s->width != 2) return {};

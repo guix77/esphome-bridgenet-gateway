@@ -108,9 +108,10 @@ acquisition restored.
 | `56d8/57d8` | `01 71 ac` | `01 00 00` | 44145 |
 
 No exact additive relation was found. All high words are zero; pairing as uint32 is a
-candidate based on the register family, not yet demonstrated by rollover. The final
-value might represent a duration. Implemented Developer names: `unknown_44d8_45d8`, etc. No
-unit or state class implying a confirmed lifetime count until qualified.
+candidate based on the register family, not yet demonstrated by rollover. The later
+[operating-hour interpretation](#operating-hour-interpretation) assigns two pairs;
+the other pairs retain neutral Developer names and no confirmed unit or lifetime
+state class.
 
 Manufacturer's [BridgeNet addendum, page
 5](https://www.manualslib.fr/manual/743010/Ariston-Thermo-Bus-Bridgenet.html?page=5)
@@ -129,13 +130,13 @@ first-to-last published values after the reboot, not exact event timestamps.
 
 | Register / pair | First → last | Interpretation supported by this series |
 |---|---:|---|
-| `44d8/45d8` | 5666 → 5685 (+19) | Operating-hours candidate: increments occur around heating, totaling roughly the 18.74 published heating hours |
+| `44d8/45d8` | 5666 → 5685 (+19) | Heat pump operating hours: increments occur around heating, totaling roughly the 18.74 published heating hours |
 | `46d8/47d8` | 712 → 712 | No positive variation; source/units remain unresolved |
 | `4cd8/4dd8` | 630 → 630 | No positive variation; source/units remain unresolved |
 | `4ed8/4fd8` | 2128 → 2133 (+5) | Cycle/start candidate, one increment observed around each heating interval |
 | `52d8/53d8` | 2028 → 2033 (+5) | Cycle/start candidate, one increment observed around each heating interval |
 | `54d8/55d8` | 2161 → 2166 (+5) | Cycle/start candidate, one increment observed around each heating interval |
-| `56d8/57d8` | 44284 → 44484 (+200) | Elapsed/powered-hours candidate over about 202 hours; advances through Holidays and idle days |
+| `56d8/57d8` | 44284 → 44484 (+200) | Powered-on hours over about 202 hours; advances through Holidays and idle days |
 | `41af` / `42af` | 3198 → 3208 / 1649 → 1659 | Each advances by two around every complete heating cycle; a one-count-per-start interpretation is not established |
 | `40af` | 0 → 0 | No positive variation |
 | `44af` | 1425 → 3328 | Advances on idle Holidays days too; not a direct heat-pump-only running-duration counter |
@@ -145,8 +146,9 @@ cycle candidates remain distinguishable despite equal deltas; the small initial
 offsets between them do not justify merging their meanings. Hourly sampling and
 delayed device updates limit cycle-boundary alignment. No resistance-only or
 antibacterial interval identifies the stationary counters, and all observed D8
-high words remain zero where frame-level data is available. Preserve neutral
-Developer names and avoid assigning lifetime state classes or confirmed units.
+high words remain zero where frame-level data is available. Except for the two
+owner-accepted operating-hour interpretations below, preserve neutral Developer
+names and avoid assigning confirmed units. No lifetime state class is established.
 
 During the same series, `4aac` and `49ae` vary with heating while `49ac` and
 `42ae` stay at 30; `62a0` is often nonzero during heating and zero when idle.
@@ -155,6 +157,33 @@ signed numeric scale or P32 semantics. `63a0`, `6f9e` and dome readings often
 coincide but diverge during transients; staggered cached publications cannot
 establish that these IDs represent one physical sensor. No new temperature
 position, remaining-shower count or P29 register is identified.
+
+### Operating-hour interpretation
+
+After reviewing this time series, the owner reported taking possession of the
+house on 29 October 2021 with everything new, including the installation under
+study. This is owner-reported context, not an independently recorded commissioning
+or first-power-on timestamp. At matching times of day, 29 October 2021 to
+30 December 2026 spans 1,888 days, or 45,312 hours. The final `56d8/57d8` value
+of 44,484 hours is about 98.2% of that span, a difference of roughly 34.5 days.
+Together with progression during the idle Holidays interval, this strongly
+supports cumulative powered-on hours. Power interruptions or a different
+counting start could explain the difference; neither was independently observed.
+
+The final `44d8/45d8` value of 5,685 hours is 236 days and 21 hours of cumulative
+operation. Its heating-related progression supports heat-pump operating hours.
+Relative to 44,484 powered-on hours, this is about 12.8% operating time, or about
+three hours per day over the owner's reported period. These absolute magnitudes
+are consistency checks, not independent measurements of compressor operation.
+
+The owner accepted the names Heat pump operating hours and Powered-on hours
+for these two existing Developer sensors. Publication metadata is documented in
+the [Developer reference](../../../docs/developer.md#experimental-aquanext-measurements).
+The assignments remain interpretations supported by the time series and owner
+context; no statistics-menu read-back, rollover, factory-reset behavior or
+uninterrupted retention since commissioning has been established. No lifetime
+statistics state class is assigned and no new hardware trial is required for
+this accepted naming change.
 
 ## Negative results and deferred cross-device leads
 

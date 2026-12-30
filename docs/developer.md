@@ -73,13 +73,18 @@ only in `packages/aquanext/developer.yaml`; Standard and Web do not include them
 | `unknown_49ac`, `unknown_4aac`, `unknown_42ae`, `unknown_49ae`, `unknown_62a0` | Raw unsigned 16-bit LE values | 1 hour |
 | `unknown_d140` | Raw unsigned byte | 1 hour |
 | `unknown_40af`, `unknown_41af`, `unknown_42af`, `unknown_44af` | Raw unsigned 16-bit LE values | 1 hour |
-| `unknown_44d8_45d8`, `unknown_46d8_47d8`, `unknown_4cd8_4dd8`, `unknown_4ed8_4fd8`, `unknown_52d8_53d8`, `unknown_54d8_55d8`, `unknown_56d8_57d8` | Unsigned 32-bit values: low word first, each word LE | 1 hour |
+| Heat pump operating hours (`44d8/45d8`) | Unsigned 32-bit hours: low word first, each word LE | 1 hour |
+| Powered-on hours (`56d8/57d8`) | Unsigned 32-bit hours: low word first, each word LE | 1 hour |
+| `unknown_46d8_47d8`, `unknown_4cd8_4dd8`, `unknown_4ed8_4fd8`, `unknown_52d8_53d8`, `unknown_54d8_55d8` | Unsigned 32-bit values: low word first, each word LE | 1 hour |
 
 Register meanings, hypotheses and device observations are maintained in
 [measurement research](../research/topics/aquanext/measurements.md).
-Raw state and AF/D8 sensors have no unit, device class or statistics state class.
-Temperature instrumentation has no statistics state class. ESPHome sensors use
-floating point, so large uint32 values may be rounded; the generic cache retains
+The two operating-hour sensors publish `h` with the duration device class; their
+internal YAML IDs remain `unknown_44d8_45d8` and `unknown_56d8_57d8`. Raw state
+and unidentified AF/D8 sensors have no unit or device class. These diagnostics,
+including the operating-hour and temperature sensors, have no statistics state
+class. ESPHome sensors use floating point, so large uint32 values may be rounded;
+the generic cache retains
 the exact raw words.
 
 Experimental polls use `after_startup: true` so they wait for main-board identity

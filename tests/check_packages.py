@@ -149,6 +149,7 @@ def experimental(standard_data, data):
     states = set('49ac 4aac 42ae 49ae 62a0 d140'.split())
     af = set('40af 41af 42af 44af'.split())
     pairs = set('44d8_45d8 46d8_47d8 4cd8_4dd8 4ed8_4fd8 52d8_53d8 54d8_55d8 56d8_57d8'.split())
+    hours = {'44d8_45d8': 'Heat pump operating hours', '56d8_57d8': 'Powered-on hours'}
     keys = temperatures | states | af | pairs
     sensors = {sensor['id'].removeprefix('unknown_'): sensor for sensor in data['sensor']}
     assert set(sensors)==keys
@@ -168,10 +169,12 @@ def experimental(standard_data, data):
     for key, sensor in sensors.items():
         assert sensor['device_id']=='aquanext_device' and not sensor['disabled_by_default']
         assert sensor['entity_category']=='diagnostic'
-        assert sensor['name']==('Ariston NET temperature' if key=='63a0' else f'unknown_{key}')
+        assert sensor['name']==('Ariston NET temperature' if key=='63a0' else hours.get(key, f'unknown_{key}'))
         assert not sensor.get('state_class')
         if key in temperatures:
             assert sensor['device_class']=='temperature' and sensor['unit_of_measurement']=='°C'
+        elif key in hours:
+            assert sensor['device_class']=='duration' and sensor['unit_of_measurement']=='h'
         else:
             assert not sensor.get('device_class') and not sensor.get('unit_of_measurement')
     assert data['bridgenet']['min_request_interval']==standard_data['bridgenet']['min_request_interval']

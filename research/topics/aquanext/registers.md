@@ -97,6 +97,18 @@ These are command payloads, not scalar register IDs.
 | `2002 / 04 00`…`04 09` → `7c` | Stored error history, P30; 11-byte replies | Explicit requests | — | Three raw identifiers correlated with IHM codes 046/053/334; date partly decoded, extra record not shown on IHM; [history](error/README.md#error-history-p30). |
 | `2004` | Error/status indication, reference definition | RX `77` → `fe` | — | Repeated local multi-identifier announcements observed; active/no-fault semantics and labels unknown; [observations](error/README.md#repeated-local-2004-announcements-2122-december-2026). |
 
+## Operating-hour counters
+
+These owner-accepted interpretations use paired `7c/2000` reads and unsigned LE
+words assembled as `low + 65536 * high`, in hours. They are exposed by Developer;
+the [measurement record](measurements.md#operating-hour-interpretation) retains
+the evidence and limits on source assignment, rollover and reset behavior.
+
+| IDs (low/high) | Interpretation | Write |
+|---|---|:---:|
+| `44d8/45d8` | Heat pump operating hours | — |
+| `56d8/57d8` | Powered-on hours | — |
+
 ## Readable candidates with unresolved meanings
 
 These entries establish returned values or matching broadcasts, **not validated
@@ -108,7 +120,7 @@ physical semantics**. None has a qualified gateway write.
 | `60a0`, `61a0`, `68a0`, `6ba0`, `6d13`, `6f9e`, `709e`, `70a0`–`73a0` | Returned words; temperature scale/physical meanings are candidates. `68a0` is not a direct P29 match | `7c/2000` | ? | [Snapshots](measurements.md#additional-temperature-candidates-idle-snapshot), [P29 comparison](measurements.md#owner-ihmha-comparisons-17-december-2026) |
 | `49ac`, `4aac`, `42ae`, `49ae`, `62a0`, `d140` | Returned words/byte; initial P32 candidates rejected, flag/counter meanings unresolved | `7c/2000` | ? | [Snapshots](measurements.md#installer-parameters-and-temperature-candidates), [IHM changes](measurements.md#p32-owner-ihm-change-17-december-2026) |
 | `40af`–`44af` | Returned uint16 values; cycle/duration interpretations unqualified | `7c/2000` | ? | [AF family](measurements.md#xxaf-family); [ordinary-use comparison](measurements.md#ordinary-use-counter-comparison-2230-december-2026) |
-| `44d8/45d8`, `46d8/47d8`, `4cd8/4dd8`, `4ed8/4fd8`, `52d8/53d8`, `54d8/55d8`, `56d8/57d8` | Returned words; 32-bit pairing, units and counter roles unqualified | `7c/2000` | ? | [D8 family](measurements.md#xxd8-family); [grouped 52d8/53d8 read](measurements.md#bounded-grouped-d8-read-17-december-2026); [ordinary-use comparison](measurements.md#ordinary-use-counter-comparison-2230-december-2026) |
+| `46d8/47d8`, `4cd8/4dd8`, `4ed8/4fd8`, `52d8/53d8`, `54d8/55d8` | Returned words; 32-bit pairing, units and counter roles unqualified | `7c/2000` | ? | [D8 family](measurements.md#xxd8-family); [grouped 52d8/53d8 read](measurements.md#bounded-grouped-d8-read-17-december-2026); [ordinary-use comparison](measurements.md#ordinary-use-counter-comparison-2230-december-2026) |
 | `0f20` | Composite broadcast contains a zero byte; meaning unresolved | RX `2020`; active reads unqualified | ? | [Local broadcast observation](measurements.md#negative-results-and-deferred-cross-device-leads) |
 | `c0a0`, `c1a0`, `c8a0`, `d0a0`, `d5a0`, `d6a0`, `d9a0` | Returned bytes; no shower-count mapping | `7c/2000` | ? | [Hot-water snapshots](hot-water.md#franso-register-inventory) |
 | `7d47`, `40a9`, `42a0`–`44a0`, `46a0`–`48a0`, `4ca0`, `50a0`, `6ca0`–`6ea0`, `74a0`–`76a0`, `c7a0`, `c9a0`, `cba0`, `d4a0` | Returned values; physical meanings unresolved | `7c/2000` | ? | [Hot-water snapshots](hot-water.md#franso-register-inventory) |
