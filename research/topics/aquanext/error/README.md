@@ -89,7 +89,8 @@ The [owner's long log](../acquisition.md#long-log-acquisition-observation-2130-d
 supersedes the earlier lack of local `2004` observations. Before the 22 December
 OTA, it contains 560 firmware callbacks marked CRC-valid, from `77` to `fe`:
 fourteen repetitions of the same ordered set of forty six-byte payloads, roughly
-hourly. Each set takes about five seconds. These are frame callbacks; the text
+hourly (first-to-first intervals 3613.796–3613.918 seconds). Each set takes about
+five seconds. These are frame callbacks; the text
 log contains no UART wire bytes for independent CRC/framing replay.
 
 The first three bytes are always 255, 0, 0; bytes four/five contain forty
@@ -117,6 +118,37 @@ an event-based state model, potentially without periodic healthy-state broadcast
 It is a hypothesis for Aquanext, not a concrete read lead or a qualified decoder.
 A first-byte-only display could be insufficient to distinguish an active fault
 from its resolution if Aquanext uses that model.
+
+### FransO Nuos Split report supplied by the owner
+
+The owner supplied a forum quotation attributed to
+[FransO](https://community.home-assistant.io/u/franso), describing an Ariston
+Nuos Split stopped by displayed error 335, reportedly a main-board/security-board
+communication fault. The author restored operation by cycling power and explicitly
+did not capture the active fault on eBUS. The original post permalink/date were
+not supplied and the forum post was not independently retrieved; the quotation
+is external-device owner-supplied evidence, not an Aquanext trial.
+
+The supplied `2002 / 04 00` response has an eleven-byte body with the same
+leading bytes and raw identifier position as local P30 records. Its identifier
+is `b0 01` (LE `0x01b0`), correlated by the author with 335. This extends the
+external dictionary alongside the locally qualified `af 01` → 334; it does not
+qualify 335 on Aquanext or establish a general arithmetic conversion to display
+codes. In the quoted response, candidate year/month/day/hour/minute bytes decode
+to 17 December 2026 at 10:55, whereas the prose says 18 December. The time fields
+are a useful lead, but this date mismatch remains unresolved. The listing omits
+slot `04 01`; no missing record is reconstructed.
+
+The author also reports periodic `2004` broadcasts beginning with `ff 00` every
+hour and twenty seconds after recovery. This corroborates periodic Nuos/Aquanext
+error-related announcements, without establishing identical cadence or fields.
+Locally, `0x01b0` appears once in each of the fourteen forty-identifier sets,
+alongside the known P30 identifiers. Its presence alone therefore cannot identify
+an active 335. A per-identifier status snapshot/catalogue remains a plausible
+model, but the roles of the initial `ff 00 00`, active/cleared state and final
+`7c` remain unqualified. The quoted history identifies a past error; it contains
+no `2004` transition captured during that error and supplies no healthy-state
+decoder. The boiler event model above must not be transferred unchanged.
 
 ## Open questions
 
