@@ -144,13 +144,14 @@ qualification criteria remain in [energy research](#native-lifetime-energy-candi
 
 ## Evidence currently awaited
 
-The owner deferred further energy qualification until at least one complete day
-of ordinary acquisition is available, ideally including a naturally occurring
-antibacterial cycle. The owner expects that cycle to use a resistance heater;
-this expectation is not independent electrical evidence or an assignment of
-DA subcounters. Compare the same periods against heating-source history and the
-independent electrical meter using the differential criteria above. No cycle is
-to be forced as part of this wait.
+The owner initially deferred further energy qualification until at least one
+complete day of ordinary acquisition was available. The later
+[ordinary-use series](#ordinary-use-time-series-2230-december-2026) supplies several
+days and heating-source transitions, but no independent electrical-meter series
+or naturally occurring antibacterial cycle. Those comparisons remain needed for
+differential calibration. The owner's expectation that an antibacterial cycle
+uses resistance is not independent electrical evidence or a DA assignment.
+No cycle is to be forced for this qualification.
 
 
 ## Boost energy observation (17 December 2026)
@@ -172,3 +173,25 @@ Consequently the 1.500 kWh cannot be assigned precisely to the five-minute Boost
 window or used as a power measurement. Counter 1 remaining unchanged does not
 establish zero compressor consumption. Counter update granularity, latency and
 the attribution of both subtotals still need ordinary-use comparison.
+
+## Ordinary-use time series (22–30 December 2026)
+
+The [owner's long log](acquisition.md#long-log-acquisition-observation-2130-december-2026)
+provides five complete published Heat pump intervals after OTA, totaling about
+18.74 hours. Total energy rises from 4247.700 to 4256.250 kWh; counter 1 rises
+from 2549.700 to 2558.250 kWh, while counter 2 has one initial publication at
+1698.000 kWh and no subsequent change publication. The total and counter 1 each
+advance nineteen times by exactly 0.450 kWh. At the endpoint,
+4256.250 = 2558.250 + 1698.000. The post-OTA publisher emits these entities on
+change, so repeated unchanged reports are not expected.
+
+These observations strengthen counter 1's association with heat-pump consumption,
+complementing the earlier Boost association for counter 2. They also reveal
+0.450 kWh steps in this series: the exposed /360 conversion must not imply a
+physically observed 0.00278 kWh update resolution. The three pairs are acquired
+separately, and their change publications can differ by one polling round;
+temporary unequal sums do not by themselves establish counter corruption.
+There is no independent electrical-meter series, simultaneous IHM total, positive
+resistance interval or antibacterial cycle here. Source assignment, differential
+calibration and reset/carry behavior therefore remain qualified as candidates;
+the neutral counter entity names are retained.

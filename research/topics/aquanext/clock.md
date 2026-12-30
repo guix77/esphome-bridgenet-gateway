@@ -31,8 +31,39 @@ Sunday 0 on this installation, without establishing a general date-advancement
 restriction or a need for a seventh write byte. The corrected encoder uses
 Sunday 0, Monday 1 through Saturday 6. Publication, drift comparison, clock-presence
 tracking and the CLI now accept Sunday 0; legacy Sunday 7 remains decodable.
-The original supplied CSV is unchanged. Automatic correction and publication
-with the corrected firmware still require a post-deployment check.
+The original supplied CSV is unchanged. The later
+[long-log observation](#long-log-timezone-observation-2130-december-2026)
+qualifies publication on a Sunday and automatic corrections on other weekdays;
+it does not contain a Sunday automatic write.
+
+## Long-log timezone observation (21–30 December 2026)
+
+Source, reboot boundary and firmware-identity limits are recorded in the
+[acquisition observation](acquisition.md#long-log-acquisition-observation-2130-december-2026).
+Before OTA, matching device calendar fields alternate between UTC publication
+with zero offset and Paris winter conversion with a one-hour offset. Five
+automatic corrections are accepted, sent and confirmed; send-to-confirm delays
+are 89–120 ms in firmware uptime. Requested local hours alternate correspondingly,
+with reported drifts around minus/plus one hour. This establishes changing
+calendar conversion rules rather than five rejected clock writes. It does not
+identify the API client responsible for changing those rules.
+
+The explicit equipment timezone, CLI `provide_time=False` and admission-time
+clock regeneration in [`a6b73ad`](https://github.com/guix77/esphome-bridgenet-gateway/commit/a6b73ade9338f258eca65338ec6da45d9106abbb)
+address that software path. After OTA, one correction at 10:38 is confirmed and
+Clock out of sync becomes OFF at 10:39. No subsequent clock correction or ON
+transition appears through 30 December. After this initial correction, published
+UTC time trails the collector's local wall clock by one hour plus roughly
+18–68 seconds, consistent with Paris winter time and minute-resolution device
+announcements. Sunday 27 December continues to publish valid timestamps.
+This qualifies observed stability over the supplied log, without a recorded HA
+restart or a physical DST transition. The owner accepted this observation as
+sufficient and does not require a separate HA-restart trial.
+
+The same log publishes an active holiday end of 30 December 10:00Z and records
+Holidays becoming OFF around 11:03 local that day. These timestamps are mutually
+consistent with Paris winter conversion; no new IHM verification or exact
+equipment expiration latency is established.
 
 ## Clock broadcast history
 
@@ -307,5 +338,5 @@ The standard package now uses the explicit
 and the CLI disables time provision. Queued automatic corrections are rechecked
 against live time before transport admission. Active holiday dates share the
 calendar conversion, but no automatic holiday rewrite is established by this
-incident. HA-restart behavior and active holiday dates remain unverified on
-hardware after this correction.
+incident. Post-correction observations and their limits are recorded in the
+[long-log observation](#long-log-timezone-observation-2130-december-2026).

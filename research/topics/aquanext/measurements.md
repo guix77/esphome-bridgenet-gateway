@@ -119,6 +119,43 @@ starts/cycles for each source and total operating time, with displayed scaling i
 of hours/cycles. This is a semantic reference, but not a mapping to the seven pairs
 above.
 
+### Ordinary-use counter comparison (22–30 December 2026)
+
+The [owner's long log](acquisition.md#long-log-acquisition-observation-2130-december-2026)
+contains five complete published heat-pump cycles after OTA and an intervening
+Holidays period. Experimental entities republish cached values every minute;
+their underlying reads are slower and not simultaneous. The changes below are
+first-to-last published values after the reboot, not exact event timestamps.
+
+| Register / pair | First → last | Interpretation supported by this series |
+|---|---:|---|
+| `44d8/45d8` | 5666 → 5685 (+19) | Operating-hours candidate: increments occur around heating, totaling roughly the 18.74 published heating hours |
+| `46d8/47d8` | 712 → 712 | No positive variation; source/units remain unresolved |
+| `4cd8/4dd8` | 630 → 630 | No positive variation; source/units remain unresolved |
+| `4ed8/4fd8` | 2128 → 2133 (+5) | Cycle/start candidate, one increment observed around each heating interval |
+| `52d8/53d8` | 2028 → 2033 (+5) | Cycle/start candidate, one increment observed around each heating interval |
+| `54d8/55d8` | 2161 → 2166 (+5) | Cycle/start candidate, one increment observed around each heating interval |
+| `56d8/57d8` | 44284 → 44484 (+200) | Elapsed/powered-hours candidate over about 202 hours; advances through Holidays and idle days |
+| `41af` / `42af` | 3198 → 3208 / 1649 → 1659 | Each advances by two around every complete heating cycle; a one-count-per-start interpretation is not established |
+| `40af` | 0 → 0 | No positive variation |
+| `44af` | 1425 → 3328 | Advances on idle Holidays days too; not a direct heat-pump-only running-duration counter |
+
+These are correlations, not a complete statistics-menu mapping. Different D8
+cycle candidates remain distinguishable despite equal deltas; the small initial
+offsets between them do not justify merging their meanings. Hourly sampling and
+delayed device updates limit cycle-boundary alignment. No resistance-only or
+antibacterial interval identifies the stationary counters, and all observed D8
+high words remain zero where frame-level data is available. Preserve neutral
+Developer names and avoid assigning lifetime state classes or confirmed units.
+
+During the same series, `4aac` and `49ae` vary with heating while `49ac` and
+`42ae` stay at 30; `62a0` is often nonzero during heating and zero when idle.
+This narrows their operating-state associations without qualifying flags, a
+signed numeric scale or P32 semantics. `63a0`, `6f9e` and dome readings often
+coincide but diverge during transients; staggered cached publications cannot
+establish that these IDs represent one physical sensor. No new temperature
+position, remaining-shower count or P29 register is identified.
+
 ## Negative results and deferred cross-device leads
 
 The unit was powered on but idle (no heating) during the Nimbus diagnostic batch. The
@@ -136,6 +173,12 @@ reported in a Nuos `2020` broadcast with power, antibacterial and scheduling fla
 local presence/meaning must be verified against captures. It is not a confirmed local
 boolean. Unsupported at idle does not prove unsupported in every operating state, but
 repeated blind tests are not a priority.
+
+The later [long log](acquisition.md#long-log-acquisition-observation-2130-december-2026)
+does establish local broadcast presence: 28 firmware frame callbacks contain
+`0f20` with a zero byte in composite `2020` announcements. This supersedes the
+earlier absence of local broadcast evidence, without identifying its meaning or
+establishing an active read method.
 
 Unqualified candidates remaining from earlier research notes: `7c4f` (power), `714f`
 (current), `6c4f`/`6d4f` (pressures), `d34b`/`c44b` (Velis antibacterial/heating flags),

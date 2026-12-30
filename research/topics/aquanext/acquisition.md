@@ -177,10 +177,64 @@ the earlier [P32 capture](measurements.md#p32-passive-ihm-trial-17-december-2026
 The correction lets an admitted normal read drain through its callback without
 admitting another transaction. It leaves the transport revision, polling strategy,
 spacing, temperature publication and research/write authorization unchanged.
-Hardware recovery under contention remains unverified. An absent callback still
-holds the one transaction slot; no cancellation or forced transport reset is
-claimed. Current lifecycle behavior is specified in
+Post-correction observations and their limits are recorded in the
+[long-log observation](#long-log-acquisition-observation-2130-december-2026).
+An absent callback still holds the one transaction slot; no cancellation or forced
+transport reset is claimed. Current lifecycle behavior is specified in
 [architecture](../../../docs/architecture.md#acquisition-and-typed-commands).
+
+## Long-log acquisition observation (21–30 December 2026)
+
+Source: owner-supplied private `bridgenet-20261221-203709.log.gz`, compressed-file
+SHA-256 `8f7428481b35671f3301cb65ff040fec8f7be541d9ea0ed425f897f8d906ce2a`.
+The 737,595-line ESPHome text log spans 21 December 20:37 to 30 December 20:43.
+Dates between explicit host date markers are reconstructed from midnight rollovers;
+times below are collector wall times, not electrical measurements. The owner
+confirmed being away with Holidays enabled. No new device access was performed
+and no capture excerpt is published.
+
+An OTA/reboot occurs on 22 December at 10:37. Both boot banners say 0.1.2;
+compilation changes from 20 December 16:38:19 UTC to 22 December 09:28:01 UTC.
+The later diagnostic line numbers and behavior are consistent with the fixes
+subsequently committed in [`a6b73ad`](https://github.com/guix77/esphome-bridgenet-gateway/commit/a6b73ade9338f258eca65338ec6da45d9106abbb),
+before its version bump, but the log contains no firmware/source hash to establish
+exact identity. The [deadline correction](#continuous-acquisition-deadline-correction)
+describes the failure path and changed behavior.
+
+Before OTA, 50,607 consecutive BN events contain 8,638 started reads and 8,638
+successful read completions. All 5,036 statistics snapshots report normal
+acquisition enabled, neither session open and no wedge; the last transport
+counters have zero failures/CRC errors/drops and seven arbitration losses.
+Each outdoor/refrigerant register returns one unchanged numeric value across
+698 or 699 synchronous replies, while tank readings vary. These fixed values
+therefore occur in device responses, not just retained API publications.
+Temperature request intervals have medians around 70.2 seconds and maxima up to
+150.4 seconds under this full Developer profile; a 60-second publication period
+does not establish an identical acquisition period.
+
+After OTA, BN events are absent, so callback timing and per-request recovery
+cannot be reconstructed. Published tank values continue changing through the
+end of the log, including after the failed-transaction counter first reaches
+one on 28 December at 20:47. The final diagnostics retain zero CRC errors and
+capture drops, 311 arbitration losses and one failed transaction. There is no
+further boot banner. Reported free heap ends at 270,020 bytes and its minimum
+stabilizes at 232,256 bytes on 22 December. This supports sustained acquisition
+without an observed permanent stop after correction; it does not prove that a
+particular admitted read exceeded its former deadline and subsequently drained.
+The owner accepted this observation as sufficient and does not require a separate
+contention/recovery trial; the unobserved callback path remains an evidence limit.
+
+Holidays becomes ON on 25 December at 00:08 and OFF on 30 December at 11:03,
+with a 16 °C target during that interval. Dome temperature progressively falls
+from about 45 °C to 29.3 °C before reheating; upper/lower readings also vary.
+Outdoor and refrigerant readings remain fixed during the intervening idle days
+and vary again during the final heating cycle. This is compatible with retained
+idle equipment measurements, not evidence of a gateway-wide acquisition stop.
+API warnings persist after OTA (41 full-buffer and 49 unresponsive-log-client
+warnings), with one common approximately four-minute observation gap on
+23 December. Zero capture-drop diagnostics do not establish lossless delivery
+to the log client, and no causal link between these warnings and a bus stall is
+demonstrated.
 
 ## Read-only native API publication (stage 6)
 
@@ -216,9 +270,11 @@ no HA integration/config entry was created or modified by this task.
 
 ## Remaining targeted checks
 
-Characterize full-profile startup latency and steady-state cadence using the
-existing acquisition evidence rather than repeating the initial two-register
-trial. Grouping beyond the recorded pairs remains unqualified; the later
+Characterize full-profile cold-start latency rather than repeating the initial
+two-register trial. The [long log](#long-log-acquisition-observation-2130-december-2026)
+now characterizes later cadence under the observed Developer load, without
+establishing a cold-start bound. Grouping beyond the recorded pairs remains
+unqualified; the later
 [52d8/53d8 trial](measurements.md#bounded-grouped-d8-read-17-december-2026)
 qualifies that specific D8 response. Complete HA checks of installer
 entity ownership/defaults, retained and initially unknown values, and Clock out

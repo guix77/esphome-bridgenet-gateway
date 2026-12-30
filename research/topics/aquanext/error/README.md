@@ -83,6 +83,31 @@ other concrete request for reading the active fault has been identified.
 The known `2002 / 04 xx` queries read historical records and do not establish
 whether a fault is active now.
 
+### Repeated local `2004` announcements (21–22 December 2026)
+
+The [owner's long log](../acquisition.md#long-log-acquisition-observation-2130-december-2026)
+supersedes the earlier lack of local `2004` observations. Before the 22 December
+OTA, it contains 560 firmware callbacks marked CRC-valid, from `77` to `fe`:
+fourteen repetitions of the same ordered set of forty six-byte payloads, roughly
+hourly. Each set takes about five seconds. These are frame callbacks; the text
+log contains no UART wire bytes for independent CRC/framing replay.
+
+The first three bytes are always 255, 0, 0; bytes four/five contain forty
+different little-endian identifiers, and the final byte is always 124 (`7c`).
+Those identifiers include the three raw identifiers independently correlated
+with stored P30 codes 046, 053 and 334. Every identifier's payload remains
+unchanged across the fourteen repetitions. This is compatible with a repeated
+error/status catalogue or snapshot, but does not establish that all forty faults
+are active, that they appeared/resolved during each sequence, or that the initial
+255 means healthy. Active state, byte roles and initialization semantics remain
+unqualified; no fault was provoked or independently checked at the IHM.
+
+The current first-byte publisher ignores 255, explaining the absence of an
+Error code state despite these callbacks. Substituting historical labels or
+publishing forty active faults would be unsupported. The useful new evidence is
+local periodic multi-identifier traffic; the next semantic observation needs an
+independent device fault/status correlation, without provoking a fault.
+
 ## External lead and its limits
 
 The community [BridgeNet error-protocol research](https://github.com/ysard/ebusd_configuration_chaffoteaux_bridgenet#protocol-for-the-errors),
